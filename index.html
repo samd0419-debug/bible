@@ -12,7 +12,6 @@
       --bg-page: #f7f4ee;
       --bg-card: #ffffff;
       --bg-subtle: #efeae0;
-      --bg-accent-soft: #f5efe6;
       --ink-primary: #1f2421;
       --ink-secondary: #57534e;
       --ink-muted: #8a837a;
@@ -38,7 +37,6 @@
       padding-bottom: 80px;
     }
 
-    /* 헤더 */
     header {
       background-color: var(--bg-card);
       border-bottom: 1px solid var(--border-light);
@@ -126,7 +124,6 @@
       gap: 18px;
     }
 
-    /* 성경 선택 네비게이터 */
     .navigator-card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
@@ -155,7 +152,6 @@
     }
     select:focus { border-color: var(--accent-gold); }
 
-    /* AI 성우 연속 낭독 플레이어 바 */
     .audio-bar {
       background: linear-gradient(135deg, #243b53 0%, #172738 100%);
       color: #fff;
@@ -238,9 +234,9 @@
       background: rgba(255, 255, 255, 0.12);
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
-    .dot.warn { background: #fbbf24; }
+    .dot.loading { background: #fbbf24; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    /* 장 전체 연속 통독 뷰 (기본값) */
     .chapter-card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
@@ -251,8 +247,10 @@
 
     .chapter-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 14px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border-light);
@@ -307,6 +305,8 @@
       margin-bottom: 6px;
     }
 
+    .vr-left { display: flex; align-items: center; gap: 8px; }
+
     .vr-num {
       font-size: 0.82rem;
       font-weight: 700;
@@ -315,6 +315,17 @@
       padding: 2px 8px;
       border-radius: 6px;
     }
+
+    .vr-ready-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-teal);
+      background: #e3f2ef;
+      padding: 2px 7px;
+      border-radius: 99px;
+      display: none;
+    }
+    .vr-ready-badge.show { display: inline-block; }
 
     .vr-play-btn {
       font-size: 0.76rem;
@@ -343,7 +354,6 @@
       color: var(--ink-primary);
     }
 
-    /* 선택된 구절 정밀 원어 분석 영역 */
     .study-section {
       display: flex;
       flex-direction: column;
@@ -359,11 +369,7 @@
       gap: 10px;
     }
 
-    .section-title {
-      font-size: 0.98rem;
-      font-weight: 700;
-      color: var(--accent-navy);
-    }
+    .section-title { font-size: 0.98rem; font-weight: 700; color: var(--accent-navy); }
 
     .interlinear-grid {
       direction: rtl;
@@ -450,7 +456,6 @@
 
     .commentary-text { font-size: 0.91rem; line-height: 1.75; white-space: pre-line; }
 
-    /* 모달 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -499,10 +504,11 @@
       <span class="brand-hebrew">דָּבָר</span>
       <div>
         <div class="brand-title">다바르 AI 성우 원어 성경</div>
-        <div class="brand-sub">구약 39권 장 전체 연속 낭독 · Gemini AI 한국어/히브리어 성우 음성</div>
+        <div class="brand-sub">구약 39권 장 전체 연속 낭독 · 선로딩 고속 재생 · 영구 오디오 캐시</div>
       </div>
     </div>
     <div class="header-actions">
+      <button class="btn-outline" id="btnClearCache" title="저장된 AI 음성 캐시 삭제">🗑️ 음성 캐시 비우기</button>
       <button class="btn-outline" id="btnApiKeyModal">⚙️ Gemini API 설정</button>
     </div>
   </div>
@@ -542,7 +548,7 @@
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
         <label>음성 엔진:
           <select id="selTtsEngine" class="dark-select">
-            <option value="gemini">✨ Gemini AI 성우 (고음질·히브리어 완벽지원)</option>
+            <option value="gemini">✨ Gemini AI 성우 (선로딩·고음질)</option>
             <option value="browser">기기 기본 음성 (무료·오프라인)</option>
           </select>
         </label>
@@ -572,10 +578,10 @@
   <section class="chapter-card">
     <div class="chapter-header">
       <div>
-        <span class="chapter-title" id="chapterTitle">이사야 41장</span>
+        <span class="chapter-title" id="chapterTitle">창세기 1장</span>
         <span style="font-size: 0.82rem; color: var(--ink-muted); margin-left: 8px;" id="chapterVerseCount"></span>
       </div>
-      <span style="font-size: 0.8rem; color: var(--ink-muted);">절을 클릭하면 하단에 원어 분석이 표시됩니다</span>
+      <span style="font-size: 0.8rem; color: var(--ink-muted);">재생 중 다음 2절을 미리 생성해 끊김 없이 이어집니다</span>
     </div>
     <div class="verse-list" id="verseList">
       <div style="padding: 30px; text-align: center; color: var(--ink-muted);">성경 본문을 불러오는 중입니다...</div>
@@ -585,7 +591,7 @@
   <!-- 4. 선택된 구절 정밀 원어 분석 영역 -->
   <section class="study-section">
     <div class="section-title-row">
-      <div class="section-title" id="selectedVerseTitle">📖 선택된 구절 원어 분석 — 이사야 41:10</div>
+      <div class="section-title" id="selectedVerseTitle">📖 선택된 구절 원어 분석 — 창세기 1:1</div>
       <button class="btn-primary" id="btnAiAnalyze">✨ 이 구절 AI 심층 원어 분석</button>
     </div>
 
@@ -639,6 +645,60 @@
 </div>
 
 <script>
+  // =========================================================================
+  // 1. IndexedDB 영구 오디오 캐시 (한 번 생성한 AI 음성을 영구 보관 -> 0초 재생)
+  // =========================================================================
+  const AudioCacheDB = {
+    dbPromise: null,
+    open() {
+      if (this.dbPromise) return this.dbPromise;
+      this.dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open("DavarAudioCacheDB", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("audio")) {
+            db.createObjectStore("audio");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return this.dbPromise;
+    },
+    async get(key) {
+      try {
+        const db = await this.open();
+        return await new Promise((resolve) => {
+          const tx = db.transaction("audio", "readonly");
+          const req = tx.objectStore("audio").get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    },
+    async set(key, blob) {
+      try {
+        const db = await this.open();
+        await new Promise((resolve) => {
+          const tx = db.transaction("audio", "readwrite");
+          tx.objectStore("audio").put(blob, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch {}
+    },
+    async clear() {
+      try {
+        const db = await this.open();
+        await new Promise((resolve) => {
+          const tx = db.transaction("audio", "readwrite");
+          tx.objectStore("audio").clear();
+          tx.oncomplete = () => resolve();
+        });
+      } catch {}
+    }
+  };
+
   // 구약 39권 목록
   const OT_BOOKS = [
     { id: 1, name: "창세기", chapters: 50 }, { id: 2, name: "출애굽기", chapters: 40 },
@@ -667,12 +727,13 @@
     bookId: 1,
     chapter: 1,
     selectedVerseNum: 1,
-    chapterVerses: [],     // 현재 장의 전체 절 배열 [{ verse, hebrew, korean }]
+    chapterVerses: [],
     selectedWordIdx: 0,
-    currentAnalysis: null, // 선택된 절의 단어 분석 데이터
+    currentAnalysis: null,
     chapterCache: {},
-    audioCache: new Map(), // 생성된 AI 오디오 Blob URL 캐시 (중복 과금/대기 방지)
-    playSessionId: 0,      // 연속 재생 중단 제어용 토큰
+    memAudioUrlCache: new Map(), // 메모리 Blob URL 캐시
+    inFlightRequests: new Map(), // 중복 API 호출 방지용 Promise 맵
+    playSessionId: 0,
     currentAudioEl: null
   };
 
@@ -685,10 +746,9 @@
   const audioStatusText = document.getElementById("audioStatusText");
   const audioDot = document.getElementById("audioDot");
 
-  // 초기화
   function init() {
     selBook.innerHTML = OT_BOOKS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
-    selBook.value = 1; // 기본값: 창세기 1장부터 쭉 읽기
+    selBook.value = 1;
     populateChapters(1);
     selChapter.value = 1;
     updateApiHint();
@@ -699,12 +759,17 @@
     const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
     const hint = document.getElementById("apiHintText");
     if (hasKey) {
-      hint.textContent = "✓ Gemini API 연결됨 (AI 성우 고음질 낭독 활성)";
+      hint.textContent = "✓ Gemini AI 성우 연결됨 (선로딩 & 영구 캐시 활성)";
       hint.style.color = "#4ade80";
     } else {
-      hint.textContent = "※ 우측 상단 [⚙️ Gemini API 설정]에 키를 넣으면 AI 성우 한국어·히브리어 음성이 작동합니다.";
+      hint.textContent = "※ [⚙️ Gemini API 설정]에 키를 넣으면 AI 성우 음성이 작동합니다.";
       hint.style.color = "#fbbf24";
     }
+  }
+
+  function setStatus(text, isLoading = false) {
+    audioStatusText.textContent = text;
+    audioDot.classList.toggle("loading", isLoading);
   }
 
   function populateChapters(bookId) {
@@ -721,7 +786,6 @@
     selVerse.value = target <= count ? target : 1;
   }
 
-  // 장 전체 불러오기 (Bolls.life 오픈소스 API: WLC 히브리어 + KRV 개역한글)
   async function loadChapter(bookId, chapter, targetVerse = 1) {
     stopAudio();
     state.bookId = Number(bookId);
@@ -762,13 +826,17 @@
     populateVerses(verses.length, targetVerse);
     renderChapterList();
     selectVerseForStudy(targetVerse, true);
+    refreshCachedBadges();
   }
 
   function renderChapterList() {
     verseListEl.innerHTML = state.chapterVerses.map(v => `
       <div class="verse-row" id="vrow-${v.verse}" data-verse="${v.verse}">
         <div class="vr-top">
-          <span class="vr-num">${v.verse}절</span>
+          <div class="vr-left">
+            <span class="vr-num">${v.verse}절</span>
+            <span class="vr-ready-badge" id="badge-${v.verse}">⚡준비됨</span>
+          </div>
           <button class="vr-play-btn" data-start-verse="${v.verse}">▶ 여기서부터 쭉 듣기</button>
         </div>
         <div class="vr-hebrew" lang="he">${v.hebrew}</div>
@@ -776,7 +844,6 @@
       </div>
     `).join("");
 
-    // 절 클릭 -> 하단 원어 분석 선택
     document.querySelectorAll(".verse-row").forEach(row => {
       row.addEventListener("click", (e) => {
         if (e.target.closest(".vr-play-btn")) return;
@@ -786,7 +853,6 @@
       });
     });
 
-    // "여기서부터 쭉 듣기" 버튼 클릭
     document.querySelectorAll(".vr-play-btn").forEach(btn => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -796,7 +862,27 @@
     });
   }
 
-  // 하단 원어 분석 패널 업데이트
+  // 이미 IndexedDB에 캐싱되어 바로 재생 가능한 절에 ⚡준비됨 표시
+  async function refreshCachedBadges() {
+    const voice = document.getElementById("selVoiceName").value || "Kore";
+    for (const v of state.chapterVerses) {
+      const kKey = makeAudioKey(voice, "ko", v.korean);
+      const hKey = makeAudioKey(voice, "he", v.hebrew);
+      const [hasK, hasH] = await Promise.all([AudioCacheDB.get(kKey), AudioCacheDB.get(hKey)]);
+      const badge = document.getElementById(`badge-${v.verse}`);
+      if (badge && (hasK || hasH)) {
+        badge.classList.add("show");
+      } else if (badge) {
+        badge.classList.remove("show");
+      }
+    }
+  }
+
+  function markVerseReadyBadge(verseNum) {
+    const badge = document.getElementById(`badge-${verseNum}`);
+    if (badge) badge.classList.add("show");
+  }
+
   function selectVerseForStudy(verseNum, scrollIntoView) {
     state.selectedVerseNum = Number(verseNum);
     document.querySelectorAll(".verse-row").forEach(r => {
@@ -838,7 +924,6 @@
         }))
       };
     }
-
     renderStudyPanel();
   }
 
@@ -876,9 +961,13 @@
   }
 
   // =========================================================================
-  // Gemini AI 성우 TTS (PCM -> WAV 변환) & 브라우저 TTS 폴백 엔진
+  // 2. Gemini AI 성우 고속 선로딩 & 영구 캐시 TTS 엔진
   // =========================================================================
-  function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+  function makeAudioKey(voiceName, langType, text) {
+    return `${voiceName}|${langType}|${text}`;
+  }
+
+  function pcmBase64ToWavBlob(base64Pcm, sampleRate = 24000) {
     const binaryStr = atob(base64Pcm);
     const pcmLen = binaryStr.length;
     const buffer = new ArrayBuffer(44 + pcmLen);
@@ -892,66 +981,131 @@
     view.setUint32(4, 36 + pcmLen, true);
     writeStr(8, "WAVE");
     writeStr(12, "fmt ");
-    view.setUint32(16, 16, true);       // PCM chunk size
-    view.setUint16(20, 1, true);        // PCM format
-    view.setUint16(22, 1, true);        // Mono
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
     view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true); // ByteRate
-    view.setUint16(32, 2, true);        // BlockAlign
-    view.setUint16(34, 16, true);       // BitsPerSample
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
     writeStr(36, "data");
     view.setUint32(40, pcmLen, true);
 
     const bytes = new Uint8Array(buffer, 44);
     for (let i = 0; i < pcmLen; i++) bytes[i] = binaryStr.charCodeAt(i);
 
-    const blob = new Blob([buffer], { type: "audio/wav" });
-    return URL.createObjectURL(blob);
+    return new Blob([buffer], { type: "audio/wav" });
   }
 
-  async function fetchGeminiTtsUrl(text, langType) {
+  async function fetchGeminiTtsUrl(text, langType, verseNumForBadge = null, retryCount = 0) {
     const apiKey = localStorage.getItem("davar_gemini_api_key");
     if (!apiKey) throw new Error("NO_API_KEY");
 
     const voiceName = document.getElementById("selVoiceName").value || "Kore";
-    const cacheKey = `${voiceName}_${langType}_${text}`;
-    if (state.audioCache.has(cacheKey)) return state.audioCache.get(cacheKey);
+    const cacheKey = makeAudioKey(voiceName, langType, text);
 
-    const instruction = langType === "he"
-      ? `다음 성경 히브리어 원문을 정확하고 경건한 발음으로 또박또박 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`
-      : `다음 한국어 성경 말씀을 전문 성우처럼 따뜻하고 차분하며 자연스러운 억양으로 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`;
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: instruction }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName }
-              }
-            }
-          }
-        })
-      }
-    );
-
-    if (!res.ok) {
-      const errBody = await res.text();
-      throw new Error(`Gemini TTS 오류 (${res.status}): ${errBody.slice(0, 120)}`);
+    // 1) 메모리 캐시 즉시 반환 (0ms)
+    if (state.memAudioUrlCache.has(cacheKey)) {
+      if (verseNumForBadge) markVerseReadyBadge(verseNumForBadge);
+      return state.memAudioUrlCache.get(cacheKey);
     }
 
-    const data = await res.json();
-    const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-    if (!inlineData || !inlineData.data) throw new Error("오디오 데이터가 반환되지 않았습니다.");
+    // 2) IndexedDB 영구 캐시 확인 (약 2ms)
+    const savedBlob = await AudioCacheDB.get(cacheKey);
+    if (savedBlob) {
+      const url = URL.createObjectURL(savedBlob);
+      state.memAudioUrlCache.set(cacheKey, url);
+      if (verseNumForBadge) markVerseReadyBadge(verseNumForBadge);
+      return url;
+    }
 
-    const wavUrl = pcmBase64ToWavUrl(inlineData.data, 24000);
-    state.audioCache.set(cacheKey, wavUrl);
-    return wavUrl;
+    // 3) 이미 백그라운드에서 선로딩 요청 중이면 그 Promise를 그대로 공유 (중복 호출 방지)
+    if (state.inFlightRequests.has(cacheKey)) {
+      return state.inFlightRequests.get(cacheKey);
+    }
+
+    const requestPromise = (async () => {
+      const instruction = langType === "he"
+        ? `다음 성경 히브리어 원문을 정확하고 경건한 발음으로 또박또박 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`
+        : `다음 한국어 성경 말씀을 전문 성우처럼 따뜻하고 차분하며 자연스러운 억양으로 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`;
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: instruction }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+              }
+            }
+          })
+        }
+      );
+
+      // 무료 티어 순간 호출 제한(429) 시 잠시 대기 후 자동 재시도
+      if (res.status === 429 && retryCount < 2) {
+        await new Promise(r => setTimeout(r, 1800));
+        state.inFlightRequests.delete(cacheKey);
+        return fetchGeminiTtsUrl(text, langType, verseNumForBadge, retryCount + 1);
+      }
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`Gemini TTS 오류 (${res.status}): ${errBody.slice(0, 120)}`);
+      }
+
+      const data = await res.json();
+      const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inlineData || !inlineData.data) throw new Error("오디오 데이터가 반환되지 않았습니다.");
+
+      const wavBlob = pcmBase64ToWavBlob(inlineData.data, 24000);
+      await AudioCacheDB.set(cacheKey, wavBlob);
+      const wavUrl = URL.createObjectURL(wavBlob);
+      state.memAudioUrlCache.set(cacheKey, wavUrl);
+      if (verseNumForBadge) markVerseReadyBadge(verseNumForBadge);
+      return wavUrl;
+    })();
+
+    state.inFlightRequests.set(cacheKey, requestPromise);
+    try {
+      return await requestPromise;
+    } finally {
+      state.inFlightRequests.delete(cacheKey);
+    }
+  }
+
+  // 백그라운드 선로딩: 현재 재생 중인 절 이후 다음 2개 절을 미리 생성
+  function prefetchUpcomingVerses(currentIndex, mode, sessionId) {
+    const engine = document.getElementById("selTtsEngine").value;
+    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
+    if (engine !== "gemini" || !hasKey) return;
+
+    const LOOKAHEAD = 2; // 앞으로 2절 미리 버퍼링
+    for (let offset = 0; offset <= LOOKAHEAD; offset++) {
+      const idx = currentIndex + offset;
+      if (idx >= state.chapterVerses.length) break;
+      const v = state.chapterVerses[idx];
+
+      // 약간의 시차(250ms)를 두고 백그라운드 요청 (429 방지)
+      setTimeout(() => {
+        if (state.playSessionId !== sessionId) return;
+        if (mode === "korean") {
+          fetchGeminiTtsUrl(v.korean, "ko", v.verse).catch(() => {});
+        } else if (mode === "hebrew") {
+          fetchGeminiTtsUrl(v.hebrew, "he", v.verse).catch(() => {});
+        } else if (mode === "both") {
+          fetchGeminiTtsUrl(v.hebrew, "he", v.verse).catch(() => {});
+          setTimeout(() => {
+            if (state.playSessionId !== sessionId) return;
+            fetchGeminiTtsUrl(v.korean, "ko", v.verse).catch(() => {});
+          }, 300);
+        }
+      }, offset * 250);
+    }
   }
 
   function playAudioUrl(url, sessionId) {
@@ -982,19 +1136,23 @@
     });
   }
 
-  async function speakOne(text, langType, sessionId) {
+  async function speakOne(text, langType, sessionId, verseNum = null) {
     if (state.playSessionId !== sessionId) return;
     const engine = document.getElementById("selTtsEngine").value;
     const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
 
     if (engine === "gemini" && hasKey) {
-      audioStatusText.textContent = langType === "he" ? "AI 성우 히브리어 생성 중..." : "AI 성우 한국어 생성 중...";
-      const url = await fetchGeminiTtsUrl(text, langType);
+      const voiceName = document.getElementById("selVoiceName").value || "Kore";
+      const isMemReady = state.memAudioUrlCache.has(makeAudioKey(voiceName, langType, text));
+      if (!isMemReady) {
+        setStatus(langType === "he" ? `${verseNum ? verseNum + "절 " : ""}히브리어 준비 중...` : `${verseNum ? verseNum + "절 " : ""}한국어 준비 중...`, true);
+      }
+      const url = await fetchGeminiTtsUrl(text, langType, verseNum);
       if (state.playSessionId !== sessionId) return;
-      audioStatusText.textContent = langType === "he" ? "히브리어 낭독 중..." : "한국어 낭독 중...";
+      setStatus(langType === "he" ? `🔊 ${verseNum ? verseNum + "절 " : ""}히브리어 낭독 중 (다음 절 선로딩)` : `🔊 ${verseNum ? verseNum + "절 " : ""}한국어 낭독 중 (다음 절 선로딩)`, false);
       await playAudioUrl(url, sessionId);
     } else {
-      audioStatusText.textContent = langType === "he" ? "기기 음성(히브리어) 낭독 중..." : "기기 음성(한국어) 낭독 중...";
+      setStatus(langType === "he" ? "기기 음성(히브리어) 낭독 중..." : "기기 음성(한국어) 낭독 중...", false);
       await playBrowserTts(text, langType === "he" ? "he-IL" : "ko-KR", sessionId);
     }
   }
@@ -1008,10 +1166,10 @@
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     document.querySelectorAll(".btn-audio").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
-    audioStatusText.textContent = "정지됨";
+    setStatus("정지됨", false);
   }
 
-  // 장 전체 연속 낭독 (쭉 읽어 내려가기)
+  // 장 전체 끊김 없는 연속 낭독
   async function startContinuousReading(mode, startVerseNum = 1) {
     stopAudio();
     const mySession = state.playSessionId;
@@ -1029,8 +1187,10 @@
       for (let i = startIdx; i < state.chapterVerses.length; i++) {
         if (state.playSessionId !== mySession) break;
 
+        // 현재 절 재생 시작과 동시에 뒤따르는 2절을 백그라운드에서 미리 생성!
+        prefetchUpcomingVerses(i, mode, mySession);
+
         const v = state.chapterVerses[i];
-        // 현재 읽는 절 하이라이트 & 자동 스크롤
         document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
         const row = document.getElementById(`vrow-${v.verse}`);
         if (row) {
@@ -1041,36 +1201,37 @@
         selectVerseForStudy(v.verse, false);
 
         if (mode === "korean") {
-          await speakOne(v.korean, "ko", mySession);
+          await speakOne(v.korean, "ko", mySession, v.verse);
         } else if (mode === "hebrew") {
-          await speakOne(v.hebrew, "he", mySession);
+          await speakOne(v.hebrew, "he", mySession, v.verse);
         } else if (mode === "both") {
-          await speakOne(v.hebrew, "he", mySession);
+          await speakOne(v.hebrew, "he", mySession, v.verse);
           if (state.playSessionId !== mySession) break;
-          await new Promise(r => setTimeout(r, 350));
-          await speakOne(v.korean, "ko", mySession);
+          await new Promise(r => setTimeout(r, 200));
+          await speakOne(v.korean, "ko", mySession, v.verse);
         }
 
         if (state.playSessionId !== mySession) break;
-        await new Promise(r => setTimeout(r, 450));
+        // 자연스러운 호흡 간격(0.18초) 후 바로 다음 절 재생
+        await new Promise(r => setTimeout(r, 180));
       }
 
       if (state.playSessionId === mySession) {
-        audioStatusText.textContent = "장 낭독 완료";
+        setStatus("장 낭독 완료", false);
         document.querySelectorAll(".btn-audio").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
       }
     } catch (err) {
       console.error(err);
       if (state.playSessionId === mySession) {
-        audioStatusText.textContent = "오디오 오류 발생";
+        setStatus("오디오 오류 발생", false);
         alert("오디오 재생 중 오류가 발생했습니다:\n" + err.message);
         stopAudio();
       }
     }
   }
 
-  // 오디오 버튼 이벤트
+  // 오디오 컨트롤 이벤트
   document.getElementById("btnPlayContKorean").addEventListener("click", () => {
     startContinuousReading("korean", Number(selVerse.value) || 1);
   });
@@ -1082,6 +1243,18 @@
   });
   document.getElementById("btnStopAudio").addEventListener("click", stopAudio);
 
+  // 성우 목소리 변경 시 캐시 배지 갱신
+  document.getElementById("selVoiceName").addEventListener("change", () => {
+    refreshCachedBadges();
+  });
+
+  // 재생 속도 즉시 반영
+  document.getElementById("selSpeed").addEventListener("change", () => {
+    if (state.currentAudioEl) {
+      state.currentAudioEl.playbackRate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
+    }
+  });
+
   // 선택된 단어만 발음 듣기
   document.getElementById("btnSpeakSingleWord").addEventListener("click", async () => {
     stopAudio();
@@ -1090,14 +1263,24 @@
     if (!w) return;
     try {
       await speakOne(w.hebrew, "he", mySession);
-      audioStatusText.textContent = "대기 중";
+      setStatus("대기 중", false);
     } catch (err) {
       alert("단어 발음 오류: " + err.message);
     }
   });
 
+  // 음성 캐시 비우기
+  document.getElementById("btnClearCache").addEventListener("click", async () => {
+    if (!confirm("브라우저에 저장된 AI 성우 음성 캐시를 모두 삭제하시겠습니까?")) return;
+    stopAudio();
+    await AudioCacheDB.clear();
+    state.memAudioUrlCache.clear();
+    refreshCachedBadges();
+    alert("음성 캐시가 비워졌습니다.");
+  });
+
   // =========================================================================
-  // Gemini AI 심층 원어 분석
+  // 3. Gemini AI 심층 원어 분석
   // =========================================================================
   document.getElementById("btnAiAnalyze").addEventListener("click", async () => {
     const apiKey = localStorage.getItem("davar_gemini_api_key");
@@ -1200,7 +1383,7 @@
     else localStorage.removeItem("davar_gemini_api_key");
     apiKeyModal.classList.remove("open");
     updateApiHint();
-    alert("Gemini API 키가 저장되었습니다. 이제 AI 성우 한국어·히브리어 음성이 작동합니다.");
+    alert("Gemini API 키가 저장되었습니다.");
   });
 
   init();
