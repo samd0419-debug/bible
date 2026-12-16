@@ -504,7 +504,7 @@
       <span class="brand-hebrew">דָּבָר</span>
       <div>
         <div class="brand-title">다바르 AI 성우 원어 성경</div>
-        <div class="brand-sub">구약 39권 장 전체 연속 낭독 · 선로딩 고속 재생 · 영구 오디오 캐시</div>
+        <div class="brand-sub">구약 39권 장 전체 연속 낭독 · 5절 묶음 절약 생성 · 429 자동 대기 복구</div>
       </div>
     </div>
     <div class="header-actions">
@@ -548,8 +548,8 @@
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
         <label>음성 엔진:
           <select id="selTtsEngine" class="dark-select">
-            <option value="gemini">✨ Gemini AI 성우 (선로딩·고음질)</option>
-            <option value="browser">기기 기본 음성 (무료·오프라인)</option>
+            <option value="gemini">✨ Gemini AI 성우 (5절 묶음·무료 최적화)</option>
+            <option value="browser">기기 기본 음성 (무제한·오프라인)</option>
           </select>
         </label>
         <label>성우 목소리:
@@ -574,14 +574,14 @@
     </div>
   </section>
 
-  <!-- 3. 장 전체 연속 통독 리스트 (기본 뷰) -->
+  <!-- 3. 장 전체 연속 통독 리스트 -->
   <section class="chapter-card">
     <div class="chapter-header">
       <div>
         <span class="chapter-title" id="chapterTitle">창세기 1장</span>
         <span style="font-size: 0.82rem; color: var(--ink-muted); margin-left: 8px;" id="chapterVerseCount"></span>
       </div>
-      <span style="font-size: 0.8rem; color: var(--ink-muted);">재생 중 다음 2절을 미리 생성해 끊김 없이 이어집니다</span>
+      <span style="font-size: 0.8rem; color: var(--ink-muted);">5절씩 묶어서 고음질 생성 · 무료 한도 도달 시 자동 대기 후 이어서 재생</span>
     </div>
     <div class="verse-list" id="verseList">
       <div style="padding: 30px; text-align: center; color: var(--ink-muted);">성경 본문을 불러오는 중입니다...</div>
@@ -632,7 +632,7 @@
     <h4 style="margin-bottom: 8px;">⚙️ Gemini API 키 설정</h4>
     <p style="font-size: 0.85rem; color: var(--ink-secondary); line-height: 1.6;">
       Google AI Studio에서 발급받은 <strong>Gemini API 키</strong>를 입력하시면:<br />
-      1) 성우처럼 자연스러운 <strong>한국어 & 히브리어 AI 오디오 낭독</strong><br />
+      1) 성우처럼 자연스러운 <strong>한국어 & 히브리어 AI 오디오 낭독</strong> (5절 묶음 최적화)<br />
       2) 구약 39권 전체 <strong>히브리어 단어별 어근·신학적 심층 주해</strong><br />
       기능을 모두 사용하실 수 있습니다. (키는 브라우저에만 저장됩니다.)
     </p>
@@ -646,14 +646,14 @@
 
 <script>
   // =========================================================================
-  // 1. IndexedDB 영구 오디오 캐시 (한 번 생성한 AI 음성을 영구 보관 -> 0초 재생)
+  // 1. IndexedDB 영구 오디오 캐시
   // =========================================================================
   const AudioCacheDB = {
     dbPromise: null,
     open() {
       if (this.dbPromise) return this.dbPromise;
       this.dbPromise = new Promise((resolve, reject) => {
-        const req = indexedDB.open("DavarAudioCacheDB", 1);
+        const req = indexedDB.open("DavarAudioCacheDB_v2", 1);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
           if (!db.objectStoreNames.contains("audio")) {
@@ -723,6 +723,9 @@
     { id: 39, name: "말라기", chapters: 4 }
   ];
 
+  // 한 번의 AI 성우 요청에 묶을 절 수 (무료 등급 RPM 절약 핵심 설정)
+  const BATCH_SIZE = 5;
+
   let state = {
     bookId: 1,
     chapter: 1,
@@ -731,8 +734,8 @@
     selectedWordIdx: 0,
     currentAnalysis: null,
     chapterCache: {},
-    memAudioUrlCache: new Map(), // 메모리 Blob URL 캐시
-    inFlightRequests: new Map(), // 중복 API 호출 방지용 Promise 맵
+    memAudioUrlCache: new Map(),
+    inFlightRequests: new Map(),
     playSessionId: 0,
     currentAudioEl: null
   };
@@ -759,7 +762,7 @@
     const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
     const hint = document.getElementById("apiHintText");
     if (hasKey) {
-      hint.textContent = "✓ Gemini AI 성우 연결됨 (선로딩 & 영구 캐시 활성)";
+      hint.textContent = "✓ Gemini AI 성우 연결됨 (5절 묶음 생성 · 무료 한도 최적화)";
       hint.style.color = "#4ade80";
     } else {
       hint.textContent = "※ [⚙️ Gemini API 설정]에 키를 넣으면 AI 성우 음성이 작동합니다.";
@@ -826,7 +829,6 @@
     populateVerses(verses.length, targetVerse);
     renderChapterList();
     selectVerseForStudy(targetVerse, true);
-    refreshCachedBadges();
   }
 
   function renderChapterList() {
@@ -862,25 +864,11 @@
     });
   }
 
-  // 이미 IndexedDB에 캐싱되어 바로 재생 가능한 절에 ⚡준비됨 표시
-  async function refreshCachedBadges() {
-    const voice = document.getElementById("selVoiceName").value || "Kore";
-    for (const v of state.chapterVerses) {
-      const kKey = makeAudioKey(voice, "ko", v.korean);
-      const hKey = makeAudioKey(voice, "he", v.hebrew);
-      const [hasK, hasH] = await Promise.all([AudioCacheDB.get(kKey), AudioCacheDB.get(hKey)]);
-      const badge = document.getElementById(`badge-${v.verse}`);
-      if (badge && (hasK || hasH)) {
-        badge.classList.add("show");
-      } else if (badge) {
-        badge.classList.remove("show");
-      }
-    }
-  }
-
-  function markVerseReadyBadge(verseNum) {
-    const badge = document.getElementById(`badge-${verseNum}`);
-    if (badge) badge.classList.add("show");
+  function markVersesReadyBadges(verseNums) {
+    verseNums.forEach(num => {
+      const badge = document.getElementById(`badge-${num}`);
+      if (badge) badge.classList.add("show");
+    });
   }
 
   function selectVerseForStudy(verseNum, scrollIntoView) {
@@ -961,10 +949,10 @@
   }
 
   // =========================================================================
-  // 2. Gemini AI 성우 고속 선로딩 & 영구 캐시 TTS 엔진
+  // 2. 5절 묶음 AI 성우 생성 + 429 자동 대기 카운트다운 엔진
   // =========================================================================
   function makeAudioKey(voiceName, langType, text) {
-    return `${voiceName}|${langType}|${text}`;
+    return `batch5|${voiceName}|${langType}|${text}`;
   }
 
   function pcmBase64ToWavBlob(base64Pcm, sampleRate = 24000) {
@@ -997,77 +985,104 @@
     return new Blob([buffer], { type: "audio/wav" });
   }
 
-  async function fetchGeminiTtsUrl(text, langType, verseNumForBadge = null, retryCount = 0) {
+  // 429 발생 시 카운트다운하면서 대기하는 유틸 (중간에 정지 버튼 누르면 즉시 탈출)
+  async function waitWithCountdown(seconds, sessionId, isBackground = false) {
+    for (let rem = seconds; rem > 0; rem--) {
+      if (state.playSessionId !== sessionId) return false;
+      if (!isBackground) {
+        setStatus(`⏳ 무료 한도(429) 대기 중... ${rem}초 후 자동 재개`, true);
+      }
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    return state.playSessionId === sessionId;
+  }
+
+  async function fetchGeminiTtsUrl(text, langType, verseNums = [], sessionId = null, isBackground = false) {
     const apiKey = localStorage.getItem("davar_gemini_api_key");
     if (!apiKey) throw new Error("NO_API_KEY");
 
     const voiceName = document.getElementById("selVoiceName").value || "Kore";
     const cacheKey = makeAudioKey(voiceName, langType, text);
 
-    // 1) 메모리 캐시 즉시 반환 (0ms)
+    // 1) 메모리 캐시 확인
     if (state.memAudioUrlCache.has(cacheKey)) {
-      if (verseNumForBadge) markVerseReadyBadge(verseNumForBadge);
+      if (verseNums.length) markVersesReadyBadges(verseNums);
       return state.memAudioUrlCache.get(cacheKey);
     }
 
-    // 2) IndexedDB 영구 캐시 확인 (약 2ms)
+    // 2) IndexedDB 영구 캐시 확인
     const savedBlob = await AudioCacheDB.get(cacheKey);
     if (savedBlob) {
       const url = URL.createObjectURL(savedBlob);
       state.memAudioUrlCache.set(cacheKey, url);
-      if (verseNumForBadge) markVerseReadyBadge(verseNumForBadge);
+      if (verseNums.length) markVersesReadyBadges(verseNums);
       return url;
     }
 
-    // 3) 이미 백그라운드에서 선로딩 요청 중이면 그 Promise를 그대로 공유 (중복 호출 방지)
+    // 3) 동일 요청 중복 방지
     if (state.inFlightRequests.has(cacheKey)) {
       return state.inFlightRequests.get(cacheKey);
     }
 
     const requestPromise = (async () => {
       const instruction = langType === "he"
-        ? `다음 성경 히브리어 원문을 정확하고 경건한 발음으로 또박또박 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`
-        : `다음 한국어 성경 말씀을 전문 성우처럼 따뜻하고 차분하며 자연스러운 억양으로 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`;
+        ? `다음 성경 히브리어 원문을 정확하고 경건한 발음으로 절 사이에 자연스러운 쉼을 두고 낭독해 주세요. 절 번호나 설명 없이 오직 본문만 읽으세요:\n${text}`
+        : `다음 한국어 성경 말씀을 전문 성우처럼 따뜻하고 차분하며 자연스러운 억양으로, 문장 사이에 여유 있는 호흡을 두며 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`;
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: instruction }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: { prebuiltVoiceConfig: { voiceName } }
-              }
-            }
-          })
+      let attempt = 0;
+      while (attempt < 5) {
+        if (sessionId !== null && state.playSessionId !== sessionId) {
+          throw new Error("CANCELLED");
         }
-      );
 
-      // 무료 티어 순간 호출 제한(429) 시 잠시 대기 후 자동 재시도
-      if (res.status === 429 && retryCount < 2) {
-        await new Promise(r => setTimeout(r, 1800));
-        state.inFlightRequests.delete(cacheKey);
-        return fetchGeminiTtsUrl(text, langType, verseNumForBadge, retryCount + 1);
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: instruction }] }],
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+                }
+              }
+            })
+          }
+        );
+
+        // 429 한도 초과 시 자동으로 16초~25초 대기 후 재시도!
+        if (res.status === 429) {
+          attempt++;
+          if (isBackground) {
+            // 백그라운드 선로딩 중 429가 나면 조용히 포기하고, 실제 재생 순서가 되었을 때 깔끔하게 처리
+            throw new Error("BG_RATE_LIMIT");
+          }
+          const waitSec = 16 + (attempt - 1) * 5;
+          const ok = await waitWithCountdown(waitSec, sessionId, false);
+          if (!ok) throw new Error("CANCELLED");
+          continue;
+        }
+
+        if (!res.ok) {
+          const errBody = await res.text();
+          throw new Error(`Gemini TTS 오류 (${res.status}): ${errBody.slice(0, 120)}`);
+        }
+
+        const data = await res.json();
+        const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (!inlineData || !inlineData.data) throw new Error("오디오 데이터가 반환되지 않았습니다.");
+
+        const wavBlob = pcmBase64ToWavBlob(inlineData.data, 24000);
+        await AudioCacheDB.set(cacheKey, wavBlob);
+        const wavUrl = URL.createObjectURL(wavBlob);
+        state.memAudioUrlCache.set(cacheKey, wavUrl);
+        if (verseNums.length) markVersesReadyBadges(verseNums);
+        return wavUrl;
       }
 
-      if (!res.ok) {
-        const errBody = await res.text();
-        throw new Error(`Gemini TTS 오류 (${res.status}): ${errBody.slice(0, 120)}`);
-      }
-
-      const data = await res.json();
-      const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-      if (!inlineData || !inlineData.data) throw new Error("오디오 데이터가 반환되지 않았습니다.");
-
-      const wavBlob = pcmBase64ToWavBlob(inlineData.data, 24000);
-      await AudioCacheDB.set(cacheKey, wavBlob);
-      const wavUrl = URL.createObjectURL(wavBlob);
-      state.memAudioUrlCache.set(cacheKey, wavUrl);
-      if (verseNumForBadge) markVerseReadyBadge(verseNumForBadge);
-      return wavUrl;
+      throw new Error("API 분당 사용 한도가 초과되었습니다. 약 1분 후 다시 재생해 주세요.");
     })();
 
     state.inFlightRequests.set(cacheKey, requestPromise);
@@ -1078,34 +1093,23 @@
     }
   }
 
-  // 백그라운드 선로딩: 현재 재생 중인 절 이후 다음 2개 절을 미리 생성
-  function prefetchUpcomingVerses(currentIndex, mode, sessionId) {
-    const engine = document.getElementById("selTtsEngine").value;
-    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
-    if (engine !== "gemini" || !hasKey) return;
+  // 장의 절들을 BATCH_SIZE(5절) 단위로 묶어 반환
+  function buildVerseBatches(startVerseNum) {
+    const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
+    const remaining = state.chapterVerses.slice(startIdx);
+    const batches = [];
 
-    const LOOKAHEAD = 2; // 앞으로 2절 미리 버퍼링
-    for (let offset = 0; offset <= LOOKAHEAD; offset++) {
-      const idx = currentIndex + offset;
-      if (idx >= state.chapterVerses.length) break;
-      const v = state.chapterVerses[idx];
-
-      // 약간의 시차(250ms)를 두고 백그라운드 요청 (429 방지)
-      setTimeout(() => {
-        if (state.playSessionId !== sessionId) return;
-        if (mode === "korean") {
-          fetchGeminiTtsUrl(v.korean, "ko", v.verse).catch(() => {});
-        } else if (mode === "hebrew") {
-          fetchGeminiTtsUrl(v.hebrew, "he", v.verse).catch(() => {});
-        } else if (mode === "both") {
-          fetchGeminiTtsUrl(v.hebrew, "he", v.verse).catch(() => {});
-          setTimeout(() => {
-            if (state.playSessionId !== sessionId) return;
-            fetchGeminiTtsUrl(v.korean, "ko", v.verse).catch(() => {});
-          }, 300);
-        }
-      }, offset * 250);
+    for (let i = 0; i < remaining.length; i += BATCH_SIZE) {
+      const slice = remaining.slice(i, i + BATCH_SIZE);
+      batches.push({
+        verses: slice,
+        verseNums: slice.map(v => v.verse),
+        label: slice.length > 1 ? `${slice[0].verse}~${slice[slice.length - 1].verse}절` : `${slice[0].verse}절`,
+        koreanText: slice.map(v => v.korean).join(" "),
+        hebrewText: slice.map(v => v.hebrew).join(" ")
+      });
     }
+    return batches;
   }
 
   function playAudioUrl(url, sessionId) {
@@ -1136,27 +1140,6 @@
     });
   }
 
-  async function speakOne(text, langType, sessionId, verseNum = null) {
-    if (state.playSessionId !== sessionId) return;
-    const engine = document.getElementById("selTtsEngine").value;
-    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
-
-    if (engine === "gemini" && hasKey) {
-      const voiceName = document.getElementById("selVoiceName").value || "Kore";
-      const isMemReady = state.memAudioUrlCache.has(makeAudioKey(voiceName, langType, text));
-      if (!isMemReady) {
-        setStatus(langType === "he" ? `${verseNum ? verseNum + "절 " : ""}히브리어 준비 중...` : `${verseNum ? verseNum + "절 " : ""}한국어 준비 중...`, true);
-      }
-      const url = await fetchGeminiTtsUrl(text, langType, verseNum);
-      if (state.playSessionId !== sessionId) return;
-      setStatus(langType === "he" ? `🔊 ${verseNum ? verseNum + "절 " : ""}히브리어 낭독 중 (다음 절 선로딩)` : `🔊 ${verseNum ? verseNum + "절 " : ""}한국어 낭독 중 (다음 절 선로딩)`, false);
-      await playAudioUrl(url, sessionId);
-    } else {
-      setStatus(langType === "he" ? "기기 음성(히브리어) 낭독 중..." : "기기 음성(한국어) 낭독 중...", false);
-      await playBrowserTts(text, langType === "he" ? "he-IL" : "ko-KR", sessionId);
-    }
-  }
-
   function stopAudio() {
     state.playSessionId++;
     if (state.currentAudioEl) {
@@ -1169,7 +1152,7 @@
     setStatus("정지됨", false);
   }
 
-  // 장 전체 끊김 없는 연속 낭독
+  // 장 전체 연속 낭독 (5절 묶음 + 다음 묶음 1개 조용히 선로딩)
   async function startContinuousReading(mode, startVerseNum = 1) {
     stopAudio();
     const mySession = state.playSessionId;
@@ -1181,39 +1164,90 @@
     };
     if (btnMap[mode]) btnMap[mode].classList.add("active");
 
-    const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
+    const engine = document.getElementById("selTtsEngine").value;
+    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
 
-    try {
+    // 기기 기본 음성 모드일 때는 1절씩 즉시 하이라이트하며 재생
+    if (engine !== "gemini" || !hasKey) {
+      const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
       for (let i = startIdx; i < state.chapterVerses.length; i++) {
         if (state.playSessionId !== mySession) break;
-
-        // 현재 절 재생 시작과 동시에 뒤따르는 2절을 백그라운드에서 미리 생성!
-        prefetchUpcomingVerses(i, mode, mySession);
-
         const v = state.chapterVerses[i];
-        document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
-        const row = document.getElementById(`vrow-${v.verse}`);
-        if (row) {
-          row.classList.add("playing");
-          row.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        selVerse.value = v.verse;
-        selectVerseForStudy(v.verse, false);
-
+        highlightPlayingVerses([v.verse]);
         if (mode === "korean") {
-          await speakOne(v.korean, "ko", mySession, v.verse);
+          setStatus(`기기 음성 ${v.verse}절 한국어 낭독 중`, false);
+          await playBrowserTts(v.korean, "ko-KR", mySession);
         } else if (mode === "hebrew") {
-          await speakOne(v.hebrew, "he", mySession, v.verse);
-        } else if (mode === "both") {
-          await speakOne(v.hebrew, "he", mySession, v.verse);
+          setStatus(`기기 음성 ${v.verse}절 히브리어 낭독 중`, false);
+          await playBrowserTts(v.hebrew, "he-IL", mySession);
+        } else {
+          setStatus(`기기 음성 ${v.verse}절 원어+한국어 낭독 중`, false);
+          await playBrowserTts(v.hebrew, "he-IL", mySession);
+          await playBrowserTts(v.korean, "ko-KR", mySession);
+        }
+      }
+      if (state.playSessionId === mySession) stopAudio();
+      return;
+    }
+
+    // Gemini AI 성우 모드: 5절 묶음 단위 고속·절약 재생
+    const batches = buildVerseBatches(startVerseNum);
+
+    try {
+      for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+        if (state.playSessionId !== mySession) break;
+
+        const batch = batches[bIdx];
+        const nextBatch = batches[bIdx + 1] || null;
+
+        highlightPlayingVerses(batch.verseNums);
+
+        if (mode === "korean" || mode === "hebrew") {
+          const isHeb = mode === "hebrew";
+          const textToRead = isHeb ? batch.hebrewText : batch.koreanText;
+          const langCode = isHeb ? "he" : "ko";
+
+          setStatus(`${batch.label} AI 성우 준비 중...`, true);
+          const url = await fetchGeminiTtsUrl(textToRead, langCode, batch.verseNums, mySession, false);
           if (state.playSessionId !== mySession) break;
-          await new Promise(r => setTimeout(r, 200));
-          await speakOne(v.korean, "ko", mySession, v.verse);
+
+          // 재생이 시작되는 시점에 다음 묶음 1개만 3초 뒤에 조용히 선로딩 (RPM 보호)
+          if (nextBatch) {
+            setTimeout(() => {
+              if (state.playSessionId !== mySession) return;
+              const nextText = isHeb ? nextBatch.hebrewText : nextBatch.koreanText;
+              fetchGeminiTtsUrl(nextText, langCode, nextBatch.verseNums, mySession, true).catch(() => {});
+            }, 3000);
+          }
+
+          setStatus(`🔊 ${batch.label} ${isHeb ? "히브리어" : "한국어"} 낭독 중`, false);
+          await playAudioUrl(url, mySession);
+
+        } else if (mode === "both") {
+          // 교차 모드: 1절씩 히브리어 -> 한국어 순서로 재생
+          for (const v of batch.verses) {
+            if (state.playSessionId !== mySession) break;
+            highlightPlayingVerses([v.verse]);
+
+            setStatus(`${v.verse}절 히브리어 준비 중...`, true);
+            const hUrl = await fetchGeminiTtsUrl(v.hebrew, "he", [v.verse], mySession, false);
+            if (state.playSessionId !== mySession) break;
+            setStatus(`🔊 ${v.verse}절 히브리어 낭독 중`, false);
+            await playAudioUrl(hUrl, mySession);
+
+            if (state.playSessionId !== mySession) break;
+            await new Promise(r => setTimeout(r, 250));
+
+            setStatus(`${v.verse}절 한국어 준비 중...`, true);
+            const kUrl = await fetchGeminiTtsUrl(v.korean, "ko", [v.verse], mySession, false);
+            if (state.playSessionId !== mySession) break;
+            setStatus(`🔊 ${v.verse}절 한국어 낭독 중`, false);
+            await playAudioUrl(kUrl, mySession);
+          }
         }
 
         if (state.playSessionId !== mySession) break;
-        // 자연스러운 호흡 간격(0.18초) 후 바로 다음 절 재생
-        await new Promise(r => setTimeout(r, 180));
+        await new Promise(r => setTimeout(r, 250));
       }
 
       if (state.playSessionId === mySession) {
@@ -1222,12 +1256,27 @@
         document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
       }
     } catch (err) {
+      if (err.message === "CANCELLED") return;
       console.error(err);
       if (state.playSessionId === mySession) {
         setStatus("오디오 오류 발생", false);
         alert("오디오 재생 중 오류가 발생했습니다:\n" + err.message);
         stopAudio();
       }
+    }
+  }
+
+  function highlightPlayingVerses(verseNums) {
+    document.querySelectorAll(".verse-row").forEach(r => {
+      const num = Number(r.dataset.verse);
+      r.classList.toggle("playing", verseNums.includes(num));
+    });
+    const firstNum = verseNums[0];
+    if (firstNum) {
+      const row = document.getElementById(`vrow-${firstNum}`);
+      if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
+      selVerse.value = firstNum;
+      selectVerseForStudy(firstNum, false);
     }
   }
 
@@ -1243,12 +1292,6 @@
   });
   document.getElementById("btnStopAudio").addEventListener("click", stopAudio);
 
-  // 성우 목소리 변경 시 캐시 배지 갱신
-  document.getElementById("selVoiceName").addEventListener("change", () => {
-    refreshCachedBadges();
-  });
-
-  // 재생 속도 즉시 반영
   document.getElementById("selSpeed").addEventListener("change", () => {
     if (state.currentAudioEl) {
       state.currentAudioEl.playbackRate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
@@ -1261,11 +1304,22 @@
     const mySession = state.playSessionId;
     const w = state.currentAnalysis?.words?.[state.selectedWordIdx];
     if (!w) return;
+    const engine = document.getElementById("selTtsEngine").value;
+    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
+
     try {
-      await speakOne(w.hebrew, "he", mySession);
-      setStatus("대기 중", false);
+      if (engine === "gemini" && hasKey) {
+        setStatus("단어 발음 준비 중...", true);
+        const url = await fetchGeminiTtsUrl(w.hebrew, "he", [], mySession, false);
+        setStatus("🔊 단어 발음 중", false);
+        await playAudioUrl(url, mySession);
+        setStatus("대기 중", false);
+      } else {
+        await playBrowserTts(w.hebrew, "he-IL", mySession);
+        setStatus("대기 중", false);
+      }
     } catch (err) {
-      alert("단어 발음 오류: " + err.message);
+      if (err.message !== "CANCELLED") alert("단어 발음 오류: " + err.message);
     }
   });
 
@@ -1275,7 +1329,7 @@
     stopAudio();
     await AudioCacheDB.clear();
     state.memAudioUrlCache.clear();
-    refreshCachedBadges();
+    document.querySelectorAll(".vr-ready-badge").forEach(b => b.classList.remove("show"));
     alert("음성 캐시가 비워졌습니다.");
   });
 
@@ -1329,7 +1383,7 @@
         }
       );
 
-      if (!res.ok) throw new Error("Gemini API 호출 실패 (API 키를 확인하세요)");
+      if (!res.ok) throw new Error("Gemini API 호출 실패 (API 키 또는 분당 호출 한도를 확인하세요)");
       const json = await res.json();
       const parsed = JSON.parse(json.candidates[0].content.parts[0].text);
 
