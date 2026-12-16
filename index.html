@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>다바르 (דָּבָר) — 히브리어 원어 성경 & 오디오 낭독</title>
-  <!-- Google Fonts: 히브리어 명조(SBL Hebrew 대체) & 한국어 본문 -->
+  <title>다바르 (דָּבָר) — AI 성우 오디오 & 히브리어 원어 성경</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Frank+Ruhl+Libre:wght@400;500;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -13,7 +12,7 @@
       --bg-page: #f7f4ee;
       --bg-card: #ffffff;
       --bg-subtle: #efeae0;
-      --bg-accent-soft: #f2ece1;
+      --bg-accent-soft: #f5efe6;
       --ink-primary: #1f2421;
       --ink-secondary: #57534e;
       --ink-muted: #8a837a;
@@ -28,11 +27,7 @@
       --radius-lg: 16px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -40,23 +35,23 @@
       color: var(--ink-primary);
       line-height: 1.65;
       min-height: 100vh;
-      padding-bottom: 60px;
+      padding-bottom: 80px;
     }
 
-    /* 상단 헤더 */
+    /* 헤더 */
     header {
       background-color: var(--bg-card);
       border-bottom: 1px solid var(--border-light);
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 60;
       box-shadow: var(--shadow-sm);
     }
 
     .header-inner {
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -64,45 +59,25 @@
       gap: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-hebrew {
       font-family: 'Frank Ruhl Libre', serif;
-      font-size: 1.8rem;
+      font-size: 1.75rem;
       font-weight: 700;
       color: var(--accent-gold);
       line-height: 1;
     }
+    .brand-title { font-family: 'Noto Serif KR', serif; font-size: 1.1rem; font-weight: 700; }
+    .brand-sub { font-size: 0.76rem; color: var(--ink-muted); }
 
-    .brand-title {
-      font-family: 'Noto Serif KR', serif;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--ink-primary);
-    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
 
-    .brand-sub {
-      font-size: 0.78rem;
-      color: var(--ink-muted);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* 버튼 공통 */
     button {
       font-family: inherit;
       cursor: pointer;
       border: none;
       border-radius: 8px;
-      transition: all 0.18s ease;
+      transition: all 0.16s ease;
     }
 
     .btn-outline {
@@ -110,234 +85,284 @@
       border: 1px solid var(--border-light);
       color: var(--ink-primary);
       padding: 7px 12px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 500;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-
-    .btn-outline:hover {
-      background: var(--bg-subtle);
-      border-color: #cfc6b6;
-    }
+    .btn-outline:hover { background: var(--bg-subtle); }
 
     .btn-primary {
       background: var(--accent-gold);
       color: #fff;
       padding: 8px 14px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-
-    .btn-primary:hover {
-      background: var(--accent-gold-hover);
-    }
+    .btn-primary:hover { background: var(--accent-gold-hover); }
 
     .btn-navy {
       background: var(--accent-navy);
       color: #fff;
       padding: 8px 14px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
+    .btn-navy:hover { background: #192b3d; }
 
-    .btn-navy:hover {
-      background: #1a2d40;
-    }
-
-    /* 메인 컨테이너 */
     main {
-      max-width: 1040px;
-      margin: 24px auto 0;
+      max-width: 1080px;
+      margin: 20px auto 0;
       padding: 0 20px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
-    /* 성경 탐색 네비게이션 바 */
+    /* 성경 선택 네비게이터 */
     .navigator-card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: var(--radius-lg);
-      padding: 16px 20px;
+      padding: 14px 18px;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .nav-selectors {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .nav-selectors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     select {
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       color: var(--ink-primary);
       background-color: var(--bg-page);
       border: 1px solid var(--border-light);
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       outline: none;
     }
+    select:focus { border-color: var(--accent-gold); }
 
-    select:focus {
-      border-color: var(--accent-gold);
-    }
-
-    .nav-arrows {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* 오디오 낭독 플레이어 바 */
+    /* AI 성우 연속 낭독 플레이어 바 */
     .audio-bar {
-      background: linear-gradient(135deg, #243b53 0%, #1c2e42 100%);
+      background: linear-gradient(135deg, #243b53 0%, #172738 100%);
       color: #fff;
       border-radius: var(--radius-lg);
-      padding: 14px 20px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 68px;
+      z-index: 45;
+    }
+
+    .audio-top-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: var(--shadow-md);
+      gap: 10px;
     }
 
-    .audio-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .audio-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     .btn-audio {
       background: rgba(255, 255, 255, 0.14);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.22);
       padding: 7px 13px;
-      font-size: 0.85rem;
-      font-weight: 500;
+      font-size: 0.84rem;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-
-    .btn-audio:hover {
-      background: rgba(255, 255, 255, 0.24);
-    }
-
+    .btn-audio:hover { background: rgba(255, 255, 255, 0.24); }
     .btn-audio.active {
-      background: #d99b52;
-      border-color: #d99b52;
+      background: #e5a95c;
+      border-color: #e5a95c;
       color: #1a1a1a;
-      font-weight: 700;
     }
 
     .btn-stop {
-      background: rgba(220, 76, 76, 0.85);
+      background: rgba(220, 76, 76, 0.88);
       color: #fff;
-      padding: 7px 11px;
-      font-size: 0.82rem;
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
     }
 
-    .audio-meta {
+    .audio-settings-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
       font-size: 0.8rem;
-      color: rgba(255, 255, 255, 0.82);
+      color: rgba(255, 255, 255, 0.86);
     }
 
-    .speed-select {
+    .dark-select {
       background: rgba(255, 255, 255, 0.14);
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.25);
       padding: 4px 8px;
       font-size: 0.8rem;
+      font-weight: 500;
     }
+    .dark-select option { color: #111; }
 
-    .speed-select option {
-      color: #111;
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
     }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+    .dot.warn { background: #fbbf24; }
 
-    /* 본문 대조 카드 */
-    .verse-card {
+    /* 장 전체 연속 통독 뷰 (기본값) */
+    .chapter-card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: var(--radius-lg);
-      padding: 24px;
+      padding: 20px 24px;
       box-shadow: var(--shadow-sm);
     }
 
-    .verse-header {
+    .chapter-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border-light);
     }
 
-    .verse-ref-badge {
+    .chapter-title {
       font-family: 'Noto Serif KR', serif;
-      font-size: 1.15rem;
+      font-size: 1.25rem;
       font-weight: 700;
       color: var(--accent-gold);
     }
 
-    .hebrew-full-box {
-      direction: rtl;
-      text-align: right;
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 2.15rem;
-      line-height: 1.85;
-      color: var(--ink-primary);
-      background: var(--bg-accent-soft);
-      padding: 18px 22px;
+    .verse-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .verse-row {
+      padding: 14px 16px;
       border-radius: var(--radius-md);
-      margin-bottom: 16px;
-      letter-spacing: 0.01em;
+      border: 1.5px solid transparent;
+      background: var(--bg-page);
+      cursor: pointer;
+      transition: all 0.18s ease;
     }
 
-    .korean-full-box {
-      font-family: 'Noto Serif KR', serif;
-      font-size: 1.12rem;
-      line-height: 1.75;
-      color: var(--ink-primary);
-      padding: 4px 4px;
+    .verse-row:hover {
+      border-color: #d6cbb9;
+      background: #fdfbf7;
     }
 
-    /* 인터리니어 단어 카드 영역 (오른쪽 -> 왼쪽 RTL 배열) */
-    .section-title-row {
+    .verse-row.selected {
+      border-color: var(--accent-gold);
+      background: #fffdf8;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .verse-row.playing {
+      border-color: var(--accent-teal);
+      background: #eef7f5;
+      box-shadow: 0 0 0 3px rgba(42, 111, 104, 0.15);
+    }
+
+    .vr-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 6px;
+    }
+
+    .vr-num {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      background: var(--bg-subtle);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .vr-play-btn {
+      font-size: 0.76rem;
+      padding: 3px 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--accent-navy);
+      font-weight: 600;
+    }
+    .vr-play-btn:hover { background: var(--accent-navy); color: #fff; }
+
+    .vr-hebrew {
+      direction: rtl;
+      text-align: right;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.55rem;
+      line-height: 1.7;
+      color: var(--ink-primary);
+      margin-bottom: 6px;
+    }
+
+    .vr-korean {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: var(--ink-primary);
+    }
+
+    /* 선택된 구절 정밀 원어 분석 영역 */
+    .study-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .section-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .section-title {
-      font-size: 0.95rem;
+      font-size: 0.98rem;
       font-weight: 700;
-      color: var(--ink-secondary);
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      color: var(--accent-navy);
     }
 
     .interlinear-grid {
@@ -352,76 +377,47 @@
       background: var(--bg-card);
       border: 1.5px solid var(--border-light);
       border-radius: var(--radius-md);
-      padding: 12px 14px;
-      min-width: 112px;
+      padding: 10px 13px;
+      min-width: 108px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.16s ease;
-      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
     }
-
-    .word-card:hover {
-      border-color: var(--accent-gold);
-      transform: translateY(-2px);
-    }
-
+    .word-card:hover { border-color: var(--accent-gold); transform: translateY(-2px); }
     .word-card.selected {
       border-color: var(--accent-gold);
       background: #fdf9f2;
       box-shadow: 0 0 0 3px rgba(140, 98, 57, 0.16);
     }
 
-    .wc-hebrew {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 1.65rem;
-      font-weight: 700;
-      color: var(--ink-primary);
-      margin-bottom: 4px;
-    }
+    .wc-hebrew { font-family: 'Frank Ruhl Libre', serif; font-size: 1.55rem; font-weight: 700; }
+    .wc-translit { font-family: 'Cardo', serif; font-style: italic; font-size: 0.84rem; color: var(--accent-gold); }
+    .wc-meaning { font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary); }
 
-    .wc-translit {
-      font-family: 'Cardo', serif;
-      font-style: italic;
-      font-size: 0.85rem;
-      color: var(--accent-gold);
-      margin-bottom: 2px;
-    }
-
-    .wc-meaning {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--ink-secondary);
-    }
-
-    /* 하단 2단 그리드: 단어 상세 분석 & 신학적 주해 */
     .analysis-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 20px;
+      gap: 18px;
     }
 
     @media (max-width: 780px) {
-      .analysis-grid {
-        grid-template-columns: 1fr;
-      }
-      .hebrew-full-box {
-        font-size: 1.75rem;
-      }
+      .analysis-grid { grid-template-columns: 1fr; }
+      .audio-bar { position: static; }
     }
 
     .detail-card {
       background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: var(--radius-lg);
-      padding: 22px;
+      padding: 20px;
       box-shadow: var(--shadow-sm);
     }
 
     .detail-card h3 {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       color: var(--accent-navy);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border-light);
       display: flex;
@@ -434,82 +430,38 @@
       align-items: center;
       justify-content: space-between;
       background: var(--bg-page);
-      padding: 14px 16px;
+      padding: 12px 15px;
       border-radius: var(--radius-md);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
+    .word-hero-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 2rem; font-weight: 700; }
 
-    .word-hero-heb {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 2.2rem;
-      font-weight: 700;
-      color: var(--ink-primary);
-    }
-
-    .meta-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-      margin-bottom: 14px;
-    }
-
-    .meta-table td {
-      padding: 7px 4px;
-      border-bottom: 1px dashed var(--border-light);
-    }
-
-    .meta-table td:first-child {
-      width: 96px;
-      font-weight: 600;
-      color: var(--ink-muted);
-    }
+    .meta-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-bottom: 12px; }
+    .meta-table td { padding: 6px 4px; border-bottom: 1px dashed var(--border-light); }
+    .meta-table td:first-child { width: 92px; font-weight: 600; color: var(--ink-muted); }
 
     .nuance-box {
       background: #f4f7f6;
       border-left: 3px solid var(--accent-teal);
-      padding: 12px 14px;
+      padding: 11px 13px;
       border-radius: 6px;
-      font-size: 0.9rem;
-      color: var(--ink-primary);
+      font-size: 0.88rem;
     }
 
-    .commentary-text {
-      font-size: 0.93rem;
-      line-height: 1.75;
-      color: var(--ink-primary);
-      white-space: pre-line;
-    }
-
-    /* 묵상 노트 */
-    .note-area {
-      width: 100%;
-      min-height: 84px;
-      font-family: inherit;
-      font-size: 0.9rem;
-      padding: 12px;
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-md);
-      background: var(--bg-page);
-      resize: vertical;
-      margin-top: 8px;
-    }
+    .commentary-text { font-size: 0.91rem; line-height: 1.75; white-space: pre-line; }
 
     /* 모달 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.48);
+      background: rgba(0, 0, 0, 0.5);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 100;
       padding: 20px;
     }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
+    .modal-backdrop.open { display: flex; }
     .modal-box {
       background: var(--bg-card);
       border-radius: var(--radius-lg);
@@ -518,12 +470,6 @@
       padding: 24px;
       box-shadow: var(--shadow-md);
     }
-
-    .modal-box h4 {
-      font-size: 1.1rem;
-      margin-bottom: 10px;
-    }
-
     .modal-input {
       width: 100%;
       padding: 10px 12px;
@@ -533,40 +479,16 @@
       margin: 10px 0 16px;
     }
 
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.76rem;
-      padding: 3px 9px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #4ade80;
-    }
-
-    .dot.warn {
-      background: #fbbf24;
-    }
-
     .loader {
       display: inline-block;
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -576,125 +498,123 @@
     <div class="brand">
       <span class="brand-hebrew">דָּבָר</span>
       <div>
-        <div class="brand-title">다바르 히브리어 원어 성경</div>
-        <div class="brand-sub">구약 39권 원어 대조 · 형태소 분석 · 한국어/히브리어 오디오</div>
+        <div class="brand-title">다바르 AI 성우 원어 성경</div>
+        <div class="brand-sub">구약 39권 장 전체 연속 낭독 · Gemini AI 한국어/히브리어 성우 음성</div>
       </div>
     </div>
     <div class="header-actions">
-      <button class="btn-outline" id="btnPresets">추천 구절</button>
       <button class="btn-outline" id="btnApiKeyModal">⚙️ Gemini API 설정</button>
-      <button class="btn-primary" id="btnAiAnalyze">✨ AI 심층 원어 분석</button>
     </div>
   </div>
 </header>
 
 <main>
-  <!-- 구약 39권 책/장/절 선택 바 -->
+  <!-- 1. 성경 권/장/절 선택기 -->
   <section class="navigator-card">
     <div class="nav-selectors">
       <select id="selBook" aria-label="성경 권 선택"></select>
       <select id="selChapter" aria-label="장 선택"></select>
       <select id="selVerse" aria-label="절 선택"></select>
-      <button class="btn-navy" id="btnLoadVerse">구절 불러오기</button>
+      <button class="btn-navy" id="btnLoadChapter">구절 불러오기</button>
     </div>
-    <div class="nav-arrows">
-      <button class="btn-outline" id="btnPrevVerse">◀ 이전 절</button>
-      <button class="btn-outline" id="btnNextVerse">다음 절 ▶</button>
+    <div style="display: flex; gap: 6px;">
+      <button class="btn-outline" id="btnPrevChapter">◀ 이전 장</button>
+      <button class="btn-outline" id="btnNextChapter">다음 장 ▶</button>
     </div>
   </section>
 
-  <!-- 한국어 & 히브리어 오디오 낭독 플레이어 -->
+  <!-- 2. 연속 낭독 & AI 성우 음성 컨트롤 바 -->
   <section class="audio-bar">
-    <div class="audio-controls">
-      <button class="btn-audio" id="btnSpeakHebrew">🔊 히브리어 원어 듣기</button>
-      <button class="btn-audio" id="btnSpeakKorean">🔊 한국어 듣기</button>
-      <button class="btn-audio" id="btnSpeakBoth">🔁 원어 → 한국어 교차 듣기</button>
-      <button class="btn-stop" id="btnStopAudio">⏹ 정지</button>
-    </div>
-    <div class="audio-meta">
-      <label for="selSpeed">속도</label>
-      <select id="selSpeed" class="speed-select">
-        <option value="0.65">0.65x (천천히)</option>
-        <option value="0.85">0.85x</option>
-        <option value="1.0" selected>1.0x (보통)</option>
-        <option value="1.2">1.2x (빠르게)</option>
-      </select>
-      <span class="status-pill" id="voiceStatusPill">
-        <span class="dot" id="voiceDot"></span>
-        <span id="voiceStatusText">음성 엔진 확인 중</span>
+    <div class="audio-top-row">
+      <div class="audio-controls">
+        <button class="btn-audio" id="btnPlayContKorean">▶ 한국어 쭉 듣기</button>
+        <button class="btn-audio" id="btnPlayContHebrew">▶ 히브리어 쭉 듣기</button>
+        <button class="btn-audio" id="btnPlayContBoth">🔁 원어+한국어 교차 쭉 듣기</button>
+        <button class="btn-stop" id="btnStopAudio">⏹ 정지</button>
+      </div>
+      <span class="status-pill" id="audioStatusPill">
+        <span class="dot" id="audioDot"></span>
+        <span id="audioStatusText">대기 중</span>
       </span>
     </div>
+
+    <div class="audio-settings-row">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <label>음성 엔진:
+          <select id="selTtsEngine" class="dark-select">
+            <option value="gemini">✨ Gemini AI 성우 (고음질·히브리어 완벽지원)</option>
+            <option value="browser">기기 기본 음성 (무료·오프라인)</option>
+          </select>
+        </label>
+        <label>성우 목소리:
+          <select id="selVoiceName" class="dark-select">
+            <option value="Kore">Kore (차분하고 따뜻한 여성)</option>
+            <option value="Charon">Charon (깊고 안정적인 남성)</option>
+            <option value="Aoede">Aoede (부드럽고 맑은 여성)</option>
+            <option value="Orus">Orus (단단하고 명확한 남성)</option>
+            <option value="Puck">Puck (자연스럽고 친근한 톤)</option>
+          </select>
+        </label>
+        <label>속도:
+          <select id="selSpeed" class="dark-select">
+            <option value="0.8">0.8x (천천히)</option>
+            <option value="1.0" selected>1.0x (보통)</option>
+            <option value="1.15">1.15x (약간 빠르게)</option>
+            <option value="1.3">1.3x (빠르게)</option>
+          </select>
+        </label>
+      </div>
+      <div id="apiHintText" style="font-size: 0.76rem; color: #fbbf24;"></div>
+    </div>
   </section>
 
-  <!-- 원문 & 한국어 대조 표시 -->
-  <section class="verse-card">
-    <div class="verse-header">
-      <span class="verse-ref-badge" id="displayRef">이사야 41:10</span>
-      <span style="font-size: 0.8rem; color: var(--ink-muted);" id="dataSourceBadge">오프라인 내장 정밀 주해</span>
+  <!-- 3. 장 전체 연속 통독 리스트 (기본 뷰) -->
+  <section class="chapter-card">
+    <div class="chapter-header">
+      <div>
+        <span class="chapter-title" id="chapterTitle">이사야 41장</span>
+        <span style="font-size: 0.82rem; color: var(--ink-muted); margin-left: 8px;" id="chapterVerseCount"></span>
+      </div>
+      <span style="font-size: 0.8rem; color: var(--ink-muted);">절을 클릭하면 하단에 원어 분석이 표시됩니다</span>
     </div>
-    <div class="hebrew-full-box" id="displayHebrew" lang="he">
-      אַל־תִּירָא כִּי עִמְּךָ־אָנִי אַל־תִּשְׁתָּע כִּי־אֲנִי אֱלֹהֶיךָ אִמַּצְתִּיךָ אַף־עֲזַרְתִּיךָ אַף־תְּמַכְתִּיךָ בִּימִין צִדְקִי
-    </div>
-    <div class="korean-full-box" id="displayKorean">
-      두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라
+    <div class="verse-list" id="verseList">
+      <div style="padding: 30px; text-align: center; color: var(--ink-muted);">성경 본문을 불러오는 중입니다...</div>
     </div>
   </section>
 
-  <!-- 인터리니어 단어 카드 (오른쪽 -> 왼쪽) -->
-  <section>
+  <!-- 4. 선택된 구절 정밀 원어 분석 영역 -->
+  <section class="study-section">
     <div class="section-title-row">
-      <div class="section-title">📖 단어별 원어 분석 (오른쪽 → 왼쪽 히브리어 읽기 순서 · 단어를 클릭하세요)</div>
-      <span style="font-size: 0.8rem; color: var(--ink-muted);" id="wordCountLabel"></span>
+      <div class="section-title" id="selectedVerseTitle">📖 선택된 구절 원어 분석 — 이사야 41:10</div>
+      <button class="btn-primary" id="btnAiAnalyze">✨ 이 구절 AI 심층 원어 분석</button>
     </div>
+
     <div class="interlinear-grid" id="interlinearGrid"></div>
-  </section>
 
-  <!-- 하단 상세 분석 & 신학적 주해 -->
-  <section class="analysis-grid">
-    <!-- 선택된 단어 상세 -->
-    <div class="detail-card">
-      <h3>
-        <span>선택된 단어 정밀 풀이</span>
-        <button class="btn-outline" id="btnSpeakSingleWord" style="padding: 4px 10px; font-size: 0.8rem;">🔊 이 단어만 발음</button>
-      </h3>
-      <div class="word-hero">
-        <div>
-          <div style="font-size: 0.85rem; color: var(--accent-gold); font-weight: 600;" id="wdTranslit">al-tira</div>
-          <div style="font-size: 1.15rem; font-weight: 700;" id="wdMeaning">두려워하지 말라</div>
+    <div class="analysis-grid">
+      <div class="detail-card">
+        <h3>
+          <span>선택된 단어 풀이</span>
+          <button class="btn-outline" id="btnSpeakSingleWord" style="padding: 4px 10px; font-size: 0.8rem;">🔊 이 단어 발음</button>
+        </h3>
+        <div class="word-hero">
+          <div>
+            <div style="font-size: 0.84rem; color: var(--accent-gold); font-weight: 600;" id="wdTranslit">-</div>
+            <div style="font-size: 1.1rem; font-weight: 700;" id="wdMeaning">단어를 선택하세요</div>
+          </div>
+          <div class="word-hero-heb" id="wdHebrew" lang="he">-</div>
         </div>
-        <div class="word-hero-heb" id="wdHebrew" lang="he">אַל־תִּירָא</div>
+        <table class="meta-table">
+          <tr><td>어근 (שֹׁרֶשׁ)</td><td id="wdRoot">-</td></tr>
+          <tr><td>문법 형태</td><td id="wdGrammar">-</td></tr>
+          <tr><td>기본 사전 뜻</td><td id="wdLexicon">-</td></tr>
+        </table>
+        <div class="nuance-box" id="wdNuance">상단의 [✨ 이 구절 AI 심층 원어 분석] 버튼을 누르면 모든 단어의 어근과 신학적 의미가 채워집니다.</div>
       </div>
-      <table class="meta-table">
-        <tr>
-          <td>어근 (שֹׁרֶשׁ)</td>
-          <td id="wdRoot">יָרֵא (yare, H3372)</td>
-        </tr>
-        <tr>
-          <td>문법 형태</td>
-          <td id="wdGrammar">부정어(אַל) + 칼(Qal) 미완료 2인칭 남성 단수 (단축형/금지)</td>
-        </tr>
-        <tr>
-          <td>기본 사전 뜻</td>
-          <td id="wdLexicon">두려워하다, 무서워하다, 경외하다</td>
-        </tr>
-      </table>
-      <div class="nuance-box" id="wdNuance">
-        히브리어에서 'אַל(al)'과 미완료 동사가 결합하면 "지금 당장 하고 있는 그 두려움을 멈추라"는 즉각적이고 다정한 위로의 명령이 됩니다.
-      </div>
-    </div>
 
-    <!-- 문맥 주해 & 개인 묵상 노트 -->
-    <div class="detail-card">
-      <h3>
-        <span>문맥적 · 신학적 원어 주해</span>
-      </h3>
-      <div class="commentary-text" id="verseCommentary"></div>
-      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light);">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.85rem; font-weight: 700; color: var(--ink-secondary);">✍️ 나의 원어 묵상 노트 (자동 저장)</span>
-          <span id="noteSavedMsg" style="font-size: 0.76rem; color: var(--accent-teal);"></span>
-        </div>
-        <textarea class="note-area" id="meditationNote" placeholder="이 구절의 히브리어 단어와 묵상 내용을 기록해 두세요..."></textarea>
+      <div class="detail-card">
+        <h3><span>문맥적 · 신학적 원어 주해</span></h3>
+        <div class="commentary-text" id="verseCommentary">구절을 선택하고 AI 심층 원어 분석을 실행해 보세요.</div>
       </div>
     </div>
   </section>
@@ -703,9 +623,12 @@
 <!-- Gemini API 키 설정 모달 -->
 <div class="modal-backdrop" id="apiKeyModal">
   <div class="modal-box">
-    <h4>✨ AI 원어 심층 분석 연동 (선택 사항)</h4>
-    <p style="font-size: 0.86rem; color: var(--ink-secondary);">
-      구약 39권의 어느 구절이든 히브리어 단어별 어근·문법·신학적 뉘앙스를 실시간으로 자동 분석하려면 Google AI Studio에서 발급받은 <strong>Gemini API 키</strong>를 입력하세요. 키는 사용자의 브라우저(localStorage)에만 안전하게 저장됩니다.
+    <h4 style="margin-bottom: 8px;">⚙️ Gemini API 키 설정</h4>
+    <p style="font-size: 0.85rem; color: var(--ink-secondary); line-height: 1.6;">
+      Google AI Studio에서 발급받은 <strong>Gemini API 키</strong>를 입력하시면:<br />
+      1) 성우처럼 자연스러운 <strong>한국어 & 히브리어 AI 오디오 낭독</strong><br />
+      2) 구약 39권 전체 <strong>히브리어 단어별 어근·신학적 심층 주해</strong><br />
+      기능을 모두 사용하실 수 있습니다. (키는 브라우저에만 저장됩니다.)
     </p>
     <input type="password" class="modal-input" id="inputApiKey" placeholder="AIzaSy... 형태의 Gemini API 키 입력" />
     <div style="display: flex; justify-content: flex-end; gap: 8px;">
@@ -715,298 +638,216 @@
   </div>
 </div>
 
-<!-- 추천 핵심 구절 모달 -->
-<div class="modal-backdrop" id="presetsModal">
-  <div class="modal-box">
-    <h4>📌 기본 내장 원어 정밀 주해 구절</h4>
-    <p style="font-size: 0.85rem; color: var(--ink-secondary); margin-bottom: 12px;">
-      API 키 없이도 즉시 단어별 어근과 심층 주해를 확인할 수 있는 샘플 구절입니다.
-    </p>
-    <div id="presetList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;"></div>
-    <div style="text-align: right;">
-      <button class="btn-outline" id="btnClosePresets">닫기</button>
-    </div>
-  </div>
-</div>
-
 <script>
-  // 1. 구약 39권 메타데이터 (Bolls.life API 책 번호 1~39 매핑)
+  // 구약 39권 목록
   const OT_BOOKS = [
-    { id: 1, name: "창세기", chapters: 50 },
-    { id: 2, name: "출애굽기", chapters: 40 },
-    { id: 3, name: "레위기", chapters: 27 },
-    { id: 4, name: "민수기", chapters: 36 },
-    { id: 5, name: "신명기", chapters: 34 },
-    { id: 6, name: "여호수아", chapters: 24 },
-    { id: 7, name: "사사기", chapters: 21 },
-    { id: 8, name: "룻기", chapters: 4 },
-    { id: 9, name: "사무엘상", chapters: 31 },
-    { id: 10, name: "사무엘하", chapters: 24 },
-    { id: 11, name: "열왕기상", chapters: 22 },
-    { id: 12, name: "열왕기하", chapters: 25 },
-    { id: 13, name: "역대상", chapters: 29 },
-    { id: 14, name: "역대하", chapters: 36 },
-    { id: 15, name: "에스라", chapters: 10 },
-    { id: 16, name: "느헤미야", chapters: 13 },
-    { id: 17, name: "에스더", chapters: 10 },
-    { id: 18, name: "욥기", chapters: 42 },
-    { id: 19, name: "시편", chapters: 150 },
-    { id: 20, name: "잠언", chapters: 31 },
-    { id: 21, name: "전도서", chapters: 12 },
-    { id: 22, name: "아가", chapters: 8 },
-    { id: 23, name: "이사야", chapters: 66 },
-    { id: 24, name: "예레미야", chapters: 52 },
-    { id: 25, name: "예레미야애가", chapters: 5 },
-    { id: 26, name: "에스겔", chapters: 48 },
-    { id: 27, name: "다니엘", chapters: 12 },
-    { id: 28, name: "호세아", chapters: 14 },
-    { id: 29, name: "요엘", chapters: 3 },
-    { id: 30, name: "아모스", chapters: 9 },
-    { id: 31, name: "오바댜", chapters: 1 },
-    { id: 32, name: "요나", chapters: 4 },
-    { id: 33, name: "미가", chapters: 7 },
-    { id: 34, name: "나훔", chapters: 3 },
-    { id: 35, name: "하박국", chapters: 3 },
-    { id: 36, name: "스바냐", chapters: 3 },
-    { id: 37, name: "학개", chapters: 2 },
-    { id: 38, name: "스가랴", chapters: 14 },
+    { id: 1, name: "창세기", chapters: 50 }, { id: 2, name: "출애굽기", chapters: 40 },
+    { id: 3, name: "레위기", chapters: 27 }, { id: 4, name: "민수기", chapters: 36 },
+    { id: 5, name: "신명기", chapters: 34 }, { id: 6, name: "여호수아", chapters: 24 },
+    { id: 7, name: "사사기", chapters: 21 }, { id: 8, name: "룻기", chapters: 4 },
+    { id: 9, name: "사무엘상", chapters: 31 }, { id: 10, name: "사무엘하", chapters: 24 },
+    { id: 11, name: "열왕기상", chapters: 22 }, { id: 12, name: "열왕기하", chapters: 25 },
+    { id: 13, name: "역대상", chapters: 29 }, { id: 14, name: "역대하", chapters: 36 },
+    { id: 15, name: "에스라", chapters: 10 }, { id: 16, name: "느헤미야", chapters: 13 },
+    { id: 17, name: "에스더", chapters: 10 }, { id: 18, name: "욥기", chapters: 42 },
+    { id: 19, name: "시편", chapters: 150 }, { id: 20, name: "잠언", chapters: 31 },
+    { id: 21, name: "전도서", chapters: 12 }, { id: 22, name: "아가", chapters: 8 },
+    { id: 23, name: "이사야", chapters: 66 }, { id: 24, name: "예레미야", chapters: 52 },
+    { id: 25, name: "예레미야애가", chapters: 5 }, { id: 26, name: "에스겔", chapters: 48 },
+    { id: 27, name: "다니엘", chapters: 12 }, { id: 28, name: "호세아", chapters: 14 },
+    { id: 29, name: "요엘", chapters: 3 }, { id: 30, name: "아모스", chapters: 9 },
+    { id: 31, name: "오바댜", chapters: 1 }, { id: 32, name: "요나", chapters: 4 },
+    { id: 33, name: "미가", chapters: 7 }, { id: 34, name: "나훔", chapters: 3 },
+    { id: 35, name: "하박국", chapters: 3 }, { id: 36, name: "스바냐", chapters: 3 },
+    { id: 37, name: "학개", chapters: 2 }, { id: 38, name: "스가랴", chapters: 14 },
     { id: 39, name: "말라기", chapters: 4 }
   ];
 
-  // 2. 오프라인 내장 정밀 주해 샘플 데이터
-  const BUILTIN_VERSES = {
-    "23-41-10": {
-      bookId: 23, chapter: 41, verse: 10,
-      ref: "이사야 41:10",
-      hebrew: "אַל־תִּירָא כִּי עִמְּךָ־אָנִי אַל־תִּשְׁתָּע כִּי־אֲנִי אֱלֹהֶיךָ אִמַּצְתִּיךָ אַף־עֲזַרְתִּיךָ אַף־תְּמַכְתִּיךָ בִּימִין צִדְקִי",
-      korean: "두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라",
-      commentary: "히브리어 원문은 '두려워하지 말라(אַל־תִּירָא)'와 '놀라지 말라(אַל־תִּשְׁתָּע)'라는 두 개의 위로 명령 뒤에, '왜냐하면(כִּי)'이라는 이유절이 대칭으로 이어집니다.\n\n특히 후반부의 세 동사 '굳세게 하리라(אִמַּצְתִּיךָ) - 도와주리라(עֲזַרְתִּיךָ) - 붙들리라(תְּמַכְתִּיךָ)'는 히브리어 완료형(예언적 완료)으로 쓰여, 미래에 일어날 하나님의 도우심이 이미 이루어진 것처럼 확실함을 선포합니다.",
-      words: [
-        { hebrew: "אַל־תִּירָא", translit: "al-tira", meaning: "두려워하지 말라", root: "יָרֵא (yare, H3372)", grammar: "부정어 + 칼 미완료 2인칭 남성 단수", lexicon: "두려워하다, 경외하다", nuance: "즉각적으로 두려움을 멈추라는 따뜻한 권면입니다." },
-        { hebrew: "כִּי", translit: "ki", meaning: "왜냐하면", root: "כִּי (ki, H3588)", grammar: "접속사", lexicon: "~이기 때문에, 참으로", nuance: "두려워하지 않아도 되는 명확한 근거를 제시합니다." },
-        { hebrew: "עִמְּךָ־אָנִי", translit: "immekha-ani", meaning: "내가 너와 함께", root: "עִם (im, H5973) + אֲנִי", grammar: "전치사+2남단 접미사 + 1인칭 대명사", lexicon: "~와 함께 나", nuance: "언약적 임재와 동행을 강조하는 표현입니다." },
-        { hebrew: "אַל־תִּשְׁתָּע", translit: "al-tishta", meaning: "놀라지 말라", root: "שָׁעָה (sha'ah, H8159)", grammar: "부정어 + 히트파엘 미완료 2남단", lexicon: "두리번거리다, 당황하다", nuance: "위기 속에서 사방을 두리번거리며 어쩔 줄 몰라 하지 말라는 뜻입니다." },
-        { hebrew: "כִּי־אֲנִי", translit: "ki-ani", meaning: "이는 내가", root: "אֲנִי (ani, H589)", grammar: "접속사 + 1인칭 독립대명사", lexicon: "왜냐하면 내가", nuance: "주어 '나'를 강조하여 하나님의 주권을 드러냅니다." },
-        { hebrew: "אֱלֹהֶיךָ", translit: "Elohekha", meaning: "네 하나님이 됨이라", root: "אֱלֹהִים (Elohim, H430)", grammar: "명사 남성 복수(장엄복수) + 2남단 접미사", lexicon: "너의 하나님", nuance: "전능하신 창조주가 바로 '너 개인의 하나님'이라는 친밀한 고백입니다." },
-        { hebrew: "אִמַּצְתִּיךָ", translit: "immatztikha", meaning: "내가 너를 굳세게 하리라", root: "אָמֵץ (ametz, H553)", grammar: "피엘(강조) 완료 1인칭 + 2남단 접미사", lexicon: "강하게 하다, 용기를 주다", nuance: "피엘 강조형과 완료 시제가 결합해 내면의 힘을 단단히 채워주심을 뜻합니다." },
-        { hebrew: "אַף־עֲזַרְתִּיךָ", translit: "af-azartikha", meaning: "참으로 너를 도와주리라", root: "עָזַר (azar, H5826)", grammar: "부사 + 칼 완료 1인칭 + 2남단 접미사", lexicon: "돕다, 에워싸 보호하다", nuance: "'אַף(아프)'는 '더 나아가, 반드시'라는 점층적 강조 부사입니다." },
-        { hebrew: "אַף־תְּמַכְתִּיךָ", translit: "af-temakhtikha", meaning: "참으로 너를 붙들리라", root: "תָּמַךְ (tamakh, H8551)", grammar: "부사 + 칼 완료 1인칭 + 2남단 접미사", lexicon: "꽉 붙잡다, 지탱하다", nuance: "쓰러지지 않도록 손으로 단단히 움켜쥐어 지탱하는 이미지입니다." },
-        { hebrew: "בִּימִין", translit: "bimin", meaning: "오른손으로", root: "יָמִין (yamin, H3225)", grammar: "전치사(בְּ) + 명사 여성 단수 연계형", lexicon: "오른손, 능력의 손", nuance: "고대 근동에서 오른손은 최고 권위와 구원의 능력을 상징합니다." },
-        { hebrew: "צִדְקִי", translit: "tzidqi", meaning: "나의 의로운", root: "צֶדֶק (tzedeq, H6664)", grammar: "명사 남성 단수 + 1인칭 접미사", lexicon: "의, 신실함, 구원", nuance: "언약을 끝까지 지키시는 하나님의 신실하심을 뜻합니다." }
-      ]
-    },
-    "1-1-1": {
-      bookId: 1, chapter: 1, verse: 1,
-      ref: "창세기 1:1",
-      hebrew: "בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ",
-      korean: "태초에 하나님이 천지를 창조하시니라",
-      commentary: "성경의 첫 문장은 히브리어 단 7개 단어(28개 자음)로 이루어져 있습니다. 동사 'בָּרָא(바라, 창조하다)'는 구약 전체에서 오직 하나님만이 주어로 쓰이는 특별한 창조 동사로, 기존 재료 없이 무(無)에서 유(有)를 불러내시는 초월적 사역을 나타냅니다.",
-      words: [
-        { hebrew: "בְּרֵאשִׁית", translit: "Bereshit", meaning: "태초에", root: "רֵאשִׁית (reshit, H7225)", grammar: "전치사(בְּ) + 명사 여성 단수", lexicon: "시작, 처음, 으뜸", nuance: "시간의 기원이 시작되는 절대적 첫 시점을 가리킵니다." },
-        { hebrew: "בָּרָא", translit: "bara", meaning: "창조하셨다", root: "בָּרָא (bara, H1254)", grammar: "칼 완료 3인칭 남성 단수", lexicon: "창조하다, 새롭게 만들다", nuance: "오직 하나님께만 사용되는 동사이며, 단수 동사로 쓰여 유일신 사상을 드러냅니다." },
-        { hebrew: "אֱלֹהִים", translit: "Elohim", meaning: "하나님이", root: "אֱלֹהִים (Elohim, H430)", grammar: "명사 남성 복수(장엄복수)", lexicon: "하나님, 전능자", nuance: "형태는 복수형이나 단수 동사(בָּרָא)와 결합해 충만한 위엄을 지닌 한 분 하나님을 나타냅니다." },
-        { hebrew: "אֵת", translit: "et", meaning: "(목적격 표지)", root: "אֵת (et, H853)", grammar: "직접목적격 표지사", lexicon: "(번역하지 않는 문법 표지)", nuance: "히브리어 알파벳 첫 글자(א)와 끝 글자(ת)로 이루어져 온전함을 상징하기도 합니다." },
-        { hebrew: "הַשָּׁמַיִם", translit: "hashamayim", meaning: "그 하늘들을", root: "שָׁמַיִם (shamayim, H8064)", grammar: "정관사(הַ) + 명사 남성 쌍수/복수", lexicon: "하늘, 궁창, 우주", nuance: "정관사가 붙어 하나님이 지으신 구체적인 우주 공간 전체를 가리킵니다." },
-        { hebrew: "וְאֵת", translit: "ve'et", meaning: "그리고 (목적격)", root: "וְ + אֵת", grammar: "접속사 + 직접목적격 표지사", lexicon: "그리고", nuance: "하늘과 땅을 대등한 피조 세계로 연결합니다." },
-        { hebrew: "הָאָרֶץ", translit: "ha'aretz", meaning: "그 땅을", root: "אֶרֶץ (eretz, H776)", grammar: "정관사(הָ) + 명사 여성 단수", lexicon: "땅, 지구, 세계", nuance: "'하늘과 땅'이라는 대조쌍(Merism)을 이루어 우주 만물 전체를 의미합니다." }
-      ]
-    },
-    "19-23-1": {
-      bookId: 19, chapter: 23, verse: 1,
-      ref: "시편 23:1",
-      hebrew: "מִזְמוֹר לְדָוִד יְהוָה רֹעִי לֹא אֶחְסָר",
-      korean: "여호와는 나의 목자시니 내게 부족함이 없으리로다",
-      commentary: "히브리어 본문에서 시편 23편 1절은 표제어(מִזְמוֹר לְדָוִד)를 포함해 단 5단어, 본문만으로는 4단어('יְהוָה רֹעִי לֹא אֶחְסָר')로 압축된 걸작입니다. '나의 목자'는 명사가 아니라 현재분사형으로, 지금 이 순간도 나를 먹이시고 돌보시는 현재진행형 사랑을 담고 있습니다.",
-      words: [
-        { hebrew: "מִזְמוֹר", translit: "Mizmor", meaning: "시편(찬양시)", root: "זָמַר (zamar, H2167)", grammar: "명사 남성 단수", lexicon: "악기에 맞추어 부르는 노래", nuance: "현악기 반주와 함께 낭송되는 예배 시가를 뜻합니다." },
-        { hebrew: "לְדָוִד", translit: "leDavid", meaning: "다윗의", root: "דָּוִד (David, H1732)", grammar: "전치사(לְ) + 고유명사", lexicon: "다윗에게 속한, 다윗이 지은", nuance: "젊은 날 목동이었던 다윗의 실제 목축 경험이 녹아 있습니다." },
-        { hebrew: "יְהוָה", translit: "YHWH (Adonai)", meaning: "여호와는", root: "הָיָה (hayah, H3068)", grammar: "고유명사 (신성사문자)", lexicon: "스스로 계신 언약의 하나님", nuance: "유대인들은 경외심으로 '아도나이(주님)'로 발음합니다." },
-        { hebrew: "רֹעִי", translit: "ro'i", meaning: "나의 목자시니", root: "רָעָה (ra'ah, H7462)", grammar: "칼 능동분사 남성 단수 + 1인칭 접미사", lexicon: "양을 치는 자, 먹이는 분", nuance: "단순한 직함이 아니라 '지금 나를 먹이고 인도하시는 분'이라는 동사적 표현입니다." },
-        { hebrew: "לֹא", translit: "lo", meaning: "~하지 않을 것이다", root: "לֹא (lo, H3808)", grammar: "절대 부정 부사", lexicon: "결코 ~아니다", nuance: "단호하고 절대적인 부정을 나타냅니다." },
-        { hebrew: "אֶחְסָר", translit: "echsar", meaning: "내가 부족함이 없으리로다", root: "חָסֵר (chaser, H2637)", grammar: "칼 미완료 1인칭 단수", lexicon: "결핍되다, 모자라다", nuance: "목자가 여호와이시기에 인생의 어떤 상황에서도 궁극적 결핍이 없다는 확신입니다." }
-      ]
-    },
-    "6-1-9": {
-      bookId: 6, chapter: 1, verse: 9,
-      ref: "여호수아 1:9",
-      hebrew: "הֲלוֹא צִוִּיתִיךָ חֲזַק וֶאֱמָץ אַל־תַּעֲרֹץ וְאַל־תֵּחָת כִּי עִמְּךָ יְהוָה אֱלֹהֶיךָ בְּכֹל אֲשֶׁר תֵּלֵךְ",
-      korean: "내가 네게 명령한 것이 아니냐 강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라 하시니라",
-      commentary: "모세의 뒤를 이어 가나안 정복이라는 막중한 사명을 앞에 둔 여호수아에게 하나님이 주신 격려입니다. '강하라(חֲזַק)'는 손의 힘과 행동의 결단을, '담대하라(אֱמָץ)'는 무릎과 내면의 굳건한 용기를 각각 의미합니다.",
-      words: [
-        { hebrew: "הֲלוֹא", translit: "halo", meaning: "~가 아니냐", root: "לֹא (lo, H3808)", grammar: "의문 접두사(הֲ) + 부정부사", lexicon: "보라, 분명히 ~하지 않았느냐", nuance: "수사학적 의문문으로 강력한 확언을 담고 있습니다." },
-        { hebrew: "צִוִּיתִיךָ", translit: "tzivvitikha", meaning: "내가 네게 명령하였노라", root: "צָוָה (tzavah, H6680)", grammar: "피엘 완료 1인칭 + 2남단 접미사", lexicon: "명령하다, 위임하다", nuance: "하나님 친히 권위를 위임하셨음을 상기시킵니다." },
-        { hebrew: "חֲזַק", translit: "chazaq", meaning: "강하라", root: "חָזַק (chazaq, H2388)", grammar: "칼 명령형 남성 단수", lexicon: "굳세다, 단단히 잡다", nuance: "외적인 행동과 손의 실행력이 강건함을 뜻합니다." },
-        { hebrew: "וֶאֱמָץ", translit: "ve'ematz", meaning: "그리고 담대하라", root: "אָמֵץ (ametz, H553)", grammar: "접속사 + 칼 명령형 남성 단수", lexicon: "용기를 내다, 흔들리지 않다", nuance: "내면의 의지와 마음이 흔들리지 않음을 뜻합니다." },
-        { hebrew: "אַל־תַּעֲרֹץ", translit: "al-ta'arotz", meaning: "두려워 떨지 말라", root: "עָרַץ (aratz, H6206)", grammar: "부정어 + 칼 미완료 2남단", lexicon: "공포에 질리다, 떨다", nuance: "거대한 대적 앞에서 위축되어 떨지 말라는 명령입니다." },
-        { hebrew: "וְאַל־תֵּחָת", translit: "ve'al-techat", meaning: "그리고 놀라(낙심하지) 말라", root: "חָתַת (chatat, H2865)", grammar: "접속사 + 부정어 + 니팔 미완료 2남단", lexicon: "산산조각 나다, 낙담하다", nuance: "마음이 부서지듯 좌절하지 말라는 따뜻한 위로입니다." },
-        { hebrew: "כִּי עִמְּךָ", translit: "ki immekha", meaning: "왜냐하면 너와 함께", root: "עִם (im, H5973)", grammar: "접속사 + 전치사 + 2남단 접미사", lexicon: "너와 함께 계시기 때문이라", nuance: "담대함의 유일한 근거는 인간의 능력이 아닌 하나님의 동행입니다." },
-        { hebrew: "יְהוָה אֱלֹהֶיךָ", translit: "YHWH Elohekha", meaning: "여호와 네 하나님이", root: "יְהוָה + אֱלֹהִים", grammar: "고유명사 + 명사(2남단 접미사)", lexicon: "네 하나님 여호와", nuance: "언약의 주님께서 친히 동행하심을 선포합니다." },
-        { hebrew: "בְּכֹל אֲשֶׁר תֵּלֵךְ", translit: "bekhol asher telekh", meaning: "네가 가는 모든 곳에서", root: "כֹּל + אֲשֶׁר + הָלַךְ", grammar: "전치사+명사 + 관계사 + 칼 미완료 2남단", lexicon: "네가 발을 내딛는 어디든지", nuance: "장소와 상황을 초월한 전방위적 보호를 약속합니다." }
-      ]
-    }
-  };
-
-  // 현재 상태
   let state = {
-    bookId: 23,
-    chapter: 41,
-    verse: 10,
-    currentData: null,
-    selectedWordIndex: 0,
-    chapterCache: {}
+    bookId: 1,
+    chapter: 1,
+    selectedVerseNum: 1,
+    chapterVerses: [],     // 현재 장의 전체 절 배열 [{ verse, hebrew, korean }]
+    selectedWordIdx: 0,
+    currentAnalysis: null, // 선택된 절의 단어 분석 데이터
+    chapterCache: {},
+    audioCache: new Map(), // 생성된 AI 오디오 Blob URL 캐시 (중복 과금/대기 방지)
+    playSessionId: 0,      // 연속 재생 중단 제어용 토큰
+    currentAudioEl: null
   };
 
-  // DOM 요소
   const selBook = document.getElementById("selBook");
   const selChapter = document.getElementById("selChapter");
   const selVerse = document.getElementById("selVerse");
-  const displayRef = document.getElementById("displayRef");
-  const displayHebrew = document.getElementById("displayHebrew");
-  const displayKorean = document.getElementById("displayKorean");
-  const dataSourceBadge = document.getElementById("dataSourceBadge");
-  const interlinearGrid = document.getElementById("interlinearGrid");
-  const wordCountLabel = document.getElementById("wordCountLabel");
-  const meditationNote = document.getElementById("meditationNote");
-  const noteSavedMsg = document.getElementById("noteSavedMsg");
+  const verseListEl = document.getElementById("verseList");
+  const chapterTitleEl = document.getElementById("chapterTitle");
+  const chapterVerseCountEl = document.getElementById("chapterVerseCount");
+  const audioStatusText = document.getElementById("audioStatusText");
+  const audioDot = document.getElementById("audioDot");
 
   // 초기화
   function init() {
-    populateBooks();
-    populateChapters(23);
-    selBook.value = 23;
-    selChapter.value = 41;
-    populateVerses(30, 10);
-    loadVerse(23, 41, 10);
-    checkSpeechVoices();
-    renderPresetsModal();
+    selBook.innerHTML = OT_BOOKS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+    selBook.value = 1; // 기본값: 창세기 1장부터 쭉 읽기
+    populateChapters(1);
+    selChapter.value = 1;
+    updateApiHint();
+    loadChapter(1, 1, 1);
   }
 
-  function populateBooks() {
-    selBook.innerHTML = OT_BOOKS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+  function updateApiHint() {
+    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
+    const hint = document.getElementById("apiHintText");
+    if (hasKey) {
+      hint.textContent = "✓ Gemini API 연결됨 (AI 성우 고음질 낭독 활성)";
+      hint.style.color = "#4ade80";
+    } else {
+      hint.textContent = "※ 우측 상단 [⚙️ Gemini API 설정]에 키를 넣으면 AI 성우 한국어·히브리어 음성이 작동합니다.";
+      hint.style.color = "#fbbf24";
+    }
   }
 
   function populateChapters(bookId) {
     const book = OT_BOOKS.find(b => b.id === Number(bookId)) || OT_BOOKS[0];
     let html = "";
-    for (let c = 1; c <= book.chapters; c++) {
-      html += `<option value="${c}">${c}장</option>`;
-    }
+    for (let c = 1; c <= book.chapters; c++) html += `<option value="${c}">${c}장</option>`;
     selChapter.innerHTML = html;
   }
 
-  function populateVerses(maxVerse, targetVerse = 1) {
+  function populateVerses(count, target = 1) {
     let html = "";
-    for (let v = 1; v <= maxVerse; v++) {
-      html += `<option value="${v}">${v}절</option>`;
-    }
+    for (let v = 1; v <= count; v++) html += `<option value="${v}">${v}절</option>`;
     selVerse.innerHTML = html;
-    selVerse.value = targetVerse <= maxVerse ? targetVerse : 1;
+    selVerse.value = target <= count ? target : 1;
   }
 
-  // 장 데이터 가져오기 (오픈소스 Bolls.life API: WLC 히브리어 마소라 본문 + KRV 개역한글)
-  async function fetchChapterData(bookId, chapter) {
-    const key = `${bookId}-${chapter}`;
-    if (state.chapterCache[key]) return state.chapterCache[key];
-
-    try {
-      const [hebRes, korRes] = await Promise.all([
-        fetch(`https://bolls.life/get-text/WLC/${bookId}/${chapter}/`),
-        fetch(`https://bolls.life/get-text/KRV/${bookId}/${chapter}/`)
-      ]);
-
-      if (!hebRes.ok || !korRes.ok) throw new Error("API 응답 오류");
-
-      const hebList = await hebRes.json();
-      const korList = await korRes.json();
-
-      // HTML 태그 제거 유틸
-      const stripTags = (str) => (str || "").replace(/<[^>]*>?/gm, "").trim();
-
-      const merged = hebList.map((hItem, idx) => {
-        const kItem = korList.find(k => k.verse === hItem.verse) || korList[idx] || {};
-        return {
-          verse: hItem.verse,
-          hebrew: stripTags(hItem.text),
-          korean: stripTags(kItem.text)
-        };
-      });
-
-      state.chapterCache[key] = merged;
-      return merged;
-    } catch (e) {
-      console.warn("외부 성경 API 로드 실패, 오프라인 폴백 사용:", e);
-      return null;
-    }
-  }
-
-  // 구절 로드 및 렌더링
-  async function loadVerse(bookId, chapter, verse) {
+  // 장 전체 불러오기 (Bolls.life 오픈소스 API: WLC 히브리어 + KRV 개역한글)
+  async function loadChapter(bookId, chapter, targetVerse = 1) {
     stopAudio();
     state.bookId = Number(bookId);
     state.chapter = Number(chapter);
-    state.verse = Number(verse);
-
     const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
-    const key = `${state.bookId}-${state.chapter}-${state.verse}`;
 
-    // 로컬 AI 분석 캐시 확인
-    const cachedAi = localStorage.getItem(`davar_ai_${key}`);
+    chapterTitleEl.textContent = `${bookObj.name} ${state.chapter}장`;
+    verseListEl.innerHTML = `<div style="padding: 30px; text-align: center; color: var(--ink-muted);">성경 ${bookObj.name} ${state.chapter}장을 불러오는 중입니다...</div>`;
 
-    // 장 전체 절 수 동기화를 위해 API 백그라운드 조회
-    const chapterData = await fetchChapterData(state.bookId, state.chapter);
-    if (chapterData && chapterData.length > 0) {
-      populateVerses(chapterData.length, state.verse);
+    const cacheKey = `${state.bookId}-${state.chapter}`;
+    let verses = state.chapterCache[cacheKey];
+
+    if (!verses) {
+      try {
+        const [hebRes, korRes] = await Promise.all([
+          fetch(`https://bolls.life/get-text/WLC/${state.bookId}/${state.chapter}/`),
+          fetch(`https://bolls.life/get-text/KRV/${state.bookId}/${state.chapter}/`)
+        ]);
+        if (!hebRes.ok || !korRes.ok) throw new Error("성경 데이터 서버 응답 오류");
+
+        const hebList = await hebRes.json();
+        const korList = await korRes.json();
+        const strip = (s) => (s || "").replace(/<[^>]*>?/gm, "").trim();
+
+        verses = hebList.map((h, i) => {
+          const k = korList.find(item => item.verse === h.verse) || korList[i] || {};
+          return { verse: h.verse, hebrew: strip(h.text), korean: strip(k.text) };
+        });
+        state.chapterCache[cacheKey] = verses;
+      } catch (err) {
+        verseListEl.innerHTML = `<div style="padding: 24px; text-align: center; color: #b91c1c;">본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요. (${err.message})</div>`;
+        return;
+      }
     }
 
-    if (BUILTIN_VERSES[key] && !cachedAi) {
-      state.currentData = BUILTIN_VERSES[key];
-      dataSourceBadge.textContent = "오프라인 내장 정밀 주해";
-    } else if (cachedAi) {
-      state.currentData = JSON.parse(cachedAi);
-      dataSourceBadge.textContent = "AI 원어 정밀 분석 (저장됨)";
-    } else if (chapterData) {
-      const found = chapterData.find(v => v.verse === state.verse) || chapterData[0];
-      // 기본 단어 토큰화
-      const rawTokens = found.hebrew.split(/\s+/).filter(Boolean);
-      const basicWords = rawTokens.map((w, i) => ({
-        hebrew: w,
-        translit: `단어 #${i + 1}`,
-        meaning: "원어 분석 대기",
-        root: "상단 [✨ AI 심층 원어 분석] 클릭 시 자동 추출",
-        grammar: "히브리어 마소라 본문 (WLC)",
-        lexicon: "AI 분석 버튼을 누르면 어근·문법·사전 뜻이 채워집니다.",
-        nuance: "우측 상단의 'AI 심층 원어 분석' 버튼을 누르시면 이 구절의 모든 히브리어 단어 어근과 신학적 의미를 즉시 풀이해 드립니다."
-      }));
-
-      state.currentData = {
-        bookId: state.bookId,
-        chapter: state.chapter,
-        verse: found.verse,
-        ref: `${bookObj.name} ${state.chapter}:${found.verse}`,
-        hebrew: found.hebrew,
-        korean: found.korean,
-        commentary: `${bookObj.name} ${state.chapter}장 ${found.verse}절의 히브리어 마소라 원문(WLC)과 한국어 대조 본문입니다.\n\n상단의 [✨ AI 심층 원어 분석] 버튼을 누르시면 각 히브리어 단어의 어근(שֹׁרֶשׁ), 스트롱 코드, 문법 형태와 문맥적 주해를 자동으로 생성합니다.`,
-        words: basicWords
-      };
-      dataSourceBadge.textContent = "구약 전체 실시간 본문 (WLC · 개역한글)";
-    } else {
-      alert("네트워크 연결을 확인하거나 기본 추천 구절을 선택해 주세요.");
-      return;
-    }
-
-    renderVerseUI();
+    state.chapterVerses = verses;
+    chapterVerseCountEl.textContent = `총 ${verses.length}절`;
+    populateVerses(verses.length, targetVerse);
+    renderChapterList();
+    selectVerseForStudy(targetVerse, true);
   }
 
-  function renderVerseUI() {
-    const d = state.currentData;
-    displayRef.textContent = d.ref;
-    displayHebrew.textContent = d.hebrew;
-    displayKorean.textContent = d.korean;
+  function renderChapterList() {
+    verseListEl.innerHTML = state.chapterVerses.map(v => `
+      <div class="verse-row" id="vrow-${v.verse}" data-verse="${v.verse}">
+        <div class="vr-top">
+          <span class="vr-num">${v.verse}절</span>
+          <button class="vr-play-btn" data-start-verse="${v.verse}">▶ 여기서부터 쭉 듣기</button>
+        </div>
+        <div class="vr-hebrew" lang="he">${v.hebrew}</div>
+        <div class="vr-korean">${v.korean}</div>
+      </div>
+    `).join("");
+
+    // 절 클릭 -> 하단 원어 분석 선택
+    document.querySelectorAll(".verse-row").forEach(row => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".vr-play-btn")) return;
+        const vNum = Number(row.dataset.verse);
+        selVerse.value = vNum;
+        selectVerseForStudy(vNum, false);
+      });
+    });
+
+    // "여기서부터 쭉 듣기" 버튼 클릭
+    document.querySelectorAll(".vr-play-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const startV = Number(btn.dataset.startVerse);
+        startContinuousReading("korean", startV);
+      });
+    });
+  }
+
+  // 하단 원어 분석 패널 업데이트
+  function selectVerseForStudy(verseNum, scrollIntoView) {
+    state.selectedVerseNum = Number(verseNum);
+    document.querySelectorAll(".verse-row").forEach(r => {
+      r.classList.toggle("selected", Number(r.dataset.verse) === state.selectedVerseNum);
+    });
+
+    if (scrollIntoView) {
+      const targetRow = document.getElementById(`vrow-${state.selectedVerseNum}`);
+      if (targetRow) targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    const vObj = state.chapterVerses.find(v => v.verse === state.selectedVerseNum);
+    if (!vObj) return;
+
+    const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
+    const refStr = `${bookObj.name} ${state.chapter}:${vObj.verse}`;
+    document.getElementById("selectedVerseTitle").textContent = `📖 선택된 구절 원어 분석 — ${refStr}`;
+
+    const aiKey = `davar_ai_${state.bookId}-${state.chapter}-${vObj.verse}`;
+    const cachedAi = localStorage.getItem(aiKey);
+
+    if (cachedAi) {
+      state.currentAnalysis = JSON.parse(cachedAi);
+    } else {
+      const tokens = vObj.hebrew.split(/\s+/).filter(Boolean);
+      state.currentAnalysis = {
+        ref: refStr,
+        hebrew: vObj.hebrew,
+        korean: vObj.korean,
+        commentary: `${refStr} 본문입니다. 우측의 [✨ 이 구절 AI 심층 원어 분석] 버튼을 누르시면 히브리어 단어별 어근과 문맥 주해를 생성합니다.`,
+        words: tokens.map((w, i) => ({
+          hebrew: w,
+          translit: `단어 ${i + 1}`,
+          meaning: "분석 대기",
+          root: "AI 분석 시 표시",
+          grammar: "히브리어 마소라 원문",
+          lexicon: "-",
+          nuance: "상단의 [✨ 이 구절 AI 심층 원어 분석] 버튼을 눌러주세요."
+        }))
+      };
+    }
+
+    renderStudyPanel();
+  }
+
+  function renderStudyPanel() {
+    const d = state.currentAnalysis;
     document.getElementById("verseCommentary").textContent = d.commentary;
 
-    // 단어 카드 렌더링
-    wordCountLabel.textContent = `총 ${d.words.length}개 어절`;
-    interlinearGrid.innerHTML = d.words.map((w, idx) => `
+    const grid = document.getElementById("interlinearGrid");
+    grid.innerHTML = d.words.map((w, idx) => `
       <div class="word-card ${idx === 0 ? "selected" : ""}" data-idx="${idx}">
         <div class="wc-hebrew" lang="he">${w.hebrew}</div>
         <div class="wc-translit">${w.translit}</div>
@@ -1014,31 +855,17 @@
       </div>
     `).join("");
 
-    // 클릭 이벤트 바인딩
     document.querySelectorAll(".word-card").forEach(card => {
-      card.addEventListener("click", () => {
-        const idx = Number(card.dataset.idx);
-        selectWord(idx);
-      });
+      card.addEventListener("click", () => selectWord(Number(card.dataset.idx)));
     });
-
     selectWord(0);
-
-    // 묵상 노트 로드
-    const noteKey = `davar_note_${state.bookId}-${state.chapter}-${state.verse}`;
-    meditationNote.value = localStorage.getItem(noteKey) || "";
-    noteSavedMsg.textContent = "";
   }
 
   function selectWord(idx) {
-    state.selectedWordIndex = idx;
-    document.querySelectorAll(".word-card").forEach((c, i) => {
-      c.classList.toggle("selected", i === idx);
-    });
-
-    const w = state.currentData.words[idx];
+    state.selectedWordIdx = idx;
+    document.querySelectorAll(".word-card").forEach((c, i) => c.classList.toggle("selected", i === idx));
+    const w = state.currentAnalysis.words[idx];
     if (!w) return;
-
     document.getElementById("wdHebrew").textContent = w.hebrew;
     document.getElementById("wdTranslit").textContent = w.translit;
     document.getElementById("wdMeaning").textContent = w.meaning;
@@ -1048,103 +875,230 @@
     document.getElementById("wdNuance").textContent = w.nuance;
   }
 
-  // 3. 한국어 & 히브리어 오디오 낭독 (Web Speech API)
-  function checkSpeechVoices() {
-    if (!("speechSynthesis" in window)) {
-      document.getElementById("voiceStatusText").textContent = "음성 미지원 브라우저";
-      document.getElementById("voiceDot").classList.add("warn");
-      return;
-    }
+  // =========================================================================
+  // Gemini AI 성우 TTS (PCM -> WAV 변환) & 브라우저 TTS 폴백 엔진
+  // =========================================================================
+  function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+    const binaryStr = atob(base64Pcm);
+    const pcmLen = binaryStr.length;
+    const buffer = new ArrayBuffer(44 + pcmLen);
+    const view = new DataView(buffer);
 
-    const updateStatus = () => {
-      const voices = window.speechSynthesis.getVoices();
-      const hasHeb = voices.some(v => v.lang.toLowerCase().startsWith("he"));
-      const hasKor = voices.some(v => v.lang.toLowerCase().startsWith("ko"));
-
-      const statusText = document.getElementById("voiceStatusText");
-      const dot = document.getElementById("voiceDot");
-
-      if (hasHeb && hasKor) {
-        statusText.textContent = "히브리어·한국어 음성 준비됨";
-        dot.classList.remove("warn");
-      } else if (hasKor) {
-        statusText.textContent = "한국어 준비됨 (히브리어 기기음성 확인)";
-        dot.classList.add("warn");
-      } else {
-        statusText.textContent = "기본 TTS 엔진 사용";
-        dot.classList.add("warn");
-      }
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
     };
 
-    updateStatus();
-    window.speechSynthesis.onvoiceschanged = updateStatus;
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + pcmLen, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);       // PCM chunk size
+    view.setUint16(20, 1, true);        // PCM format
+    view.setUint16(22, 1, true);        // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true); // ByteRate
+    view.setUint16(32, 2, true);        // BlockAlign
+    view.setUint16(34, 16, true);       // BitsPerSample
+    writeStr(36, "data");
+    view.setUint32(40, pcmLen, true);
+
+    const bytes = new Uint8Array(buffer, 44);
+    for (let i = 0; i < pcmLen; i++) bytes[i] = binaryStr.charCodeAt(i);
+
+    const blob = new Blob([buffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
+  }
+
+  async function fetchGeminiTtsUrl(text, langType) {
+    const apiKey = localStorage.getItem("davar_gemini_api_key");
+    if (!apiKey) throw new Error("NO_API_KEY");
+
+    const voiceName = document.getElementById("selVoiceName").value || "Kore";
+    const cacheKey = `${voiceName}_${langType}_${text}`;
+    if (state.audioCache.has(cacheKey)) return state.audioCache.get(cacheKey);
+
+    const instruction = langType === "he"
+      ? `다음 성경 히브리어 원문을 정확하고 경건한 발음으로 또박또박 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`
+      : `다음 한국어 성경 말씀을 전문 성우처럼 따뜻하고 차분하며 자연스러운 억양으로 낭독해 주세요. 설명 없이 오직 본문만 읽으세요:\n${text}`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: instruction }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName }
+              }
+            }
+          }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(`Gemini TTS 오류 (${res.status}): ${errBody.slice(0, 120)}`);
+    }
+
+    const data = await res.json();
+    const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    if (!inlineData || !inlineData.data) throw new Error("오디오 데이터가 반환되지 않았습니다.");
+
+    const wavUrl = pcmBase64ToWavUrl(inlineData.data, 24000);
+    state.audioCache.set(cacheKey, wavUrl);
+    return wavUrl;
+  }
+
+  function playAudioUrl(url, sessionId) {
+    return new Promise((resolve, reject) => {
+      if (state.playSessionId !== sessionId) return resolve();
+      const audio = new Audio(url);
+      audio.playbackRate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
+      state.currentAudioEl = audio;
+      audio.onended = () => resolve();
+      audio.onerror = (e) => reject(e);
+      audio.play().catch(reject);
+    });
+  }
+
+  function playBrowserTts(text, langCode, sessionId) {
+    return new Promise((resolve) => {
+      if (state.playSessionId !== sessionId || !("speechSynthesis" in window)) return resolve();
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = langCode;
+      utter.rate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
+      const voices = window.speechSynthesis.getVoices();
+      const matched = voices.find(v => v.lang.toLowerCase().startsWith(langCode.slice(0, 2)));
+      if (matched) utter.voice = matched;
+      utter.onend = () => resolve();
+      utter.onerror = () => resolve();
+      window.speechSynthesis.speak(utter);
+    });
+  }
+
+  async function speakOne(text, langType, sessionId) {
+    if (state.playSessionId !== sessionId) return;
+    const engine = document.getElementById("selTtsEngine").value;
+    const hasKey = Boolean(localStorage.getItem("davar_gemini_api_key"));
+
+    if (engine === "gemini" && hasKey) {
+      audioStatusText.textContent = langType === "he" ? "AI 성우 히브리어 생성 중..." : "AI 성우 한국어 생성 중...";
+      const url = await fetchGeminiTtsUrl(text, langType);
+      if (state.playSessionId !== sessionId) return;
+      audioStatusText.textContent = langType === "he" ? "히브리어 낭독 중..." : "한국어 낭독 중...";
+      await playAudioUrl(url, sessionId);
+    } else {
+      audioStatusText.textContent = langType === "he" ? "기기 음성(히브리어) 낭독 중..." : "기기 음성(한국어) 낭독 중...";
+      await playBrowserTts(text, langType === "he" ? "he-IL" : "ko-KR", sessionId);
+    }
   }
 
   function stopAudio() {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    state.playSessionId++;
+    if (state.currentAudioEl) {
+      state.currentAudioEl.pause();
+      state.currentAudioEl = null;
     }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     document.querySelectorAll(".btn-audio").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
+    audioStatusText.textContent = "정지됨";
   }
 
-  function speakText(text, lang, btnElement, onEndCallback) {
-    if (!("speechSynthesis" in window)) {
-      alert("이 브라우저는 음성 낭독 기능을 지원하지 않습니다.");
-      return;
+  // 장 전체 연속 낭독 (쭉 읽어 내려가기)
+  async function startContinuousReading(mode, startVerseNum = 1) {
+    stopAudio();
+    const mySession = state.playSessionId;
+
+    const btnMap = {
+      korean: document.getElementById("btnPlayContKorean"),
+      hebrew: document.getElementById("btnPlayContHebrew"),
+      both: document.getElementById("btnPlayContBoth")
+    };
+    if (btnMap[mode]) btnMap[mode].classList.add("active");
+
+    const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
+
+    try {
+      for (let i = startIdx; i < state.chapterVerses.length; i++) {
+        if (state.playSessionId !== mySession) break;
+
+        const v = state.chapterVerses[i];
+        // 현재 읽는 절 하이라이트 & 자동 스크롤
+        document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
+        const row = document.getElementById(`vrow-${v.verse}`);
+        if (row) {
+          row.classList.add("playing");
+          row.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        selVerse.value = v.verse;
+        selectVerseForStudy(v.verse, false);
+
+        if (mode === "korean") {
+          await speakOne(v.korean, "ko", mySession);
+        } else if (mode === "hebrew") {
+          await speakOne(v.hebrew, "he", mySession);
+        } else if (mode === "both") {
+          await speakOne(v.hebrew, "he", mySession);
+          if (state.playSessionId !== mySession) break;
+          await new Promise(r => setTimeout(r, 350));
+          await speakOne(v.korean, "ko", mySession);
+        }
+
+        if (state.playSessionId !== mySession) break;
+        await new Promise(r => setTimeout(r, 450));
+      }
+
+      if (state.playSessionId === mySession) {
+        audioStatusText.textContent = "장 낭독 완료";
+        document.querySelectorAll(".btn-audio").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".verse-row").forEach(r => r.classList.remove("playing"));
+      }
+    } catch (err) {
+      console.error(err);
+      if (state.playSessionId === mySession) {
+        audioStatusText.textContent = "오디오 오류 발생";
+        alert("오디오 재생 중 오류가 발생했습니다:\n" + err.message);
+        stopAudio();
+      }
     }
-
-    const rate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
-    utter.rate = lang.startsWith("he") ? rate * 0.92 : rate;
-
-    const voices = window.speechSynthesis.getVoices();
-    const matchedVoice = voices.find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
-    if (matchedVoice) utter.voice = matchedVoice;
-
-    if (btnElement) btnElement.classList.add("active");
-
-    utter.onend = () => {
-      if (btnElement) btnElement.classList.remove("active");
-      if (onEndCallback) onEndCallback();
-    };
-
-    utter.onerror = () => {
-      if (btnElement) btnElement.classList.remove("active");
-    };
-
-    window.speechSynthesis.speak(utter);
   }
 
-  document.getElementById("btnSpeakHebrew").addEventListener("click", (e) => {
-    stopAudio();
-    speakText(state.currentData.hebrew, "he-IL", e.currentTarget);
+  // 오디오 버튼 이벤트
+  document.getElementById("btnPlayContKorean").addEventListener("click", () => {
+    startContinuousReading("korean", Number(selVerse.value) || 1);
   });
-
-  document.getElementById("btnSpeakKorean").addEventListener("click", (e) => {
-    stopAudio();
-    speakText(state.currentData.korean, "ko-KR", e.currentTarget);
+  document.getElementById("btnPlayContHebrew").addEventListener("click", () => {
+    startContinuousReading("hebrew", Number(selVerse.value) || 1);
   });
-
-  document.getElementById("btnSpeakBoth").addEventListener("click", (e) => {
-    stopAudio();
-    const btn = e.currentTarget;
-    speakText(state.currentData.hebrew, "he-IL", btn, () => {
-      setTimeout(() => {
-        speakText(state.currentData.korean, "ko-KR", btn);
-      }, 500);
-    });
+  document.getElementById("btnPlayContBoth").addEventListener("click", () => {
+    startContinuousReading("both", Number(selVerse.value) || 1);
   });
-
-  document.getElementById("btnSpeakSingleWord").addEventListener("click", () => {
-    stopAudio();
-    const w = state.currentData.words[state.selectedWordIndex];
-    if (w) speakText(w.hebrew, "he-IL", null);
-  });
-
   document.getElementById("btnStopAudio").addEventListener("click", stopAudio);
 
-  // 4. Gemini API를 활용한 실시간 구절 원어 분석
+  // 선택된 단어만 발음 듣기
+  document.getElementById("btnSpeakSingleWord").addEventListener("click", async () => {
+    stopAudio();
+    const mySession = state.playSessionId;
+    const w = state.currentAnalysis?.words?.[state.selectedWordIdx];
+    if (!w) return;
+    try {
+      await speakOne(w.hebrew, "he", mySession);
+      audioStatusText.textContent = "대기 중";
+    } catch (err) {
+      alert("단어 발음 오류: " + err.message);
+    }
+  });
+
+  // =========================================================================
+  // Gemini AI 심층 원어 분석
+  // =========================================================================
   document.getElementById("btnAiAnalyze").addEventListener("click", async () => {
     const apiKey = localStorage.getItem("davar_gemini_api_key");
     if (!apiKey) {
@@ -1153,62 +1107,57 @@
     }
 
     const btn = document.getElementById("btnAiAnalyze");
-    const origHtml = btn.innerHTML;
-    btn.innerHTML = `<span class="loader"></span> 원어 분석 중...`;
+    const orig = btn.innerHTML;
+    btn.innerHTML = `<span class="loader"></span> 분석 중...`;
     btn.disabled = true;
 
     try {
-      const d = state.currentData;
-      const prompt = `당신은 구약 히브리어 원어 성경 학자입니다. 다음 성경 구절의 히브리어 원문을 단어(어절) 단위로 쪼개어 한국어로 정밀 분석해 주세요.
+      const d = state.currentAnalysis;
+      const prompt = `당신은 구약 히브리어 성경 원어 학자입니다. 다음 구절을 단어(어절)별로 한국어로 정밀 분석해 주세요.
 구절: ${d.ref}
-히브리어 원문: ${d.hebrew}
-한국어 번역: ${d.korean}
+히브리어: ${d.hebrew}
+한국어: ${d.korean}
 
-반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 없이 순수 JSON만 출력):
+반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
-  "commentary": "구절 전체의 히브리어 문법 구조와 신학적·문화적 뉘앙스를 2~3문단으로 깊이 있게 해설",
+  "commentary": "구절 전체의 히브리어 문법 구조와 신학적·문화적 뉘앙스 해설 (2~3문단)",
   "words": [
     {
-      "hebrew": "히브리어 단어(모음기호 포함)",
+      "hebrew": "히브리어 단어",
       "translit": "알파벳 발음 표기",
       "meaning": "한국어 직역 뜻",
-      "root": "히브리어 어근(שֹׁרֶשׁ) 및 스트롱 번호 예: יָרֵא (yare, H3372)",
-      "grammar": "품사, 어간(칼/피엘/히필 등), 시제, 인칭/성/수",
+      "root": "어근(שֹׁרֶשׁ) 및 스트롱 번호",
+      "grammar": "품사, 어간, 시제, 인칭/성/수",
       "lexicon": "사전적 기본 의미",
-      "nuance": "이 문맥에서 쓰인 특별한 어감과 신학적 의미 1~2문장"
+      "nuance": "이 문맥에서의 특별한 어감과 신학적 의미"
     }
   ]
 }`;
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        }
+      );
 
-      if (!res.ok) throw new Error("API 호출 실패 (API 키를 확인해 주세요)");
+      if (!res.ok) throw new Error("Gemini API 호출 실패 (API 키를 확인하세요)");
       const json = await res.json();
-      const rawText = json.candidates[0].content.parts[0].text;
-      const parsed = JSON.parse(rawText);
+      const parsed = JSON.parse(json.candidates[0].content.parts[0].text);
 
-      const updatedData = {
-        ...d,
-        commentary: parsed.commentary,
-        words: parsed.words
-      };
-
-      const key = `${state.bookId}-${state.chapter}-${state.verse}`;
-      localStorage.setItem(`davar_ai_${key}`, JSON.stringify(updatedData));
-      state.currentData = updatedData;
-      dataSourceBadge.textContent = "AI 원어 정밀 분석 완료";
-      renderVerseUI();
+      const updated = { ...d, commentary: parsed.commentary, words: parsed.words };
+      localStorage.setItem(`davar_ai_${state.bookId}-${state.chapter}-${state.selectedVerseNum}`, JSON.stringify(updated));
+      state.currentAnalysis = updated;
+      renderStudyPanel();
     } catch (err) {
-      alert("원어 분석 중 오류가 발생했습니다: " + err.message);
+      alert("원어 분석 오류: " + err.message);
     } finally {
-      btn.innerHTML = origHtml;
+      btn.innerHTML = orig;
       btn.disabled = false;
     }
   });
@@ -1216,36 +1165,29 @@
   // 네비게이션 이벤트
   selBook.addEventListener("change", () => {
     populateChapters(selBook.value);
-    populateVerses(30, 1);
+    loadChapter(selBook.value, 1, 1);
   });
-
-  document.getElementById("btnLoadVerse").addEventListener("click", () => {
-    loadVerse(selBook.value, selChapter.value, selVerse.value);
+  selChapter.addEventListener("change", () => {
+    loadChapter(selBook.value, selChapter.value, 1);
   });
-
-  document.getElementById("btnPrevVerse").addEventListener("click", () => {
-    if (state.verse > 1) {
-      selVerse.value = state.verse - 1;
-      loadVerse(state.bookId, state.chapter, state.verse - 1);
+  document.getElementById("btnLoadChapter").addEventListener("click", () => {
+    loadChapter(selBook.value, selChapter.value, selVerse.value);
+  });
+  document.getElementById("btnPrevChapter").addEventListener("click", () => {
+    if (state.chapter > 1) {
+      selChapter.value = state.chapter - 1;
+      loadChapter(state.bookId, state.chapter - 1, 1);
+    }
+  });
+  document.getElementById("btnNextChapter").addEventListener("click", () => {
+    const book = OT_BOOKS.find(b => b.id === state.bookId);
+    if (state.chapter < book.chapters) {
+      selChapter.value = state.chapter + 1;
+      loadChapter(state.bookId, state.chapter + 1, 1);
     }
   });
 
-  document.getElementById("btnNextVerse").addEventListener("click", () => {
-    const maxV = selVerse.options.length;
-    if (state.verse < maxV) {
-      selVerse.value = state.verse + 1;
-      loadVerse(state.bookId, state.chapter, state.verse + 1);
-    }
-  });
-
-  // 묵상 노트 자동 저장
-  meditationNote.addEventListener("input", () => {
-    const noteKey = `davar_note_${state.bookId}-${state.chapter}-${state.verse}`;
-    localStorage.setItem(noteKey, meditationNote.value);
-    noteSavedMsg.textContent = "저장됨 ✓";
-  });
-
-  // API 키 모달 제어
+  // API 키 모달
   const apiKeyModal = document.getElementById("apiKeyModal");
   document.getElementById("btnApiKeyModal").addEventListener("click", () => {
     document.getElementById("inputApiKey").value = localStorage.getItem("davar_gemini_api_key") || "";
@@ -1257,30 +1199,9 @@
     if (val) localStorage.setItem("davar_gemini_api_key", val);
     else localStorage.removeItem("davar_gemini_api_key");
     apiKeyModal.classList.remove("open");
-    alert("API 키 설정이 저장되었습니다.");
+    updateApiHint();
+    alert("Gemini API 키가 저장되었습니다. 이제 AI 성우 한국어·히브리어 음성이 작동합니다.");
   });
-
-  // 추천 구절 모달 제어
-  const presetsModal = document.getElementById("presetsModal");
-  function renderPresetsModal() {
-    const list = document.getElementById("presetList");
-    list.innerHTML = Object.values(BUILTIN_VERSES).map(v => `
-      <button class="btn-outline" style="justify-content: space-between; width: 100%; padding: 10px 14px;" onclick="selectPreset(${v.bookId}, ${v.chapter}, ${v.verse})">
-        <strong>${v.ref}</strong>
-        <span style="font-size: 0.8rem; color: var(--ink-muted);">${v.korean.slice(0, 22)}...</span>
-      </button>
-    `).join("");
-  }
-  window.selectPreset = (b, c, v) => {
-    selBook.value = b;
-    populateChapters(b);
-    selChapter.value = c;
-    populateVerses(50, v);
-    loadVerse(b, c, v);
-    presetsModal.classList.remove("open");
-  };
-  document.getElementById("btnPresets").addEventListener("click", () => presetsModal.classList.add("open"));
-  document.getElementById("btnClosePresets").addEventListener("click", () => presetsModal.classList.remove("open"));
 
   init();
 </script>
