@@ -36,7 +36,7 @@
       color: var(--ink-primary);
       line-height: 1.65;
       min-height: 100vh;
-      padding-bottom: 120px;
+      padding-bottom: 130px;
     }
 
     header {
@@ -245,7 +245,6 @@
       word-break: keep-all;
     }
 
-    /* 탭별 활성 컬러 강조 (민트 / 골드 / 블루) */
     .mode-card[data-tab="read"].active {
       background: linear-gradient(145deg, rgba(45, 212, 191, 0.16), rgba(21, 27, 35, 0.96));
       border-color: rgba(45, 212, 191, 0.55);
@@ -347,7 +346,7 @@
       margin-top: 6px;
     }
 
-    /* 탭 2: 히브리어 핵심 원어 */
+    /* 탭 2: 히브리어 핵심 원어 (한국어 먼저 -> 히브리어 아래) */
     .hebrew-hero {
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
@@ -357,24 +356,26 @@
       text-align: center;
     }
 
+    .hero-kor-text {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.12rem;
+      line-height: 1.75;
+      color: #fff;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--border-strong);
+    }
+
     .hero-heb-text {
       direction: rtl;
       font-family: 'Frank Ruhl Libre', serif;
-      font-size: 2.05rem;
+      font-size: 1.95rem;
       line-height: 1.8;
-      color: #fff;
-      margin-bottom: 10px;
+      color: var(--accent-gold);
+      margin-bottom: 8px;
     }
 
-    .hero-pronun { font-size: 0.94rem; color: var(--accent-teal); font-weight: 600; margin-bottom: 10px; }
-
-    .hero-kor-text {
-      font-family: 'Noto Serif KR', serif;
-      font-size: 1.05rem;
-      color: var(--ink-primary);
-      padding-top: 10px;
-      border-top: 1px dashed var(--border-strong);
-    }
+    .hero-pronun { font-size: 0.92rem; color: var(--accent-teal); font-weight: 600; }
 
     .action-bar {
       display: flex;
@@ -489,12 +490,12 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(13, 17, 23, 0.94);
+      background: rgba(13, 17, 23, 0.95);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--border-strong);
       z-index: 80;
-      padding: 10px 16px;
+      padding: 10px 14px;
     }
 
     .player-inner {
@@ -504,24 +505,24 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .player-info { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+    .player-info { display: flex; align-items: center; gap: 10px; min-width: 140px; }
 
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-muted); }
     .status-dot.active { background: var(--accent-teal); box-shadow: 0 0 8px var(--accent-teal); }
 
-    .player-now-title { font-size: 0.86rem; font-weight: 700; color: var(--ink-primary); }
-    .player-now-sub { font-size: 0.74rem; color: var(--ink-secondary); }
+    .player-now-title { font-size: 0.85rem; font-weight: 700; color: var(--ink-primary); }
+    .player-now-sub { font-size: 0.73rem; color: var(--ink-secondary); }
 
-    .player-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .player-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 
     .btn-play-main {
       background: var(--accent-teal);
       color: #0d1117;
-      padding: 8px 16px;
-      font-size: 0.84rem;
+      padding: 8px 15px;
+      font-size: 0.83rem;
       font-weight: 700;
       border-radius: 99px;
     }
@@ -550,7 +551,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     @media (max-width: 640px) {
-      .hero-heb-text { font-size: 1.65rem; }
+      .hero-heb-text { font-size: 1.6rem; }
       .mode-switcher { gap: 8px; }
       .mode-card { padding: 11px 10px; }
       .mode-title { font-size: 0.86rem; }
@@ -658,13 +659,13 @@
       </div>
 
       <div class="hebrew-hero">
+        <div class="hero-kor-text" id="pajaKorFull"></div>
         <div class="hero-heb-text" id="pajaHebFull" lang="he"></div>
         <div class="hero-pronun" id="pajaPronFull">한글 발음 불러오는 중...</div>
-        <div class="hero-kor-text" id="pajaKorFull"></div>
       </div>
 
       <div class="action-bar">
-        <button class="btn-teal" id="btnSpeakPajaFlow">🔊 히브리어 원어 → 한국어 핵심 풀이 듣기</button>
+        <button class="btn-teal" id="btnSpeakPajaFlow">🔊 한국어 → 히브리어 원어 · 핵심 풀이 듣기</button>
         <button class="btn-gold" id="btnRunPajaAi">✨ 다시 분석하기</button>
       </div>
 
@@ -710,10 +711,14 @@
     </div>
 
     <div class="player-controls">
+      <select id="selPlayMode" aria-label="재생 모드 선택" style="padding: 6px 8px; font-size: 0.78rem;">
+        <option value="korean">📖 한국어 쭉 읽기</option>
+        <option value="paja">🔍 히브리어 원어·핵심 풀이</option>
+      </select>
       <button class="btn-ghost" id="btnCtrlPrev" title="이전 절">⏮</button>
-      <button class="btn-play-main" id="btnCtrlPlayToggle">▶ 한국어 쭉 읽기</button>
+      <button class="btn-play-main" id="btnCtrlPlayToggle">▶ 재생</button>
       <button class="btn-ghost" id="btnCtrlNext" title="다음 절">⏭</button>
-      <select id="selSpeed" aria-label="재생 속도" style="padding: 6px 8px; font-size: 0.8rem;">
+      <select id="selSpeed" aria-label="재생 속도" style="padding: 6px 8px; font-size: 0.78rem;">
         <option value="0.85">0.85x</option>
         <option value="1.0" selected>1.0x</option>
         <option value="1.15">1.15x</option>
@@ -795,6 +800,7 @@
   const selBook = document.getElementById("selBook");
   const selChapter = document.getElementById("selChapter");
   const selVerse = document.getElementById("selVerse");
+  const selPlayMode = document.getElementById("selPlayMode");
   const verseListEl = document.getElementById("verseList");
   const playerDot = document.getElementById("playerDot");
   const playerTitle = document.getElementById("playerTitle");
@@ -911,6 +917,7 @@
         if (btn) {
           e.stopPropagation();
           if (btn.dataset.act === "play") {
+            selPlayMode.value = "korean";
             selectVerse(vNum, false, true);
             startKoreanContinuous(vNum);
           }
@@ -989,8 +996,8 @@
     const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
 
     document.getElementById("pajaRefTitle").textContent = `${bookObj.name} ${state.chapter}:${vObj.verse} — 히브리어 핵심 원어`;
-    document.getElementById("pajaHebFull").textContent = vObj.hebrew;
     document.getElementById("pajaKorFull").textContent = vObj.korean;
+    document.getElementById("pajaHebFull").textContent = vObj.hebrew;
 
     const data = getPajaData(vObj);
     const coreWrap = document.getElementById("coreMessageWrap");
@@ -1131,7 +1138,7 @@
     state.isPlaying = active;
     playerDot.classList.toggle("active", active);
     btnCtrlPlayToggle.classList.toggle("playing", active);
-    btnCtrlPlayToggle.textContent = active ? "⏹ 정지" : "▶ 한국어 쭉 읽기";
+    btnCtrlPlayToggle.textContent = active ? "⏹ 정지" : "▶ 재생";
     if (statusText) playerSub.textContent = statusText;
   }
 
@@ -1261,21 +1268,23 @@
     if (state.playSessionId === mySession) stopSpeech();
   }
 
-  document.getElementById("btnSpeakPajaFlow").addEventListener("click", async () => {
+  // 한국어 성경 -> 히브리어 원어민 -> 핵심 메시지 -> 핵심 단어
+  async function startPajaFlow() {
     stopSpeech();
     const mySession = state.playSessionId;
     const vObj = getCurrentVerseObj();
     if (!vObj) return;
 
     const pajaData = getPajaData(vObj);
-    setPlayingUi(true, "1단계: 히브리어 원어민 낭독 중...");
-    await speakText(vObj.hebrew, "he", mySession);
+
+    setPlayingUi(true, "1단계: 한국어 성경 본문 낭독 중...");
+    await speakText(vObj.korean, "ko", mySession);
 
     if (state.playSessionId !== mySession) return;
     await new Promise(r => setTimeout(r, 250));
 
-    setPlayingUi(true, "2단계: 한국어 성경 본문 낭독 중...");
-    await speakText(vObj.korean, "ko", mySession);
+    setPlayingUi(true, "2단계: 히브리어 원어민 낭독 중...");
+    await speakText(vObj.hebrew, "he", mySession);
 
     if (pajaData) {
       if (state.playSessionId !== mySession) return;
@@ -1302,6 +1311,11 @@
       stopSpeech();
       playerSub.textContent = "핵심 원어 낭독 완료";
     }
+  }
+
+  document.getElementById("btnSpeakPajaFlow").addEventListener("click", () => {
+    selPlayMode.value = "paja";
+    startPajaFlow();
   });
 
   document.getElementById("btnSpeakTheology").addEventListener("click", async () => {
@@ -1466,8 +1480,13 @@
     state.activeTab = tabName;
     document.querySelectorAll(".mode-card").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tabName}`));
-    if (tabName === "paja" || tabName === "theology") {
+    if (tabName === "paja") {
+      selPlayMode.value = "paja";
       triggerAutoAnalysis();
+    } else if (tabName === "theology") {
+      triggerAutoAnalysis();
+    } else if (tabName === "read") {
+      selPlayMode.value = "korean";
     }
   }
 
@@ -1475,22 +1494,32 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  function playCurrentMode() {
+    if (selPlayMode.value === "paja") {
+      startPajaFlow();
+    } else {
+      startKoreanContinuous(state.verse);
+    }
+  }
+
   btnCtrlPlayToggle.addEventListener("click", () => {
     if (state.isPlaying) stopSpeech();
-    else startKoreanContinuous(state.verse);
+    else playCurrentMode();
   });
 
   document.getElementById("btnCtrlPrev").addEventListener("click", () => {
     if (state.verse > 1) {
-      selectVerse(state.verse - 1, true, state.isPlaying);
-      if (state.isPlaying) startKoreanContinuous(state.verse);
+      const wasPlaying = state.isPlaying;
+      selectVerse(state.verse - 1, true, wasPlaying && selPlayMode.value === "korean");
+      if (wasPlaying) playCurrentMode();
     }
   });
 
   document.getElementById("btnCtrlNext").addEventListener("click", () => {
     if (state.verse < state.chapterVerses.length) {
-      selectVerse(state.verse + 1, true, state.isPlaying);
-      if (state.isPlaying) startKoreanContinuous(state.verse);
+      const wasPlaying = state.isPlaying;
+      selectVerse(state.verse + 1, true, wasPlaying && selPlayMode.value === "korean");
+      if (wasPlaying) playCurrentMode();
     }
   });
 
