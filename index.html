@@ -38,7 +38,6 @@
       padding-bottom: 110px;
     }
 
-    /* 상단 헤더 */
     header {
       background: var(--bg-glass);
       backdrop-filter: blur(12px);
@@ -127,7 +126,6 @@
     }
     .btn-teal:hover { background: #5eead4; }
 
-    /* 메인 컨테이너 */
     main {
       max-width: 1040px;
       margin: 18px auto 0;
@@ -137,7 +135,6 @@
       gap: 16px;
     }
 
-    /* 성경 탐색 바 */
     .nav-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -165,7 +162,6 @@
     }
     select:focus { border-color: var(--accent-gold); }
 
-    /* 3단 기능 탭 */
     .tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -195,7 +191,6 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* 공통 카드 */
     .card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -221,12 +216,8 @@
       color: var(--accent-gold);
     }
 
-    /* 탭 1: 한국어 통독 리스트 */
-    .verse-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    /* 탭 1: 한국어 통독 */
+    .verse-list { display: flex; flex-direction: column; gap: 8px; }
 
     .verse-item {
       padding: 13px 15px;
@@ -237,26 +228,11 @@
       transition: all 0.15s ease;
     }
     .verse-item:hover { background: rgba(255, 255, 255, 0.05); border-color: var(--border-strong); }
-    .verse-item.selected {
-      border-color: var(--accent-gold);
-      background: var(--accent-gold-soft);
-    }
-    .verse-item.playing {
-      border-color: var(--accent-teal);
-      background: var(--accent-teal-soft);
-    }
+    .verse-item.selected { border-color: var(--accent-gold); background: var(--accent-gold-soft); }
+    .verse-item.playing { border-color: var(--accent-teal); background: var(--accent-teal-soft); }
 
-    .vi-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 4px;
-    }
-    .vi-num {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--accent-gold);
-    }
+    .vi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .vi-num { font-size: 0.78rem; font-weight: 700; color: var(--accent-gold); }
     .vi-actions { display: flex; gap: 6px; }
     .vi-mini-btn {
       font-size: 0.72rem;
@@ -267,12 +243,7 @@
     }
     .vi-mini-btn:hover { background: var(--accent-gold); color: #0f1419; font-weight: 700; }
 
-    .vi-kor {
-      font-family: 'Noto Serif KR', serif;
-      font-size: 1.04rem;
-      line-height: 1.72;
-      color: var(--ink-primary);
-    }
+    .vi-kor { font-family: 'Noto Serif KR', serif; font-size: 1.04rem; line-height: 1.72; color: var(--ink-primary); }
     .vi-heb-sub {
       direction: rtl;
       text-align: right;
@@ -301,12 +272,7 @@
       margin-bottom: 10px;
     }
 
-    .hero-pronun {
-      font-size: 0.96rem;
-      color: var(--accent-teal);
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
+    .hero-pronun { font-size: 0.96rem; color: var(--accent-teal); font-weight: 600; margin-bottom: 10px; }
 
     .hero-kor-text {
       font-family: 'Noto Serif KR', serif;
@@ -316,7 +282,7 @@
       border-top: 1px dashed var(--border-strong);
     }
 
-    .paja-controls {
+    .action-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -349,20 +315,21 @@
       justify-content: space-between;
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
+      gap: 6px;
     }
 
-    .pc-heb {
-      font-family: 'Frank Ruhl Libre', serif;
-      font-size: 1.75rem;
-      font-weight: 700;
-      color: var(--accent-gold);
-    }
+    .pc-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.7rem; font-weight: 700; color: var(--accent-gold); }
+    .pc-pron { font-size: 0.85rem; font-weight: 700; color: var(--accent-teal); }
 
-    .pc-pron {
-      font-size: 0.85rem;
-      font-weight: 700;
+    .pc-speak-btn {
+      background: rgba(45, 212, 191, 0.14);
       color: var(--accent-teal);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      border-radius: 6px;
     }
+    .pc-speak-btn:hover { background: var(--accent-teal); color: #0f1419; }
 
     .pc-parts {
       background: rgba(0, 0, 0, 0.25);
@@ -372,25 +339,23 @@
       color: var(--ink-primary);
     }
     .pc-parts strong { color: var(--accent-gold); }
+    .pc-meaning { font-size: 0.92rem; font-weight: 700; color: #fff; }
+    .pc-desc { font-size: 0.83rem; color: var(--ink-secondary); line-height: 1.55; }
 
-    .pc-meaning {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: #fff;
+    /* 객관적 근거 박스 (공통) */
+    .basis-box {
+      margin-top: 16px;
+      background: rgba(96, 165, 250, 0.08);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      border-left: 3px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 15px 17px;
     }
-
-    .pc-desc {
-      font-size: 0.83rem;
-      color: var(--ink-secondary);
-      line-height: 1.55;
-    }
+    .basis-box h4 { font-size: 0.9rem; color: var(--accent-blue); margin-bottom: 6px; }
+    .basis-box p { font-size: 0.86rem; color: var(--ink-primary); line-height: 1.68; white-space: pre-line; }
 
     /* 탭 3: 정통 신학 주해 */
-    .theology-box {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+    .theology-box { display: flex; flex-direction: column; gap: 14px; }
 
     .theo-section {
       background: var(--bg-elevated);
@@ -398,19 +363,8 @@
       border-radius: 8px;
       padding: 16px 18px;
     }
-
-    .theo-section h4 {
-      font-size: 0.94rem;
-      color: var(--accent-gold);
-      margin-bottom: 8px;
-    }
-
-    .theo-section p {
-      font-size: 0.92rem;
-      color: var(--ink-primary);
-      line-height: 1.78;
-      white-space: pre-line;
-    }
+    .theo-section h4 { font-size: 0.94rem; color: var(--accent-gold); margin-bottom: 8px; }
+    .theo-section p { font-size: 0.92rem; color: var(--ink-primary); line-height: 1.78; white-space: pre-line; }
 
     .scholar-badge {
       display: inline-block;
@@ -419,7 +373,7 @@
       color: var(--accent-blue);
       padding: 3px 9px;
       border-radius: 99px;
-      margin: 4px 4px 0 0;
+      margin: 6px 4px 0 0;
     }
 
     /* 하단 고정 재생 컨트롤 바 */
@@ -446,29 +400,15 @@
       gap: 10px;
     }
 
-    .player-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 170px;
-    }
+    .player-info { display: flex; align-items: center; gap: 10px; min-width: 170px; }
 
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ink-muted);
-    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-muted); }
     .status-dot.active { background: var(--accent-teal); box-shadow: 0 0 8px var(--accent-teal); }
 
     .player-now-title { font-size: 0.86rem; font-weight: 700; color: var(--ink-primary); }
     .player-now-sub { font-size: 0.74rem; color: var(--ink-secondary); }
 
-    .player-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .player-controls { display: flex; align-items: center; gap: 8px; }
 
     .btn-play-main {
       background: var(--accent-teal);
@@ -478,10 +418,7 @@
       font-weight: 700;
       border-radius: 99px;
     }
-    .btn-play-main.playing {
-      background: #ef4444;
-      color: #fff;
-    }
+    .btn-play-main.playing { background: #ef4444; color: #fff; }
 
     .loader {
       display: inline-block;
@@ -556,13 +493,13 @@
     </div>
   </section>
 
-  <!-- 탭 2: 히브리어 파자 공부 (초보자용 1구절 집중) -->
+  <!-- 탭 2: 히브리어 파자 공부 -->
   <section id="panel-paja" class="tab-panel">
     <div class="card">
       <div class="card-header">
         <div>
           <span class="card-title" id="pajaRefTitle">창세기 1:1 — 히브리어 파자 공부</span>
-          <div style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 2px;">초보자를 위한 어근(שֹׁרֶשׁ) · 접두/접미사 분해 및 한글 발음</div>
+          <div style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 2px;">초보자를 위한 어근(שֹׁרֶשׁ) · 접두/접미사 분해 및 음성 풀이</div>
         </div>
         <div style="display: flex; gap: 6px;">
           <button class="btn-ghost" id="btnPajaPrev">◀ 이전 절</button>
@@ -576,12 +513,13 @@
         <div class="hero-kor-text" id="pajaKorFull"></div>
       </div>
 
-      <div class="paja-controls">
-        <button class="btn-teal" id="btnSpeakPajaFlow">🔊 히브리어 읽고 → 한국어 풀이 듣기</button>
+      <div class="action-bar">
+        <button class="btn-teal" id="btnSpeakPajaFlow">🔊 히브리어 → 파자 풀이 전체 듣기</button>
         <button class="btn-gold" id="btnRunPajaAi">✨ 이 구절 히브리어 파자 분석</button>
       </div>
 
       <div class="paja-grid" id="pajaGrid"></div>
+      <div id="pajaBasisWrap"></div>
     </div>
   </section>
 
@@ -593,6 +531,14 @@
           <span class="card-title" id="theoRefTitle">창세기 1:1 — 정통 성경신학 주해</span>
           <div style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 2px;">역사적·문법적 해석법 및 원어 사전(BDB·HALOT)·신학자 연구 근거</div>
         </div>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn-ghost" id="btnTheoPrev">◀ 이전 절</button>
+          <button class="btn-ghost" id="btnTheoNext">다음 절 ▶</button>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn-teal" id="btnSpeakTheology">🔊 정통 신학 주해 음성 듣기</button>
         <button class="btn-gold" id="btnRunTheoAi">✨ 정통 신학 주해 생성</button>
       </div>
 
@@ -628,7 +574,6 @@
 </footer>
 
 <script>
-  // Cloudflare Workers 중계 서버 주소
   const PROXY_URL = "https://davar-bible-proxy.samd0419.workers.dev";
 
   const OT_BOOKS = [
@@ -659,6 +604,8 @@
     "1-1-1": {
       fullPronunciation: "베레쉬트 바라 엘로힘 에트 하샤마임 베에트 하아레츠",
       summaryForAudio: "태초에 하나님이 하늘들과 땅을 창조하셨습니다. 여기서 창조하다는 동사 '바라'는 오직 하나님만이 주어로 쓰이는 특별한 단어입니다.",
+      objectiveBasis: "본 파자 분석은 레닌그라드 사본에 기초한 마소라 본문(BHS / WLC)을 기준으로 하며, 각 단어의 3자음 어근과 형태소 분해는 스트롱 히브리어 사전(Strong's Concordance), BDB 히브리어 사전, 그리고 게세니우스(Gesenius) 히브리어 문법의 표준 형태론에 근거합니다.",
+      sources: ["BHS 마소라 본문(WLC)", "Strong's 히브리어 사전", "BDB 히브리어 사전", "Gesenius 히브리어 문법"],
       words: [
         { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", breakdown: "전치사 בְּ(~안에) + 명사 רֵאשִׁית(처음/시작)", root: "רֹאשׁ (로쉬, 머리/으뜸, H7218)", meaning: "태초에, 시작 안에", desc: "시간과 역사가 시작되는 절대적인 첫 시점을 뜻합니다." },
         { hebrew: "בָּרָא", pron: "바라", breakdown: "동사 어근 בָּרָא (칼 완료 3인칭 남성 단수)", root: "בָּרָא (바라, 창조하다, H1254)", meaning: "창조하셨다", desc: "구약 전체에서 오직 하나님만 주어로 쓰이며, 무(無)에서 유(有)를 이루시는 초월적 창조를 뜻합니다." },
@@ -676,6 +623,7 @@
       intent: "창세기 1장 1절은 우주가 우연히 생겨났거나 고대 근동 신화처럼 신들의 투쟁 결과물이 아니라, 오직 유일하시고 전능하신 하나님(אֱלֹהִים)의 주권적 의지로 시작되었음을 선포하는 성경 전체의 대전제입니다.",
       grammarAndLexicon: "• 동사 'בָּרָא(바라)'는 BDB와 HALOT 사전이 공통적으로 지적하듯 구약에서 인간에게 단 한 번도 주어로 적용되지 않으며, 오직 하나님의 초월적이고 새로운 창조 행위만을 지칭합니다.\n• 게세니우스(Gesenius) 문법서에 따르면 'אֱלֹהִים(엘로힘)'은 형태상 복수이나 단수 동사 'בָּרָא'와 결합함으로써 '장엄 복수(Plural of Majesty)', 곧 한 분 하나님의 무한한 위엄을 표현합니다.",
       historicalContext: "고대 근동의 바벨론 창조 신화(에누마 엘리쉬)는 물질의 영원성과 다신론적 갈등을 전제했습니다. 반면 모세오경의 저자는 '하늘과 땅(우주 전체)'이 하나님의 말씀 앞에 놓인 피조물임을 선언함으로써 고대 세계관에 대한 신학적 변증을 수행했습니다.",
+      objectiveBasis: "이 주해는 자의적 영해(allegory)를 배제하고 정통 개혁주의 '역사적·문법적 해석법(Historical-Grammatical Method)'을 적용했습니다. BHS 원문 구문 분석, BDB·HALOT 사전의 어휘 용례 통계, 고대 근동 문헌 비교 연구 및 정통 주석가들의 합의를 근거로 작성되었습니다.",
       scholars: ["BDB 히브리어 사전", "HALOT 원어 사전", "Gesenius 히브리어 문법", "Keil & Delitzsch 구약주석", "존 칼빈(John Calvin)"]
     }
   };
@@ -847,27 +795,41 @@
     return state.chapterVerses.find(v => v.verse === state.verse) || state.chapterVerses[0];
   }
 
+  function getPajaData(vObj) {
+    const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
+    const saved = localStorage.getItem(`davar_paja_${key}`);
+    return saved ? JSON.parse(saved) : BUILTIN_PAJA[key] || null;
+  }
+
+  function getTheologyData(vObj) {
+    const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
+    const saved = localStorage.getItem(`davar_theo_${key}`);
+    return saved ? JSON.parse(saved) : BUILTIN_THEOLOGY[key] || null;
+  }
+
   // 탭 2: 히브리어 파자 공부 렌더링
   function renderPajaTab() {
     const vObj = getCurrentVerseObj();
     if (!vObj) return;
     const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
-    const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
 
     document.getElementById("pajaRefTitle").textContent = `${bookObj.name} ${state.chapter}:${vObj.verse} — 히브리어 파자 공부`;
     document.getElementById("pajaHebFull").textContent = vObj.hebrew;
     document.getElementById("pajaKorFull").textContent = vObj.korean;
 
-    const saved = localStorage.getItem(`davar_paja_${key}`);
-    const data = saved ? JSON.parse(saved) : BUILTIN_PAJA[key] || null;
-
+    const data = getPajaData(vObj);
     const grid = document.getElementById("pajaGrid");
+    const basisWrap = document.getElementById("pajaBasisWrap");
+
     if (data) {
       document.getElementById("pajaPronFull").textContent = `한글 발음: ${data.fullPronunciation}`;
-      grid.innerHTML = data.words.map(w => `
+      grid.innerHTML = data.words.map((w, idx) => `
         <div class="paja-card">
           <div class="pc-head">
-            <span class="pc-pron">${w.pron}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="pc-speak-btn" data-word-idx="${idx}" title="이 단어 풀이 듣기">🔊</button>
+              <span class="pc-pron">${w.pron}</span>
+            </div>
             <span class="pc-heb" lang="he">${w.hebrew}</span>
           </div>
           <div class="pc-meaning">${w.meaning}</div>
@@ -878,6 +840,24 @@
           <div class="pc-desc">${w.desc}</div>
         </div>
       `).join("");
+
+      document.querySelectorAll(".pc-speak-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const w = data.words[Number(btn.dataset.wordIdx)];
+          if (w) speakSinglePajaWord(w);
+        });
+      });
+
+      const basisText = data.objectiveBasis || "BHS 마소라 원문, 스트롱 히브리어 사전, BDB 사전 및 표준 히브리어 문법에 근거하여 형태소를 분해했습니다. (상단 분석 버튼을 다시 누르면 상세 근거가 업데이트됩니다.)";
+      const srcBadges = (data.sources || ["BHS 마소라 본문", "Strong's 사전", "BDB 원어 사전"]).map(s => `<span class="scholar-badge">${s}</span>`).join("");
+
+      basisWrap.innerHTML = `
+        <div class="basis-box">
+          <h4>📚 파자 해석의 객관적 원어 · 문헌 근거</h4>
+          <p>${basisText}</p>
+          <div style="margin-top: 6px;">${srcBadges}</div>
+        </div>
+      `;
     } else {
       document.getElementById("pajaPronFull").textContent = "상단 [✨ 이 구절 히브리어 파자 분석] 버튼을 누르면 한글 발음과 단어별 파자 풀이가 생성됩니다.";
       const tokens = vObj.hebrew.split(/\s+/).filter(Boolean);
@@ -890,6 +870,7 @@
           <div class="pc-desc">파자 분석 버튼을 눌러 어근과 접두·접미사 풀이를 확인하세요.</div>
         </div>
       `).join("");
+      basisWrap.innerHTML = "";
     }
   }
 
@@ -898,15 +879,14 @@
     const vObj = getCurrentVerseObj();
     if (!vObj) return;
     const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
-    const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
 
     document.getElementById("theoRefTitle").textContent = `${bookObj.name} ${state.chapter}:${vObj.verse} — 정통 성경신학 주해`;
 
-    const saved = localStorage.getItem(`davar_theo_${key}`);
-    const data = saved ? JSON.parse(saved) : BUILTIN_THEOLOGY[key] || null;
+    const data = getTheologyData(vObj);
     const box = document.getElementById("theologyContent");
 
     if (data) {
+      const basisText = data.objectiveBasis || "정통 개혁주의 역사적·문법적 해석법과 공인된 원어 사전(BDB·HALOT) 및 학술 주석서들을 근거로 작성되었습니다.";
       box.innerHTML = `
         <div class="theo-section">
           <h4>1. 히브리어 원어를 통해 본 하나님의 본래 의도</h4>
@@ -920,9 +900,10 @@
           <h4>3. 역사적·문화적 배경 (고대 근동 맥락)</h4>
           <p>${data.historicalContext}</p>
         </div>
-        <div class="theo-section" style="border-left-color: var(--accent-blue);">
-          <h4 style="color: var(--accent-blue);">4. 참고한 정통 성경신학자 및 원어 문헌</h4>
-          <div>${(data.scholars || []).map(s => `<span class="scholar-badge">${s}</span>`).join("")}</div>
+        <div class="basis-box" style="margin-top: 0;">
+          <h4>📚 객관적 해석 방법론 및 참고 문헌 근거</h4>
+          <p>${basisText}</p>
+          <div style="margin-top: 8px;">${(data.scholars || []).map(s => `<span class="scholar-badge">${s}</span>`).join("")}</div>
         </div>
       `;
     } else {
@@ -935,21 +916,27 @@
     }
   }
 
+  // =========================================================================
   // 고속 기계음 TTS 엔진 (Web Speech API)
+  // =========================================================================
+  function setPlayingUi(active, statusText) {
+    state.isPlaying = active;
+    playerDot.classList.toggle("active", active);
+    btnCtrlPlayToggle.classList.toggle("playing", active);
+    btnCtrlPlayToggle.textContent = active ? "⏹ 정지" : "▶ 한국어 쭉 읽기";
+    if (statusText) playerSub.textContent = statusText;
+  }
+
   function stopSpeech() {
     state.playSessionId++;
-    state.isPlaying = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    playerDot.classList.remove("active");
-    btnCtrlPlayToggle.classList.remove("playing");
-    btnCtrlPlayToggle.textContent = "▶ 한국어 쭉 읽기";
-    playerSub.textContent = "정지됨";
+    setPlayingUi(false, "정지됨");
     document.querySelectorAll(".verse-item").forEach(el => el.classList.remove("playing"));
   }
 
   function speakUtterance(text, langCode, sessionId) {
     return new Promise((resolve) => {
-      if (state.playSessionId !== sessionId || !("speechSynthesis" in window)) return resolve();
+      if (!text || state.playSessionId !== sessionId || !("speechSynthesis" in window)) return resolve();
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = langCode;
@@ -965,13 +952,11 @@
     });
   }
 
+  // 1) 한국어 통독 연속 낭독
   async function startKoreanContinuous(startVerseNum) {
     stopSpeech();
     const mySession = state.playSessionId;
-    state.isPlaying = true;
-    playerDot.classList.add("active");
-    btnCtrlPlayToggle.classList.add("playing");
-    btnCtrlPlayToggle.textContent = "⏹ 정지";
+    setPlayingUi(true, "한국어 연속 낭독 중...");
 
     const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
 
@@ -996,50 +981,103 @@
     }
   }
 
-  // 히브리어 읽고 -> 한국어 풀이 듣기
+  // 2) 파자 단어 1개 듣기
+  async function speakSinglePajaWord(w) {
+    stopSpeech();
+    const mySession = state.playSessionId;
+    setPlayingUi(true, `단어 '${w.pron}' 풀이 낭독 중...`);
+    const text = `${w.pron}. 뜻은 ${w.meaning}. ${w.desc}`;
+    await speakUtterance(text, "ko-KR", mySession);
+    if (state.playSessionId === mySession) stopSpeech();
+  }
+
+  // 3) 히브리어 -> 파자 풀이 전체 한국어 음성 듣기
   document.getElementById("btnSpeakPajaFlow").addEventListener("click", async () => {
     stopSpeech();
     const mySession = state.playSessionId;
     const vObj = getCurrentVerseObj();
     if (!vObj) return;
 
-    state.isPlaying = true;
-    playerDot.classList.add("active");
-    btnCtrlPlayToggle.classList.add("playing");
-    btnCtrlPlayToggle.textContent = "⏹ 정지";
-
-    const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
-    const saved = localStorage.getItem(`davar_paja_${key}`);
-    const pajaData = saved ? JSON.parse(saved) : BUILTIN_PAJA[key] || null;
+    const pajaData = getPajaData(vObj);
+    setPlayingUi(true, "1단계: 히브리어 발음 낭독 중...");
 
     const voices = window.speechSynthesis.getVoices();
     const hasHebVoice = voices.some(v => v.lang.toLowerCase().startsWith("he"));
 
     if (hasHebVoice) {
-      playerSub.textContent = "1단계: 히브리어 원어 낭독 중...";
       await speakUtterance(vObj.hebrew, "he-IL", mySession);
     } else if (pajaData?.fullPronunciation) {
-      playerSub.textContent = "1단계: 히브리어 한글 발음 낭독 중...";
       await speakUtterance(pajaData.fullPronunciation, "ko-KR", mySession);
     }
 
     if (state.playSessionId !== mySession) return;
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise(r => setTimeout(r, 350));
 
-    playerSub.textContent = "2단계: 한국어 성경 및 파자 풀이 낭독 중...";
-    const korExplanation = pajaData?.summaryForAudio
-      ? `${vObj.korean}. 원어 풀이입니다. ${pajaData.summaryForAudio}`
-      : vObj.korean;
+    setPlayingUi(true, "2단계: 한국어 본문 및 요약 낭독 중...");
+    await speakUtterance(vObj.korean, "ko-KR", mySession);
 
-    await speakUtterance(korExplanation, "ko-KR", mySession);
+    if (pajaData) {
+      if (state.playSessionId !== mySession) return;
+      if (pajaData.summaryForAudio) {
+        await new Promise(r => setTimeout(r, 250));
+        await speakUtterance(`전체 원어 요약입니다. ${pajaData.summaryForAudio}`, "ko-KR", mySession);
+      }
+
+      // 단어별 파자 풀이 순차 낭독
+      for (let i = 0; i < (pajaData.words || []).length; i++) {
+        if (state.playSessionId !== mySession) break;
+        const w = pajaData.words[i];
+        playerSub.textContent = `3단계: 단어 파자 풀이 (${i + 1}/${pajaData.words.length}) — ${w.pron}`;
+        const cleanText = `${w.pron}. 뜻은 ${w.meaning}. ${w.desc}`;
+        await speakUtterance(cleanText, "ko-KR", mySession);
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
 
     if (state.playSessionId === mySession) {
       stopSpeech();
-      playerSub.textContent = "원어+풀이 낭독 완료";
+      playerSub.textContent = "파자 풀이 낭독 완료";
     }
   });
 
-  // Cloudflare Workers 중계 서버를 통한 Gemini 호출
+  // 4) 정통 신학 주해 전체 한국어 음성 듣기
+  document.getElementById("btnSpeakTheology").addEventListener("click", async () => {
+    stopSpeech();
+    const mySession = state.playSessionId;
+    const vObj = getCurrentVerseObj();
+    if (!vObj) return;
+
+    const data = getTheologyData(vObj);
+    if (!data) {
+      alert("먼저 [✨ 정통 신학 주해 생성] 버튼을 눌러 주해를 생성해 주세요.");
+      return;
+    }
+
+    const clean = (s) => (s || "").replace(/[•*]/g, " ").replace(/\s+/g, " ").trim();
+    const sections = [
+      { label: "1. 하나님의 본래 의도 낭독 중...", text: `첫째, 히브리어 원어를 통해 본 하나님의 본래 의도입니다. ${clean(data.intent)}` },
+      { label: "2. 원어 문법 및 사전 근거 낭독 중...", text: `둘째, 원어 문법 및 사전학적 근거입니다. ${clean(data.grammarAndLexicon)}` },
+      { label: "3. 역사적·문화적 배경 낭독 중...", text: `셋째, 역사적 문화적 배경입니다. ${clean(data.historicalContext)}` },
+      { label: "4. 객관적 해석 근거 낭독 중...", text: `넷째, 객관적 해석 근거입니다. ${clean(data.objectiveBasis || "")}` }
+    ];
+
+    setPlayingUi(true, sections[0].label);
+    for (const sec of sections) {
+      if (state.playSessionId !== mySession) break;
+      playerSub.textContent = sec.label;
+      await speakUtterance(sec.text, "ko-KR", mySession);
+      await new Promise(r => setTimeout(r, 300));
+    }
+
+    if (state.playSessionId === mySession) {
+      stopSpeech();
+      playerSub.textContent = "정통 신학 주해 낭독 완료";
+    }
+  });
+
+  // =========================================================================
+  // Cloudflare Workers 중계 서버 호출
+  // =========================================================================
   async function callGeminiJson(prompt) {
     const res = await fetch(PROXY_URL, {
       method: "POST",
@@ -1064,7 +1102,7 @@
     btn.disabled = true;
 
     try {
-      const prompt = `당신은 히브리어 완전 초보자를 가르치는 구약 원어 교사입니다. 다음 구절을 단어별로 파자(접두사·어근·접미사 형태소 분해)하여 아주 쉽게 설명해 주세요.
+      const prompt = `당신은 히브리어 완전 초보자를 가르치는 구약 원어 학자입니다. 다음 구절을 단어별로 파자(접두사·어근·접미사 형태소 분해)하여 알기 쉽게 설명하고, 반드시 어떤 객관적 원어 사전·문법서·사본을 근거로 분석했는지 명시해 주세요.
 구절: ${ref}
 히브리어: ${vObj.hebrew}
 한국어: ${vObj.korean}
@@ -1073,6 +1111,8 @@
 {
   "fullPronunciation": "구절 전체의 히브리어 발음을 한국어 한글로 자연스럽게 표기",
   "summaryForAudio": "초보자가 귀로 들었을 때 이해하기 쉽게 이 구절의 핵심 히브리어 단어 뜻을 2~3문장으로 요약",
+  "objectiveBasis": "이 파자 분석의 객관적 문헌·사전·문법적 근거 설명 (예: BHS 마소라 본문, 스트롱 히브리어 사전, BDB/HALOT 사전, 게세니우스 문법 등 구체적 근거)",
+  "sources": ["근거 문헌 또는 사전 이름 3~4개 배열"],
   "words": [
     {
       "hebrew": "히브리어 단어",
@@ -1080,7 +1120,7 @@
       "breakdown": "접두사 + 어근 + 접미사 형태로 알기 쉽게 파자 분해",
       "root": "히브리어 3자음 어근(שֹׁרֶשׁ)과 한글 발음, 스트롱번호",
       "meaning": "한국어 직역 뜻",
-      "desc": "초보자가 이해하기 쉬운 단어 설명 1~2문장"
+      "desc": "초보자가 귀로 들어도 이해하기 쉬운 단어 설명 1~2문장"
     }
   ]
 }`;
@@ -1120,6 +1160,7 @@
   "intent": "히브리어 원문을 통해 하나님이 본래 말씀하시고자 하는 핵심 의도 (2~3문장)",
   "grammarAndLexicon": "BDB, HALOT 등 원어 사전과 히브리어 문법(어간, 시제, 구문)에 근거한 정확한 본문 분석",
   "historicalContext": "고대 근동 및 구약 성경의 역사적·문화적·언약적 배경 설명",
+  "objectiveBasis": "이 주해가 자의적 해석이 아닌 객관적 성경신학 해석임을 보여주는 해석 방법론(역사적·문법적 해석법)과 구체적인 1차 원어 사전·주석서 근거 설명",
   "scholars": ["실제 참고 근거가 되는 사전 및 신학자 이름 배열 (3~5개)"]
 }`;
       const result = await callGeminiJson(prompt);
@@ -1168,6 +1209,12 @@
     if (state.verse > 1) selectVerse(state.verse - 1, false);
   });
   document.getElementById("btnPajaNext").addEventListener("click", () => {
+    if (state.verse < state.chapterVerses.length) selectVerse(state.verse + 1, false);
+  });
+  document.getElementById("btnTheoPrev").addEventListener("click", () => {
+    if (state.verse > 1) selectVerse(state.verse - 1, false);
+  });
+  document.getElementById("btnTheoNext").addEventListener("click", () => {
     if (state.verse < state.chapterVerses.length) selectVerse(state.verse + 1, false);
   });
 
