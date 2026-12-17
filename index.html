@@ -714,6 +714,7 @@
       <select id="selPlayMode" aria-label="재생 모드 선택" style="padding: 6px 8px; font-size: 0.78rem;">
         <option value="korean">📖 한국어 쭉 읽기</option>
         <option value="paja">🔍 히브리어 원어·핵심 풀이</option>
+        <option value="theology">🎓 정통 신학 주해</option>
       </select>
       <button class="btn-ghost" id="btnCtrlPrev" title="이전 절">⏮</button>
       <button class="btn-play-main" id="btnCtrlPlayToggle">▶ 재생</button>
@@ -1313,12 +1314,8 @@
     }
   }
 
-  document.getElementById("btnSpeakPajaFlow").addEventListener("click", () => {
-    selPlayMode.value = "paja";
-    startPajaFlow();
-  });
-
-  document.getElementById("btnSpeakTheology").addEventListener("click", async () => {
+  // 정통 신학 주해 낭독
+  async function startTheologyFlow() {
     stopSpeech();
     const mySession = state.playSessionId;
     const vObj = getCurrentVerseObj();
@@ -1327,6 +1324,7 @@
     const data = getTheologyData(vObj);
     if (!data) {
       alert("정통 신학 주해를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.");
+      runTheologyAnalysis(true);
       return;
     }
 
@@ -1349,6 +1347,16 @@
       stopSpeech();
       playerSub.textContent = "정통 신학 주해 낭독 완료";
     }
+  }
+
+  document.getElementById("btnSpeakPajaFlow").addEventListener("click", () => {
+    selPlayMode.value = "paja";
+    startPajaFlow();
+  });
+
+  document.getElementById("btnSpeakTheology").addEventListener("click", () => {
+    selPlayMode.value = "theology";
+    startTheologyFlow();
   });
 
   // =========================================================================
@@ -1484,6 +1492,7 @@
       selPlayMode.value = "paja";
       triggerAutoAnalysis();
     } else if (tabName === "theology") {
+      selPlayMode.value = "theology";
       triggerAutoAnalysis();
     } else if (tabName === "read") {
       selPlayMode.value = "korean";
@@ -1497,6 +1506,8 @@
   function playCurrentMode() {
     if (selPlayMode.value === "paja") {
       startPajaFlow();
+    } else if (selPlayMode.value === "theology") {
+      startTheologyFlow();
     } else {
       startKoreanContinuous(state.verse);
     }
