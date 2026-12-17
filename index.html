@@ -764,7 +764,7 @@
 </footer>
 
 <script>
-  const PROXY_URL = "https://davar-bible-proxy.samd0419.workers.dev";
+  const PROXY_URL = "https://davar-proxy.vercel.app";
 
   const OT_BOOKS = [
     { id: 1, name: "창세기", chapters: 50 }, { id: 2, name: "출애굽기", chapters: 40 },
@@ -1339,7 +1339,7 @@
       await waitWhilePaused(sessionId);
       if (!text || state.playSessionId !== sessionId) return resolve();
 
-      const url = `${PROXY_URL}/tts?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+      const url = `${PROXY_URL}/?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
       let settled = false;
       const done = () => {
         if (settled) return;
