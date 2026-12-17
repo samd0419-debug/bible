@@ -1339,7 +1339,7 @@
       await waitWhilePaused(sessionId);
       if (!text || state.playSessionId !== sessionId) return resolve();
 
-      const url = `${PROXY_URL}/?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+      const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
       let settled = false;
       const done = () => {
         if (settled) return;
