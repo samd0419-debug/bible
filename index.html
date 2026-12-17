@@ -409,6 +409,15 @@
       white-space: pre-line;
     }
 
+    .paja-hint {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .paja-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -423,7 +432,15 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
+    .paja-card:hover {
+      border-color: var(--accent-teal);
+      background: rgba(45, 212, 191, 0.06);
+      transform: translateY(-1px);
+    }
+    .paja-card:active { transform: scale(0.99); }
 
     .pc-head {
       display: flex;
@@ -437,15 +454,15 @@
     .pc-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.75rem; font-weight: 700; color: var(--accent-gold); }
     .pc-pron { font-size: 0.9rem; font-weight: 700; color: var(--accent-teal); }
 
-    .pc-speak-btn {
+    .pc-speak-badge {
       background: rgba(45, 212, 191, 0.14);
       color: var(--accent-teal);
       border: 1px solid rgba(45, 212, 191, 0.3);
-      padding: 3px 7px;
-      font-size: 0.74rem;
+      padding: 3px 8px;
+      font-size: 0.72rem;
       border-radius: 6px;
+      font-weight: 600;
     }
-    .pc-speak-btn:hover { background: var(--accent-teal); color: #0d1117; }
 
     .pc-meaning { font-size: 0.95rem; font-weight: 700; color: #fff; }
     .pc-root { font-size: 0.8rem; color: var(--accent-gold); }
@@ -684,6 +701,7 @@
       </div>
 
       <div id="coreMessageWrap"></div>
+      <div id="pajaHintWrap"></div>
       <div class="paja-grid" id="pajaGrid"></div>
       <div id="pajaBasisWrap"></div>
     </div>
@@ -882,7 +900,7 @@
     selBook.value = saved.bookId;
     populateChapters(saved.bookId);
     selChapter.value = saved.chapter;
-    loadChapter(saved.bookId, saved.chapter, saved.verse, true);
+    loadChapter(saved.bookId, saved.chapter, saved.verse, true, false);
   }
 
   function populateChapters(bookId) {
@@ -899,11 +917,15 @@
     selVerse.value = target <= count ? target : 1;
   }
 
-  async function loadChapter(bookId, chapter, targetVerse = 1, autoAnalyze = true) {
-    stopSpeech();
+  async function loadChapter(bookId, chapter, targetVerse = 1, autoAnalyze = true, keepPlaying = false) {
+    if (!keepPlaying) stopSpeech();
     state.bookId = Number(bookId);
     state.chapter = Number(chapter);
     const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
+
+    selBook.value = state.bookId;
+    populateChapters(state.bookId);
+    selChapter.value = state.chapter;
 
     document.getElementById("readChapterTitle").textContent = `${bookObj.name} ${state.chapter}장`;
     verseListEl.innerHTML = `<div style="padding: 30px; text-align: center; color: var(--ink-secondary);">성경 본문을 불러오는 중입니다...</div>`;
@@ -929,7 +951,7 @@
         state.chapterCache[cKey] = verses;
       } catch (err) {
         verseListEl.innerHTML = `<div style="padding: 24px; text-align: center; color: #f87171;">본문을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div>`;
-        return;
+        return false;
       }
     }
 
@@ -939,6 +961,26 @@
     populateVerses(verses.length, validV);
     renderVerseList();
     selectVerse(validV, true, !autoAnalyze);
+    return true;
+  }
+
+  async function advanceToNextChapter(sessionId) {
+    const curBookIdx = OT_BOOKS.findIndex(b => b.id === state.bookId);
+    if (curBookIdx === -1) return false;
+    const curBook = OT_BOOKS[curBookIdx];
+
+    let nextBookId = state.bookId;
+    let nextChapter = state.chapter + 1;
+
+    if (nextChapter > curBook.chapters) {
+      if (curBookIdx + 1 >= OT_BOOKS.length) return false;
+      nextBookId = OT_BOOKS[curBookIdx + 1].id;
+      nextChapter = 1;
+    }
+
+    if (state.playSessionId !== sessionId) return false;
+    const ok = await loadChapter(nextBookId, nextChapter, 1, false, true);
+    return ok && state.playSessionId === sessionId;
   }
 
   function renderVerseList() {
@@ -1048,6 +1090,7 @@
 
     const data = getPajaData(vObj);
     const coreWrap = document.getElementById("coreMessageWrap");
+    const hintWrap = document.getElementById("pajaHintWrap");
     const grid = document.getElementById("pajaGrid");
     const basisWrap = document.getElementById("pajaBasisWrap");
 
@@ -1061,11 +1104,15 @@
       `;
 
       const words = data.keyWords || [];
+      hintWrap.innerHTML = words.length
+        ? `<div class="paja-hint">🔊 아래 핵심 단어 카드를 탭하면 히브리어 발음과 한국어 해석을 들을 수 있습니다.</div>`
+        : "";
+
       grid.innerHTML = words.map((w, idx) => `
-        <div class="paja-card">
+        <div class="paja-card" data-word-idx="${idx}" role="button" tabindex="0" title="탭하여 히브리어 발음과 한국어 해석 듣기">
           <div class="pc-head">
             <div style="display:flex; align-items:center; gap:6px;">
-              <button class="pc-speak-btn" data-word-idx="${idx}" title="히브리어 원어민 발음 + 한국어 풀이 듣기">🔊</button>
+              <span class="pc-speak-badge">🔊 탭하여 듣기</span>
               <span class="pc-pron">${w.pron}</span>
             </div>
             <span class="pc-heb" lang="he">${w.hebrew}</span>
@@ -1076,9 +1123,9 @@
         </div>
       `).join("");
 
-      document.querySelectorAll(".pc-speak-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const w = words[Number(btn.dataset.wordIdx)];
+      document.querySelectorAll(".paja-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const w = words[Number(card.dataset.wordIdx)];
           if (w) speakSinglePajaWord(w);
         });
       });
@@ -1096,6 +1143,7 @@
     } else if (state.inFlightPajaKey === key) {
       document.getElementById("pajaPronFull").innerHTML = `<span class="loader-light"></span>핵심 원어를 자동으로 분석하는 중입니다...`;
       coreWrap.innerHTML = "";
+      hintWrap.innerHTML = "";
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; padding: 28px 16px; text-align: center; color: var(--ink-secondary); background: var(--bg-elevated); border-radius: 12px;">
           <span class="loader-light"></span><strong>${bookObj.name} ${state.chapter}:${vObj.verse}</strong>의 하나님의 핵심 메시지와 중요 원어를 정리하고 있습니다...
@@ -1105,6 +1153,7 @@
     } else {
       document.getElementById("pajaPronFull").textContent = "우측의 [✨ 다시 분석하기] 버튼을 누르면 핵심 원어가 정리됩니다.";
       coreWrap.innerHTML = "";
+      hintWrap.innerHTML = "";
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; padding: 28px 16px; text-align: center; color: var(--ink-secondary); background: var(--bg-elevated); border-radius: 12px;">
           상단의 <strong>[✨ 다시 분석하기]</strong> 버튼을 눌러 핵심 원어를 분석해 보세요.
@@ -1183,7 +1232,6 @@
   }
 
   function updatePlayerUi(mode, statusText) {
-    // mode: "idle" | "playing" | "paused"
     playerDot.classList.remove("active", "paused");
     btnCtrlPlayToggle.classList.remove("playing", "paused");
 
@@ -1322,8 +1370,18 @@
     }
   }
 
+  async function announcePosition(verseNum, includeChapter, sessionId) {
+    const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
+    const label = includeChapter
+      ? `${bookObj.name} ${state.chapter}장 ${verseNum}절.`
+      : `${verseNum}절.`;
+    await speakText(label, "ko", sessionId);
+    if (state.playSessionId !== sessionId) return;
+    await sleepSafe(150, sessionId);
+  }
+
   document.addEventListener("click", (e) => {
-    if (e.target.closest("#btnCtrlPlayToggle, #btnSpeakPajaFlow, #btnSpeakTheology, .pc-speak-btn, [data-act='play']")) {
+    if (e.target.closest("#btnCtrlPlayToggle, #btnSpeakPajaFlow, #btnSpeakTheology, .paja-card, [data-act='play']")) {
       unlockIosAudio();
     }
   }, true);
@@ -1338,30 +1396,47 @@
     const mySession = state.playSessionId;
     updatePlayerUi("playing", "한국어 연속 낭독 중...");
 
-    const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
+    let curVerseNum = startVerseNum;
+    let announceChapter = (curVerseNum === 1);
 
-    for (let i = startIdx; i < state.chapterVerses.length; i++) {
-      await waitWhilePaused(mySession);
+    while (state.playSessionId === mySession) {
+      const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === curVerseNum));
+
+      for (let i = startIdx; i < state.chapterVerses.length; i++) {
+        await waitWhilePaused(mySession);
+        if (state.playSessionId !== mySession) break;
+        const v = state.chapterVerses[i];
+        selectVerse(v.verse, true, true);
+
+        document.querySelectorAll(".verse-item").forEach(el => {
+          el.classList.toggle("playing", Number(el.dataset.verse) === v.verse);
+        });
+        playerSub.textContent = "한국어 연속 낭독 중...";
+
+        await announcePosition(v.verse, announceChapter, mySession);
+        announceChapter = false;
+        if (state.playSessionId !== mySession) break;
+
+        await speakText(v.korean, "ko", mySession);
+        if (state.playSessionId !== mySession) break;
+        await sleepSafe(180, mySession);
+      }
+
       if (state.playSessionId !== mySession) break;
-      const v = state.chapterVerses[i];
-      selectVerse(v.verse, true, true);
-
-      document.querySelectorAll(".verse-item").forEach(el => {
-        el.classList.toggle("playing", Number(el.dataset.verse) === v.verse);
-      });
-      playerSub.textContent = "한국어 연속 낭독 중...";
-
-      await speakText(v.korean, "ko", mySession);
-      if (state.playSessionId !== mySession) break;
-      await sleepSafe(180, mySession);
+      const moved = await advanceToNextChapter(mySession);
+      if (!moved) break;
+      curVerseNum = 1;
+      announceChapter = true;
+      await sleepSafe(350, mySession);
     }
 
     if (state.playSessionId === mySession) {
       stopSpeech();
-      playerSub.textContent = "장 낭독 완료";
+      playerSub.textContent = "낭독 완료";
     }
   }
 
+  // 단어 카드 탭 시에만 히브리어 -> 한국어 해석 낭독
   async function speakSinglePajaWord(w) {
     stopSpeech();
     const mySession = state.playSessionId;
@@ -1373,65 +1448,66 @@
     if (state.playSessionId === mySession) stopSpeech();
   }
 
-  // 2. 히브리어 원어·핵심 풀이 자동 연속 재생
+  // 2. 히브리어 원어·핵심 풀이 자동 연속 재생 (단어 뜻은 생략, 핵심 메시지만 낭독)
   async function startPajaContinuous(startVerseNum) {
     stopSpeech();
     const mySession = state.playSessionId;
     updatePlayerUi("playing", "원어·핵심 풀이 연속 낭독 중...");
 
-    const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
+    let curVerseNum = startVerseNum;
+    let announceChapter = (curVerseNum === 1);
 
-    for (let i = startIdx; i < state.chapterVerses.length; i++) {
-      await waitWhilePaused(mySession);
-      if (state.playSessionId !== mySession) break;
-      const vObj = state.chapterVerses[i];
-      selectVerse(vObj.verse, true, true);
+    while (state.playSessionId === mySession) {
+      const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === curVerseNum));
 
-      let pajaData = getPajaData(vObj);
-      if (!pajaData) {
-        playerSub.textContent = `${vObj.verse}절 핵심 원어 분석 불러오는 중...`;
-        await runPajaAnalysis(true);
+      for (let i = startIdx; i < state.chapterVerses.length; i++) {
+        await waitWhilePaused(mySession);
         if (state.playSessionId !== mySession) break;
-        pajaData = getPajaData(vObj);
-      }
+        const vObj = state.chapterVerses[i];
+        selectVerse(vObj.verse, true, true);
 
-      playerSub.textContent = `${vObj.verse}절 · 한국어 본문 낭독 중...`;
-      await speakText(vObj.korean, "ko", mySession);
-      if (state.playSessionId !== mySession) break;
-      await sleepSafe(250, mySession);
+        let pajaData = getPajaData(vObj);
+        if (!pajaData) {
+          playerSub.textContent = `${vObj.verse}절 핵심 원어 분석 불러오는 중...`;
+          await runPajaAnalysis(true);
+          if (state.playSessionId !== mySession) break;
+          pajaData = getPajaData(vObj);
+        }
 
-      playerSub.textContent = `${vObj.verse}절 · 히브리어 원어민 낭독 중...`;
-      await speakText(vObj.hebrew, "he", mySession);
-      if (state.playSessionId !== mySession) break;
+        await announcePosition(vObj.verse, announceChapter, mySession);
+        announceChapter = false;
+        if (state.playSessionId !== mySession) break;
 
-      if (pajaData) {
-        if (pajaData.coreMessage) {
+        playerSub.textContent = `${vObj.verse}절 · 한국어 본문 낭독 중...`;
+        await speakText(vObj.korean, "ko", mySession);
+        if (state.playSessionId !== mySession) break;
+        await sleepSafe(250, mySession);
+
+        playerSub.textContent = `${vObj.verse}절 · 히브리어 원어민 낭독 중...`;
+        await speakText(vObj.hebrew, "he", mySession);
+        if (state.playSessionId !== mySession) break;
+
+        if (pajaData && pajaData.coreMessage) {
           await sleepSafe(200, mySession);
           playerSub.textContent = `${vObj.verse}절 · 하나님의 핵심 메시지 낭독 중...`;
           await speakText(`원어에서 드러나는 핵심 메시지입니다. ${pajaData.coreMessage}`, "ko", mySession);
         }
 
-        const words = pajaData.keyWords || [];
-        for (let k = 0; k < words.length; k++) {
-          await waitWhilePaused(mySession);
-          if (state.playSessionId !== mySession) break;
-          const w = words[k];
-          playerSub.textContent = `${vObj.verse}절 · 핵심 단어 (${k + 1}/${words.length}) — ${w.pron}`;
-          await speakText(w.hebrew, "he", mySession);
-          if (state.playSessionId !== mySession) break;
-          await sleepSafe(150, mySession);
-          await speakText(`${w.meaning}. ${w.desc}`, "ko", mySession);
-          await sleepSafe(180, mySession);
-        }
+        if (state.playSessionId !== mySession) break;
+        await sleepSafe(400, mySession);
       }
 
       if (state.playSessionId !== mySession) break;
-      await sleepSafe(400, mySession);
+      const moved = await advanceToNextChapter(mySession);
+      if (!moved) break;
+      curVerseNum = 1;
+      announceChapter = true;
+      await sleepSafe(350, mySession);
     }
 
     if (state.playSessionId === mySession) {
       stopSpeech();
-      playerSub.textContent = "핵심 원어 장 낭독 완료";
+      playerSub.textContent = "핵심 원어 낭독 완료";
     }
   }
 
@@ -1441,46 +1517,62 @@
     const mySession = state.playSessionId;
     updatePlayerUi("playing", "정통 신학 주해 연속 낭독 중...");
 
-    const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === startVerseNum));
+    let curVerseNum = startVerseNum;
+    let announceChapter = (curVerseNum === 1);
 
-    for (let i = startIdx; i < state.chapterVerses.length; i++) {
-      await waitWhilePaused(mySession);
-      if (state.playSessionId !== mySession) break;
-      const vObj = state.chapterVerses[i];
-      selectVerse(vObj.verse, true, true);
+    while (state.playSessionId === mySession) {
+      const startIdx = Math.max(0, state.chapterVerses.findIndex(v => v.verse === curVerseNum));
 
-      let data = getTheologyData(vObj);
-      if (!data) {
-        playerSub.textContent = `${vObj.verse}절 정통 신학 주해 생성 중...`;
-        await runTheologyAnalysis(true);
-        if (state.playSessionId !== mySession) break;
-        data = getTheologyData(vObj);
-      }
-
-      if (!data) continue;
-
-      const sections = [
-        { label: `${vObj.verse}절 · 1. 하나님의 본래 의도`, text: `${vObj.verse}절입니다. 첫째, 히브리어 원어를 통해 본 하나님의 본래 의도입니다. ${data.intent}` },
-        { label: `${vObj.verse}절 · 2. 원어 문법 및 사전 근거`, text: `둘째, 원어 문법 및 사전학적 근거입니다. ${data.grammarAndLexicon}` },
-        { label: `${vObj.verse}절 · 3. 역사적·문화적 배경`, text: `셋째, 역사적 문화적 배경입니다. ${data.historicalContext}` },
-        { label: `${vObj.verse}절 · 4. 객관적 해석 근거`, text: `넷째, 객관적 해석 근거입니다. ${data.objectiveBasis || ""}` }
-      ];
-
-      for (const sec of sections) {
+      for (let i = startIdx; i < state.chapterVerses.length; i++) {
         await waitWhilePaused(mySession);
         if (state.playSessionId !== mySession) break;
-        playerSub.textContent = sec.label;
-        await speakText(sec.text, "ko", mySession);
-        await sleepSafe(200, mySession);
+        const vObj = state.chapterVerses[i];
+        selectVerse(vObj.verse, true, true);
+
+        let data = getTheologyData(vObj);
+        if (!data) {
+          playerSub.textContent = `${vObj.verse}절 정통 신학 주해 생성 중...`;
+          await runTheologyAnalysis(true);
+          if (state.playSessionId !== mySession) break;
+          data = getTheologyData(vObj);
+        }
+
+        if (!data) continue;
+
+        await announcePosition(vObj.verse, announceChapter, mySession);
+        announceChapter = false;
+        if (state.playSessionId !== mySession) break;
+
+        const sections = [
+          { label: `${vObj.verse}절 · 1. 하나님의 본래 의도`, text: `첫째, 히브리어 원어를 통해 본 하나님의 본래 의도입니다. ${data.intent}` },
+          { label: `${vObj.verse}절 · 2. 원어 문법 및 사전 근거`, text: `둘째, 원어 문법 및 사전학적 근거입니다. ${data.grammarAndLexicon}` },
+          { label: `${vObj.verse}절 · 3. 역사적·문화적 배경`, text: `셋째, 역사적 문화적 배경입니다. ${data.historicalContext}` },
+          { label: `${vObj.verse}절 · 4. 객관적 해석 근거`, text: `넷째, 객관적 해석 근거입니다. ${data.objectiveBasis || ""}` }
+        ];
+
+        for (const sec of sections) {
+          await waitWhilePaused(mySession);
+          if (state.playSessionId !== mySession) break;
+          playerSub.textContent = sec.label;
+          await speakText(sec.text, "ko", mySession);
+          await sleepSafe(200, mySession);
+        }
+
+        if (state.playSessionId !== mySession) break;
+        await sleepSafe(400, mySession);
       }
 
       if (state.playSessionId !== mySession) break;
-      await sleepSafe(400, mySession);
+      const moved = await advanceToNextChapter(mySession);
+      if (!moved) break;
+      curVerseNum = 1;
+      announceChapter = true;
+      await sleepSafe(350, mySession);
     }
 
     if (state.playSessionId === mySession) {
       stopSpeech();
-      playerSub.textContent = "정통 신학 주해 장 낭독 완료";
+      playerSub.textContent = "정통 신학 주해 낭독 완료";
     }
   }
 
@@ -1495,7 +1587,7 @@
   });
 
   // =========================================================================
-  // Cloudflare Workers 중계 서버 호출 (핵심 원어 + 정통 신학 주해 자동화)
+  // Cloudflare Workers 중계 서버 호출 (상세 오류 메시지 표시 포함)
   // =========================================================================
   async function callGeminiJson(prompt) {
     const res = await fetch(PROXY_URL, {
@@ -1504,8 +1596,16 @@
       body: JSON.stringify({ prompt })
     });
 
-    if (!res.ok) throw new Error(`서버 응답 오류 (${res.status}). 잠시 후 다시 시도해 주세요.`);
-    const json = await res.json();
+    const rawText = await res.text();
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const errJson = JSON.parse(rawText);
+        detail = errJson.error?.message || errJson.error || "";
+      } catch {}
+      throw new Error(`서버 응답 오류 (${res.status})${detail ? `: ${detail}` : ""}`);
+    }
+    const json = JSON.parse(rawText);
     return JSON.parse(json.candidates[0].content.parts[0].text);
   }
 
@@ -1693,23 +1793,23 @@
 
   selBook.addEventListener("change", () => {
     populateChapters(selBook.value);
-    loadChapter(selBook.value, 1, 1, true);
+    loadChapter(selBook.value, 1, 1, true, false);
   });
-  selChapter.addEventListener("change", () => loadChapter(selBook.value, selChapter.value, 1, true));
+  selChapter.addEventListener("change", () => loadChapter(selBook.value, selChapter.value, 1, true, false));
   document.getElementById("btnGoVerse").addEventListener("click", () => {
-    loadChapter(selBook.value, selChapter.value, selVerse.value, true);
+    loadChapter(selBook.value, selChapter.value, selVerse.value, true, false);
   });
   document.getElementById("btnPrevChapter").addEventListener("click", () => {
     if (state.chapter > 1) {
       selChapter.value = state.chapter - 1;
-      loadChapter(state.bookId, state.chapter - 1, 1, true);
+      loadChapter(state.bookId, state.chapter - 1, 1, true, false);
     }
   });
   document.getElementById("btnNextChapter").addEventListener("click", () => {
     const b = OT_BOOKS.find(x => x.id === state.bookId);
     if (state.chapter < b.chapters) {
       selChapter.value = state.chapter + 1;
-      loadChapter(state.bookId, state.chapter + 1, 1, true);
+      loadChapter(state.bookId, state.chapter + 1, 1, true, false);
     }
   });
 
