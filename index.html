@@ -35,7 +35,7 @@
       color: var(--ink-primary);
       line-height: 1.65;
       min-height: 100vh;
-      padding-bottom: 125px;
+      padding-bottom: 120px;
     }
 
     header {
@@ -426,19 +426,12 @@
     .btn-play-main {
       background: var(--accent-teal);
       color: #0f1419;
-      padding: 8px 14px;
+      padding: 8px 16px;
       font-size: 0.84rem;
       font-weight: 700;
       border-radius: 99px;
     }
     .btn-play-main.playing { background: #ef4444; color: #fff; }
-
-    .voice-select {
-      max-width: 155px;
-      padding: 6px 8px;
-      font-size: 0.78rem;
-      text-overflow: ellipsis;
-    }
 
     .loader {
       display: inline-block;
@@ -466,7 +459,6 @@
       .hero-heb-text { font-size: 1.65rem; }
       .tab-btn { font-size: 0.8rem; padding: 9px 4px; }
       .player-inner { justify-content: center; }
-      .voice-select { max-width: 120px; }
     }
   </style>
 </head>
@@ -481,7 +473,7 @@
         <div class="brand-sub">한국어 고속 통독 · 히브리어 핵심 원어 · 정통 신학 주해</div>
       </div>
     </div>
-    <span class="header-badge">구약 39권 · 원어·주해 자동 분석</span>
+    <span class="header-badge">구약 39권 · 원어민 음성 자동 지원</span>
   </div>
 </header>
 
@@ -587,7 +579,7 @@
       <span class="status-dot" id="playerDot"></span>
       <div>
         <div class="player-now-title" id="playerTitle">창세기 1장 1절</div>
-        <div class="player-now-sub" id="playerSub">한국어·히브리어 음성 대기 중</div>
+        <div class="player-now-sub" id="playerSub">원어민·한국어 자동 음성 대기 중</div>
       </div>
     </div>
 
@@ -595,9 +587,6 @@
       <button class="btn-ghost" id="btnCtrlPrev" title="이전 절">⏮</button>
       <button class="btn-play-main" id="btnCtrlPlayToggle">▶ 한국어 쭉 읽기</button>
       <button class="btn-ghost" id="btnCtrlNext" title="다음 절">⏭</button>
-      <select id="selVoice" class="voice-select" aria-label="한국어 목소리 선택" title="한국어 목소리 선택">
-        <option value="">기본 한국어 음성</option>
-      </select>
       <select id="selSpeed" aria-label="재생 속도" style="padding: 6px 8px; font-size: 0.8rem;">
         <option value="0.85">0.85x</option>
         <option value="1.0" selected>1.0x</option>
@@ -661,10 +650,10 @@
   };
 
   const LAST_POS_KEY = "davar_v3_last_pos";
-  const VOICE_PREF_KEY = "davar_v3_voice";
 
-  // iOS Safari GC(메모리 해제) 방지용 전역 참조
-  window._activeUtterance = null;
+  // iOS Safari 완벽 호환 단일 HTML5 Audio 플레이어
+  const ttsAudio = new Audio();
+  ttsAudio.preload = "auto";
 
   let state = {
     bookId: 1,
@@ -676,94 +665,17 @@
     playSessionId: 0,
     activeTab: "read",
     inFlightPajaKey: null,
-    inFlightTheoKey: null,
-    koVoices: [],
-    heVoices: [],
-    selectedVoiceName: localStorage.getItem(VOICE_PREF_KEY) || ""
+    inFlightTheoKey: null
   };
 
   const selBook = document.getElementById("selBook");
   const selChapter = document.getElementById("selChapter");
   const selVerse = document.getElementById("selVerse");
-  const selVoice = document.getElementById("selVoice");
   const verseListEl = document.getElementById("verseList");
   const playerDot = document.getElementById("playerDot");
   const playerTitle = document.getElementById("playerTitle");
   const playerSub = document.getElementById("playerSub");
   const btnCtrlPlayToggle = document.getElementById("btnCtrlPlayToggle");
-
-  // =========================================================================
-  // 한국어 & 히브리어 원어민 음성 자동 분리 로딩
-  // =========================================================================
-  function scoreKoreanVoice(v) {
-    const n = (v.name || "").toLowerCase();
-    let score = 0;
-    if (n.includes("natural") || n.includes("online")) score += 100;
-    if (n.includes("sunhi") || n.includes("injoon")) score += 80;
-    if (n.includes("enhanced") || n.includes("premium") || n.includes("siri")) score += 70;
-    if (n.includes("google")) score += 60;
-    if (n.includes("yuna") || n.includes("sora") || n.includes("minsu")) score += 45;
-    if (n.includes("samsung")) score += 40;
-    if (n.includes("heami")) score += 10;
-    return score;
-  }
-
-  function scoreHebrewVoice(v) {
-    const n = (v.name || "").toLowerCase();
-    let score = 0;
-    if (n.includes("natural") || n.includes("online")) score += 100;
-    if (n.includes("hila") || n.includes("avri")) score += 80;
-    if (n.includes("enhanced") || n.includes("premium") || n.includes("carmit")) score += 70;
-    if (n.includes("google")) score += 60;
-    return score;
-  }
-
-  function loadVoices() {
-    if (!("speechSynthesis" in window)) return;
-    const all = window.speechSynthesis.getVoices() || [];
-
-    // 1) 한국어 음성 정렬
-    const ko = all
-      .filter(v => (v.lang || "").toLowerCase().startsWith("ko"))
-      .sort((a, b) => scoreKoreanVoice(b) - scoreKoreanVoice(a));
-    state.koVoices = ko;
-
-    // 2) 히브리어 원어민 음성 정렬 (he-IL, he_IL, iw-IL 모두 대응)
-    const he = all
-      .filter(v => {
-        const l = (v.lang || "").toLowerCase();
-        return l.startsWith("he") || l.startsWith("iw");
-      })
-      .sort((a, b) => scoreHebrewVoice(b) - scoreHebrewVoice(a));
-    state.heVoices = he;
-
-    if (!ko.length) return;
-
-    selVoice.innerHTML = ko.map(v => {
-      const cleanName = v.name
-        .replace(/Microsoft |Google |Online \(Natural\) - Korean \(South Korea\)/gi, "")
-        .trim() || v.name;
-      const badge = scoreKoreanVoice(v) >= 60 ? "★ " : "";
-      return `<option value="${v.name}">${badge}${cleanName}</option>`;
-    }).join("");
-
-    if (state.selectedVoiceName && ko.some(v => v.name === state.selectedVoiceName)) {
-      selVoice.value = state.selectedVoiceName;
-    } else {
-      state.selectedVoiceName = ko[0].name;
-      selVoice.value = ko[0].name;
-    }
-  }
-
-  if ("speechSynthesis" in window) {
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  selVoice.addEventListener("change", () => {
-    state.selectedVoiceName = selVoice.value;
-    try { localStorage.setItem(VOICE_PREF_KEY, selVoice.value); } catch {}
-  });
 
   function saveLastPos() {
     try {
@@ -1066,8 +978,25 @@
   }
 
   // =========================================================================
-  // iOS Safari 호환 + 히브리어 원어민 / 한국인 음성 분리 TTS 엔진
+  // 자동 원어민·한국어 MP3 스트리밍 TTS 엔진 (아이폰/갤럭시/PC 100% 호환)
   // =========================================================================
+  const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+  let audioUnlocked = false;
+
+  function unlockIosAudio() {
+    if (audioUnlocked) return;
+    try {
+      ttsAudio.src = SILENT_WAV;
+      const p = ttsAudio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          ttsAudio.pause();
+          audioUnlocked = true;
+        }).catch(() => {});
+      }
+    } catch {}
+  }
+
   function setPlayingUi(active, statusText) {
     state.isPlaying = active;
     playerDot.classList.toggle("active", active);
@@ -1078,56 +1007,92 @@
 
   function stopSpeech() {
     state.playSessionId++;
-    window._activeUtterance = null;
-    if ("speechSynthesis" in window) {
-      // iOS Safari에서는 재생 중일 때만 cancel() 호출 (유휴 상태 cancel 버그 방지)
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
-      }
-    }
+    ttsAudio.onended = null;
+    ttsAudio.onerror = null;
+    ttsAudio.pause();
     setPlayingUi(false, "정지됨");
     document.querySelectorAll(".verse-item").forEach(el => el.classList.remove("playing"));
   }
 
-  function speakUtterance(text, langCode, sessionId) {
-    return new Promise((resolve) => {
-      if (!text || state.playSessionId !== sessionId || !("speechSynthesis" in window)) return resolve();
+  // 긴 문장을 자연스러운 조각으로 분할 (히브리어는 모음·억양 기호 정리)
+  function splitTextForTts(text, lang) {
+    let cleaned = (text || "").replace(/[•*]/g, " ").trim();
+    if (lang === "he") {
+      cleaned = cleaned
+        .replace(/[\u0591-\u05C7]/g, "")
+        .replace(/[\u05BE\u05C3]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    } else {
+      cleaned = cleaned.replace(/\s+/g, " ").trim();
+    }
 
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = langCode;
-      utter.rate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
+    if (!cleaned) return [];
+    const maxLen = lang === "he" ? 90 : 150;
+    const chunks = [];
+    const sentences = cleaned.split(/(?<=[.?!。])\s+/);
 
-      if (langCode.toLowerCase().startsWith("ko")) {
-        // 한국어는 한국인 목소리만 사용
-        const chosen = state.koVoices.find(v => v.name === state.selectedVoiceName) || state.koVoices[0];
-        if (chosen) utter.voice = chosen;
-      } else if (langCode.toLowerCase().startsWith("he")) {
-        // 히브리어는 히브리어 원어민 목소리만 사용
-        const heVoice = state.heVoices[0];
-        if (heVoice) utter.voice = heVoice;
+    for (const s of sentences) {
+      if (s.length <= maxLen) {
+        if (s.trim()) chunks.push(s.trim());
+      } else {
+        let remain = s.trim();
+        while (remain.length > maxLen) {
+          let cut = remain.lastIndexOf(" ", maxLen);
+          if (cut < 30) cut = maxLen;
+          chunks.push(remain.slice(0, cut).trim());
+          remain = remain.slice(cut).trim();
+        }
+        if (remain) chunks.push(remain);
       }
+    }
+    return chunks;
+  }
 
-      // iOS Safari GC 방지
-      window._activeUtterance = utter;
+  function playAudioChunk(text, lang, sessionId) {
+    return new Promise((resolve) => {
+      if (!text || state.playSessionId !== sessionId) return resolve();
 
+      const url = `${PROXY_URL}/tts?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
       let settled = false;
       const done = () => {
         if (settled) return;
         settled = true;
-        if (window._activeUtterance === utter) window._activeUtterance = null;
+        ttsAudio.onended = null;
+        ttsAudio.onerror = null;
         resolve();
       };
 
-      utter.onend = done;
-      utter.onerror = done;
+      ttsAudio.onended = done;
+      ttsAudio.onerror = done;
+      ttsAudio.src = url;
+      ttsAudio.playbackRate = parseFloat(document.getElementById("selSpeed").value) || 1.0;
 
-      try {
-        window.speechSynthesis.speak(utter);
-      } catch {
-        done();
+      const p = ttsAudio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => done());
       }
     });
   }
+
+  async function speakText(text, lang, sessionId) {
+    const chunks = splitTextForTts(text, lang);
+    for (const chunk of chunks) {
+      if (state.playSessionId !== sessionId) break;
+      await playAudioChunk(chunk, lang, sessionId);
+    }
+  }
+
+  // 모든 재생 버튼 클릭 시 iOS 오디오 잠금 즉시 해제
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#btnCtrlPlayToggle, #btnSpeakPajaFlow, #btnSpeakTheology, .pc-speak-btn, [data-act='play']")) {
+      unlockIosAudio();
+    }
+  }, true);
+
+  document.getElementById("selSpeed").addEventListener("change", (e) => {
+    ttsAudio.playbackRate = parseFloat(e.target.value) || 1.0;
+  });
 
   async function startKoreanContinuous(startVerseNum) {
     stopSpeech();
@@ -1146,9 +1111,9 @@
       });
       playerSub.textContent = "한국어 연속 낭독 중...";
 
-      await speakUtterance(v.korean, "ko-KR", mySession);
+      await speakText(v.korean, "ko", mySession);
       if (state.playSessionId !== mySession) break;
-      await new Promise(r => setTimeout(r, 180));
+      await new Promise(r => setTimeout(r, 150));
     }
 
     if (state.playSessionId === mySession) {
@@ -1157,19 +1122,19 @@
     }
   }
 
-  // 단어 1개 듣기: 히브리어 원어민 발음 -> 한국어 뜻/설명
+  // 단어 1개 듣기: 히브리어 원어민 -> 한국어 뜻/설명
   async function speakSinglePajaWord(w) {
     stopSpeech();
     const mySession = state.playSessionId;
     setPlayingUi(true, `원어 '${w.pron}' 낭독 중...`);
-    await speakUtterance(w.hebrew, "he-IL", mySession);
+    await speakText(w.hebrew, "he", mySession);
     if (state.playSessionId !== mySession) return;
-    await new Promise(r => setTimeout(r, 200));
-    await speakUtterance(`${w.meaning}. ${w.desc}`, "ko-KR", mySession);
+    await new Promise(r => setTimeout(r, 180));
+    await speakText(`${w.meaning}. ${w.desc}`, "ko", mySession);
     if (state.playSessionId === mySession) stopSpeech();
   }
 
-  // 히브리어 원어민 낭독 -> 한국어 성경 -> 핵심 메시지 -> 핵심 단어
+  // 히브리어 원어민 -> 한국어 성경 -> 핵심 메시지 -> 핵심 단어
   document.getElementById("btnSpeakPajaFlow").addEventListener("click", async () => {
     stopSpeech();
     const mySession = state.playSessionId;
@@ -1178,22 +1143,20 @@
 
     const pajaData = getPajaData(vObj);
     setPlayingUi(true, "1단계: 히브리어 원어민 낭독 중...");
-
-    // 히브리어는 항상 원어민 음성(he-IL)으로 낭독
-    await speakUtterance(vObj.hebrew, "he-IL", mySession);
+    await speakText(vObj.hebrew, "he", mySession);
 
     if (state.playSessionId !== mySession) return;
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 250));
 
     setPlayingUi(true, "2단계: 한국어 성경 본문 낭독 중...");
-    await speakUtterance(vObj.korean, "ko-KR", mySession);
+    await speakText(vObj.korean, "ko", mySession);
 
     if (pajaData) {
       if (state.playSessionId !== mySession) return;
       if (pajaData.coreMessage) {
-        await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 200));
         playerSub.textContent = "3단계: 하나님의 핵심 메시지 낭독 중...";
-        await speakUtterance(`원어에서 드러나는 핵심 메시지입니다. ${pajaData.coreMessage}`, "ko-KR", mySession);
+        await speakText(`원어에서 드러나는 핵심 메시지입니다. ${pajaData.coreMessage}`, "ko", mySession);
       }
 
       const words = pajaData.keyWords || [];
@@ -1201,11 +1164,11 @@
         if (state.playSessionId !== mySession) break;
         const w = words[i];
         playerSub.textContent = `4단계: 핵심 단어 (${i + 1}/${words.length}) — ${w.pron}`;
-        await speakUtterance(w.hebrew, "he-IL", mySession);
+        await speakText(w.hebrew, "he", mySession);
         if (state.playSessionId !== mySession) break;
         await new Promise(r => setTimeout(r, 150));
-        await speakUtterance(`${w.meaning}. ${w.desc}`, "ko-KR", mySession);
-        await new Promise(r => setTimeout(r, 200));
+        await speakText(`${w.meaning}. ${w.desc}`, "ko", mySession);
+        await new Promise(r => setTimeout(r, 180));
       }
     }
 
@@ -1227,20 +1190,19 @@
       return;
     }
 
-    const clean = (s) => (s || "").replace(/[•*]/g, " ").replace(/\s+/g, " ").trim();
     const sections = [
-      { label: "1. 하나님의 본래 의도 낭독 중...", text: `첫째, 히브리어 원어를 통해 본 하나님의 본래 의도입니다. ${clean(data.intent)}` },
-      { label: "2. 원어 문법 및 사전 근거 낭독 중...", text: `둘째, 원어 문법 및 사전학적 근거입니다. ${clean(data.grammarAndLexicon)}` },
-      { label: "3. 역사적·문화적 배경 낭독 중...", text: `셋째, 역사적 문화적 배경입니다. ${clean(data.historicalContext)}` },
-      { label: "4. 객관적 해석 근거 낭독 중...", text: `넷째, 객관적 해석 근거입니다. ${clean(data.objectiveBasis || "")}` }
+      { label: "1. 하나님의 본래 의도 낭독 중...", text: `첫째, 히브리어 원어를 통해 본 하나님의 본래 의도입니다. ${data.intent}` },
+      { label: "2. 원어 문법 및 사전 근거 낭독 중...", text: `둘째, 원어 문법 및 사전학적 근거입니다. ${data.grammarAndLexicon}` },
+      { label: "3. 역사적·문화적 배경 낭독 중...", text: `셋째, 역사적 문화적 배경입니다. ${data.historicalContext}` },
+      { label: "4. 객관적 해석 근거 낭독 중...", text: `넷째, 객관적 해석 근거입니다. ${data.objectiveBasis || ""}` }
     ];
 
     setPlayingUi(true, sections[0].label);
     for (const sec of sections) {
       if (state.playSessionId !== mySession) break;
       playerSub.textContent = sec.label;
-      await speakUtterance(sec.text, "ko-KR", mySession);
-      await new Promise(r => setTimeout(r, 250));
+      await speakText(sec.text, "ko", mySession);
+      await new Promise(r => setTimeout(r, 200));
     }
 
     if (state.playSessionId === mySession) {
