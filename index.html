@@ -6,12 +6,12 @@
   <title>다바르 (דָּבָר) — 원어 성경</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f14;
-      --surface: #131922;
-      --elevated: #1b2330;
+      --bg: #0a0e14;
+      --surface: #121821;
+      --elevated: #19212e;
       --ink: #f1f5f9;
       --sub: #94a3b8;
       --muted: #64748b;
@@ -19,63 +19,254 @@
       --gold: #e2b07a;
       --blue: #60a5fa;
       --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.14);
       --r: 12px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Noto Sans KR', -apple-system, sans-serif;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--ink);
       line-height: 1.65;
-      padding-bottom: 108px;
+      padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+      -webkit-font-smoothing: antialiased;
     }
+    body.cover-open { overflow: hidden; }
     button, select { font-family: inherit; }
-    button { cursor: pointer; border: none; border-radius: 8px; transition: opacity .15s, background .15s; }
-    button:active { opacity: .8; }
+    button { cursor: pointer; border: none; border-radius: 8px; transition: all .16s ease; }
+    button:active { transform: scale(0.97); }
 
-    /* 상단 고정 바 */
-    header {
-      position: sticky; top: 0; z-index: 50;
-      background: rgba(11, 15, 20, 0.88);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
+    /* =========================================================================
+       메인 타이틀 커버 화면 (어플 실행 시 첫 화면)
+    ========================================================================= */
+    .cover-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 22%, rgba(226, 176, 122, 0.16), transparent 65%),
+        radial-gradient(ellipse 65% 50% at 50% 82%, rgba(45, 212, 191, 0.11), transparent 65%),
+        linear-gradient(180deg, #090d13 0%, #0e141e 55%, #090d13 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
     }
-    .top-bar {
-      max-width: 900px; margin: 0 auto; padding: 10px 14px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    .cover-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.55rem; color: var(--gold); line-height: 1; }
-    .brand-name { font-family: 'Noto Serif KR', serif; font-size: 1rem; font-weight: 700; }
+    .cover-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(160deg, rgba(22, 30, 42, 0.72), rgba(13, 18, 26, 0.88));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(226, 176, 122, 0.22);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 26px;
+      padding: 34px 26px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .cover-art {
+      width: 152px;
+      height: 152px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cover-art svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 10px 24px rgba(226, 176, 122, 0.22));
+    }
+    .cover-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--teal);
+      background: rgba(45, 212, 191, 0.1);
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      padding: 4px 12px;
+      border-radius: 99px;
+    }
+    .cover-title-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .cover-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+      line-height: 1.25;
+    }
+    .cover-title span { color: var(--gold); }
+    .cover-sub {
+      font-size: 0.86rem;
+      color: var(--sub);
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+    .cover-verse {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .cover-verse-heb {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.22rem;
+      color: var(--gold);
+      direction: rtl;
+      margin-bottom: 4px;
+    }
+    .cover-verse-kor {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 0.78rem;
+      color: var(--sub);
+    }
+    .cover-cta {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e2b07a, #c99258);
+      color: #0a0e14;
+      font-size: 0.96rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(226, 176, 122, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .cover-cta:hover { filter: brightness(1.06); }
+    .cover-quick {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .cq-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .cq-btn:hover { background: rgba(255, 255, 255, 0.09); color: var(--ink); border-color: var(--border-hi); }
 
-    .nav-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    select {
-      background: var(--elevated); color: var(--ink);
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 6px 8px; font-size: .85rem; font-weight: 600; outline: none;
+    /* =========================================================================
+       상단 2줄 고정 헤더 (1줄: 성경통독·핵심원어·정통주해 / 2줄: 성경 권·장·절)
+    ========================================================================= */
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(10, 14, 20, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-hi);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
-    select:focus { border-color: var(--gold); }
-    .btn-ic {
-      background: rgba(255,255,255,.06); color: var(--ink);
-      border: 1px solid var(--border); padding: 6px 10px; font-size: .82rem;
+    .sticky-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .btn-ic:hover { background: rgba(255,255,255,.12); }
 
-    /* 메인 컨테이너 */
-    main { max-width: 900px; margin: 14px auto 0; padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
+    /* 1줄: 홈(다바르) + 3단 탭 */
+    .row-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-home {
+      background: rgba(226, 176, 122, 0.1);
+      border: 1px solid rgba(226, 176, 122, 0.28);
+      color: var(--gold);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.15rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .btn-home:hover { background: rgba(226, 176, 122, 0.2); }
 
-    /* 직관적 3단 탭 */
     .tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      background: var(--surface); padding: 5px; border-radius: 14px; border: 1px solid var(--border);
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
     }
     .tab-btn {
-      background: transparent; color: var(--sub); padding: 10px 6px;
-      font-size: .88rem; font-weight: 700; border-radius: 10px;
+      background: transparent;
+      color: var(--sub);
+      padding: 8px 4px;
+      font-size: .84rem;
+      font-weight: 600;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
     }
+    .tab-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
     .tab-btn[data-tab="read"].active { background: rgba(45,212,191,.16); color: var(--teal); }
     .tab-btn[data-tab="paja"].active { background: rgba(226,176,122,.18); color: var(--gold); }
     .tab-btn[data-tab="theology"].active { background: rgba(96,165,250,.18); color: var(--blue); }
+
+    /* 2줄: 현재 성경 (예: 창세기 1장) + 권/장/절 선택기 */
+    .row-bible {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bible-current {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bible-now-label {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .nav-bar { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    select {
+      background: var(--elevated); color: var(--ink);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 8px; font-size: .82rem; font-weight: 600; outline: none;
+    }
+    select:focus { border-color: var(--gold); }
+    .btn-ic {
+      background: rgba(255,255,255,.05); color: var(--ink);
+      border: 1px solid var(--border); padding: 5px 9px; font-size: .8rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .btn-ic:hover { background: rgba(255,255,255,.11); border-color: var(--border-hi); }
+
+    /* 메인 컨테이너 */
+    main { max-width: 900px; margin: 14px auto 0; padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
 
     .panel { display: none; }
     .panel.active { display: block; }
@@ -88,17 +279,17 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 8px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
     }
-    .card-title { font-family: 'Noto Serif KR', serif; font-size: 1.05rem; font-weight: 700; }
+    .card-title { font-family: 'Noto Serif KR', serif; font-size: 1.02rem; font-weight: 700; }
     .pill {
-      font-size: .72rem; padding: 2px 8px; border-radius: 99px; margin-left: 6px;
+      font-size: .72rem; padding: 2px 8px; border-radius: 99px;
       background: rgba(255,255,255,.06); color: var(--sub);
     }
     .pill.ready { background: rgba(45,212,191,.14); color: var(--teal); }
     .pill.loading { background: rgba(226,176,122,.16); color: var(--gold); }
 
     .btn-primary {
-      padding: 7px 13px; font-size: .82rem; font-weight: 700; color: #0b0f14;
-      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 13px; font-size: .82rem; font-weight: 700; color: #0a0e14;
+      display: inline-flex; align-items: center; gap: 6px;
     }
     .btn-teal { background: var(--teal); }
     .btn-gold { background: var(--gold); }
@@ -118,7 +309,7 @@
     .v-num { font-size: .78rem; font-weight: 700; color: var(--teal); }
     .v-btns { display: flex; gap: 5px; }
     .v-mini { font-size: .72rem; padding: 3px 8px; background: rgba(255,255,255,.07); color: var(--sub); border-radius: 6px; }
-    .v-mini:hover { background: var(--gold); color: #0b0f14; font-weight: 700; }
+    .v-mini:hover { background: var(--gold); color: #0a0e14; font-weight: 700; }
     .v-kor { font-family: 'Noto Serif KR', serif; font-size: 1.02rem; }
     .v-heb { direction: rtl; text-align: right; font-family: 'Frank Ruhl Libre', serif; font-size: 1.2rem; color: var(--sub); margin-top: 4px; }
 
@@ -133,102 +324,306 @@
 
     .actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
     .msg-box {
-      background: linear-gradient(135deg, rgba(226,176,122,.14), rgba(45,212,191,.07));
-      border: 1px solid rgba(226,176,122,.35); border-radius: var(--r);
-      padding: 14px 16px; margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(226,176,122,.13), rgba(45,212,191,.06));
+      border: 1px solid rgba(226,176,122,.32); border-radius: var(--r);
+      padding: 15px 17px; margin-bottom: 14px;
     }
-    .msg-box h4 { font-size: .9rem; color: var(--gold); margin-bottom: 6px; }
-    .msg-box p { font-family: 'Noto Serif KR', serif; font-size: .98rem; line-height: 1.72; }
+    .msg-box h4 { font-size: .9rem; color: var(--gold); margin-bottom: 7px; }
+    .msg-box p { font-family: 'Noto Serif KR', serif; font-size: .98rem; line-height: 1.76; white-space: pre-line; }
 
     .w-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     .w-card {
       background: var(--elevated); border: 1px solid var(--border); border-radius: var(--r);
       padding: 14px; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
     }
-    .w-card:hover { border-color: var(--teal); }
+    .w-card:hover { border-color: var(--teal); background: rgba(45,212,191,.04); }
     .w-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
     .w-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.65rem; color: var(--gold); }
-    .w-pron { font-size: .88rem; font-weight: 700; color: var(--teal); }
-    .w-mean { font-size: .92rem; font-weight: 700; }
+    .w-pron { font-size: .86rem; font-weight: 700; color: var(--teal); display: inline-flex; align-items: center; gap: 5px; }
+    .w-mean { font-size: .93rem; font-weight: 700; color: #fff; }
     .w-root { font-size: .78rem; color: var(--gold); }
-    .w-desc { font-size: .84rem; color: var(--sub); line-height: 1.55; }
+    .w-desc { font-size: .84rem; color: var(--sub); line-height: 1.6; }
+
+    /* 학술 근거 박스 */
+    .basis-box {
+      margin-top: 14px;
+      background: rgba(96, 165, 250, 0.06);
+      border: 1px solid rgba(96, 165, 250, 0.22);
+      border-left: 3px solid var(--blue);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+    .basis-box h4 { font-size: .84rem; color: var(--blue); margin-bottom: 6px; }
+    .basis-box p { font-size: .82rem; color: var(--sub); line-height: 1.65; white-space: pre-line; }
+    .ext-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .ext-link {
+      font-size: .74rem; color: var(--ink); text-decoration: none;
+      background: rgba(255,255,255,.06); border: 1px solid var(--border);
+      padding: 4px 9px; border-radius: 6px; transition: all .15s;
+    }
+    .ext-link:hover { border-color: var(--teal); color: var(--teal); }
 
     /* 탭 3: 주해 */
     .theo-list { display: flex; flex-direction: column; gap: 10px; }
     .theo-sec { background: var(--elevated); border-left: 3px solid var(--blue); border-radius: 8px; padding: 14px 16px; }
     .theo-sec h4 { font-size: .9rem; color: var(--blue); margin-bottom: 6px; }
-    .theo-sec p { font-size: .9rem; line-height: 1.72; white-space: pre-line; }
+    .theo-sec p { font-size: .9rem; line-height: 1.75; white-space: pre-line; }
     .badge { display: inline-block; font-size: .72rem; background: rgba(96,165,250,.14); color: var(--blue); padding: 2px 8px; border-radius: 99px; margin: 6px 4px 0 0; }
 
     .empty-box { padding: 28px 14px; text-align: center; color: var(--sub); background: var(--elevated); border-radius: var(--r); font-size: .88rem; }
 
-    /* 하단 고정 플레이어 */
+    /* =========================================================================
+       하단 플로팅 글래스모피즘 컨트롤 바
+    ========================================================================= */
+    .player-wrap {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 80;
+      padding: 0 12px;
+      pointer-events: none;
+    }
     .player {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 80;
-      background: rgba(11, 15, 20, 0.96); backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border); padding: 10px 14px;
+      pointer-events: auto;
+      max-width: 876px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, rgba(22, 30, 42, 0.88), rgba(12, 17, 24, 0.94));
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
     }
-    .player-in {
-      max-width: 900px; margin: 0 auto;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+
+    .p-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .eq {
+      width: 24px; height: 24px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 2.5px; padding-bottom: 6px; flex-shrink: 0;
     }
-    .p-info { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.playing { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
-    .dot.paused { background: var(--gold); }
-    .p-title { font-size: .84rem; font-weight: 700; }
-    .p-sub { font-size: .72rem; color: var(--sub); }
-    .p-ctrls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .btn-play { background: var(--teal); color: #0b0f14; padding: 7px 14px; font-size: .82rem; font-weight: 700; border-radius: 99px; }
-    .btn-play.playing { background: var(--gold); }
-    .btn-play.paused { background: var(--blue); }
-    .btn-stop { background: rgba(239,68,68,.18); color: #fca5a5; padding: 6px 10px; font-size: .8rem; display: none; }
-    .btn-stop.show { display: inline-flex; }
+    .eq span {
+      width: 2.5px; height: 4px; border-radius: 2px;
+      background: var(--muted); transition: background .2s;
+    }
+    .eq.playing { background: rgba(45, 212, 191, 0.12); border-color: rgba(45, 212, 191, 0.3); }
+    .eq.playing span { background: var(--teal); animation: eqBar 0.9s ease-in-out infinite; }
+    .eq.playing span:nth-child(2) { animation-delay: 0.2s; }
+    .eq.playing span:nth-child(3) { animation-delay: 0.4s; }
+    .eq.paused { background: rgba(226, 176, 122, 0.12); border-color: rgba(226, 176, 122, 0.3); }
+    .eq.paused span { background: var(--gold); height: 6px; }
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+
+    .p-meta { min-width: 0; }
+    .p-title {
+      font-size: .84rem; font-weight: 700; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .p-sub {
+      font-size: .72rem; color: var(--sub);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .p-center { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .ctl-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: transparent; color: var(--sub);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ctl-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink); }
+    .ctl-btn svg { width: 18px; height: 18px; }
+
+    .ctl-play {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: linear-gradient(135deg, #2dd4bf, #14b8a6);
+      color: #081014;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(45, 212, 191, 0.32);
+    }
+    .ctl-play:hover { filter: brightness(1.08); }
+    .ctl-play.playing {
+      background: linear-gradient(135deg, #e2b07a, #d49a5c);
+      box-shadow: 0 4px 16px rgba(226, 176, 122, 0.32);
+    }
+    .ctl-play.paused {
+      background: linear-gradient(135deg, #60a5fa, #3b82f6);
+      box-shadow: 0 4px 16px rgba(96, 165, 250, 0.32);
+    }
+    .ctl-play svg { width: 20px; height: 20px; }
+
+    .ctl-stop {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      display: none; align-items: center; justify-content: center;
+    }
+    .ctl-stop.show { display: inline-flex; }
+    .ctl-stop:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+    .ctl-stop svg { width: 14px; height: 14px; }
+
+    .p-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+    .mode-pill-wrap {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 2px;
+    }
+    .mp-btn {
+      background: transparent; color: var(--sub);
+      font-size: .72rem; font-weight: 600;
+      padding: 4px 9px; border-radius: 99px;
+    }
+    .mp-btn.active { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
+
+    .speed-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: .74rem; font-weight: 700;
+      padding: 5px 9px; border-radius: 99px;
+      min-width: 46px; text-align: center;
+    }
+    .speed-chip:hover { border-color: var(--teal); color: var(--teal); }
 
     .spin {
       display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(45,212,191,.25);
       border-top-color: var(--teal); border-radius: 50%; animation: sp .7s linear infinite; vertical-align: middle; margin-right: 5px;
     }
     @keyframes sp { to { transform: rotate(360deg); } }
-    @media (max-width: 600px) {
+
+    @media (max-width: 700px) {
       .hero-heb { font-size: 1.55rem; }
-      .player-in { justify-content: center; }
+      .bible-now-label { display: none; }
+      .row-bible { justify-content: space-between; }
+      .player {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+        gap: 8px 10px;
+        padding: 10px 12px;
+        border-radius: 18px;
+      }
+      .p-left { grid-column: 1 / 2; grid-row: 1 / 2; }
+      .p-right { grid-column: 2 / 3; grid-row: 1 / 2; }
+      .p-center { grid-column: 1 / 3; grid-row: 2 / 3; padding-top: 2px; border-top: 1px solid rgba(255,255,255,0.06); }
+      .mode-pill-wrap { display: none; }
     }
   </style>
 </head>
-<body>
+<body class="cover-open">
 
-<header>
-  <div class="top-bar">
-    <div class="brand">
-      <span class="brand-heb">דָּבָר</span>
-      <span class="brand-name">다바르 원어 성경</span>
+<!-- =========================================================================
+     메인 타이틀 커버 화면 (어플 실행 시 첫 화면)
+========================================================================= -->
+<div class="cover-screen" id="coverScreen">
+  <div class="cover-card">
+    <div class="cover-art" aria-hidden="true">
+      <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="45%" r="50%">
+            <stop offset="0%" stop-color="#e2b07a" stop-opacity="0.32"/>
+            <stop offset="65%" stop-color="#2dd4bf" stop-opacity="0.08"/>
+            <stop offset="100%" stop-color="#0a0e14" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="goldLine" x1="25" y1="25" x2="155" y2="155" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f3cfa2"/>
+            <stop offset="50%" stop-color="#e2b07a"/>
+            <stop offset="100%" stop-color="#2dd4bf"/>
+          </linearGradient>
+        </defs>
+        <circle cx="90" cy="90" r="84" fill="url(#glow)"/>
+        <circle cx="90" cy="90" r="72" stroke="url(#goldLine)" stroke-width="1" stroke-opacity="0.45"/>
+        <circle cx="90" cy="90" r="62" stroke="#e2b07a" stroke-width="0.6" stroke-dasharray="3 5" stroke-opacity="0.35"/>
+        <!-- 펼쳐진 성경/두루마리 심볼 -->
+        <path d="M46 116 C62 108, 78 108, 90 116 C102 108, 118 108, 134 116 L134 124 C118 116, 102 116, 90 124 C78 116, 62 116, 46 124 Z" fill="rgba(226,176,122,0.14)" stroke="#e2b07a" stroke-width="1.3" stroke-linejoin="round"/>
+        <line x1="90" y1="114" x2="90" y2="124" stroke="#e2b07a" stroke-width="1.2"/>
+        <!-- 히브리어 다바르(דָּבָר) 타이포그래피 -->
+        <text x="90" y="92" text-anchor="middle" fill="#f3cfa2" font-family="'Frank Ruhl Libre', serif" font-size="44" font-weight="700" letter-spacing="2">דָּבָר</text>
+      </svg>
     </div>
-    <div class="nav-bar">
-      <select id="selBook" aria-label="성경"></select>
-      <select id="selChapter" aria-label="장"></select>
-      <select id="selVerse" aria-label="절"></select>
-      <button class="btn-ic" id="btnPrevCh" title="이전 장">◀</button>
-      <button class="btn-ic" id="btnNextCh" title="다음 장">▶</button>
+
+    <span class="cover-badge">OLD TESTAMENT · HEBREW STUDY</span>
+
+    <div class="cover-title-wrap">
+      <h1 class="cover-title">다바르 <span>원어 성경</span></h1>
+      <p class="cover-sub">구약 히브리어 원문(BHS) · 정통 개혁주의 주해 · 음성 통독</p>
+    </div>
+
+    <div class="cover-verse">
+      <div class="cover-verse-heb" lang="he">בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ</div>
+      <div class="cover-verse-kor">태초에 하나님이 천지를 창조하시니라 · 창세기 1:1</div>
+    </div>
+
+    <button class="cover-cta" id="btnEnterApp">
+      <span id="coverCtaText">말씀 묵상 시작하기</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+
+    <div class="cover-quick">
+      <button class="cq-btn" data-enter-tab="read">성경 통독</button>
+      <button class="cq-btn" data-enter-tab="paja">핵심 원어</button>
+      <button class="cq-btn" data-enter-tab="theology">정통 주해</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     상단 2줄 고정 영역 (1줄: 성경통독·핵심원어·정통주해 / 2줄: 성경 권·장·절)
+========================================================================= -->
+<header class="sticky-top">
+  <div class="sticky-inner">
+    <!-- 1줄: 다바르 홈 + 3단 탭 -->
+    <div class="row-tabs">
+      <button class="btn-home" id="btnShowCover" title="메인 화면">דָּבָר</button>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="read">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          성경 통독
+        </button>
+        <button class="tab-btn" data-tab="paja">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          핵심 원어
+        </button>
+        <button class="tab-btn" data-tab="theology">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          정통 주해
+        </button>
+      </nav>
+    </div>
+
+    <!-- 2줄: 현재 성경(예: 창세기 1장) + 권/장/절 선택 -->
+    <div class="row-bible">
+      <div class="bible-current">
+        <span class="bible-now-label" id="stickyBibleLabel">창세기 1장</span>
+        <span class="pill" id="readCount"></span>
+      </div>
+      <div class="nav-bar">
+        <select id="selBook" aria-label="성경"></select>
+        <select id="selChapter" aria-label="장"></select>
+        <select id="selVerse" aria-label="절"></select>
+        <button class="btn-ic" id="btnPrevCh" title="이전 장">◀</button>
+        <button class="btn-ic" id="btnNextCh" title="다음 장">▶</button>
+      </div>
     </div>
   </div>
 </header>
 
 <main>
-  <nav class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="read">📖 성경 통독</button>
-    <button class="tab-btn" data-tab="paja">🔍 핵심 원어</button>
-    <button class="tab-btn" data-tab="theology">🎓 정통 주해</button>
-  </nav>
-
   <!-- 1. 성경 통독 -->
   <section id="panel-read" class="panel active">
     <div class="card">
       <div class="card-head">
-        <div>
-          <span class="card-title" style="color:var(--teal)" id="readTitle">창세기 1장</span>
-          <span class="pill" id="readCount"></span>
-        </div>
+        <span class="card-title" style="color:var(--teal)" id="readTitle">창세기 1장</span>
         <label style="font-size:.8rem;color:var(--sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
           <input type="checkbox" id="chkHeb" /> 히브리어 함께 보기
         </label>
@@ -258,8 +653,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn-primary btn-teal" id="btnPlayPaja">🔊 원어·핵심 풀이 연속 듣기</button>
-        <button class="btn-primary btn-gold" id="btnRePaja">✨ 다시 분석</button>
+        <button class="btn-primary btn-teal" id="btnPlayPaja">원어·핵심 풀이 연속 듣기</button>
+        <button class="btn-primary btn-gold" id="btnRePaja">다시 분석</button>
       </div>
 
       <div id="pajaBody"></div>
@@ -281,8 +676,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn-primary btn-blue" id="btnPlayTheo">🔊 정통 주해 연속 듣기</button>
-        <button class="btn-primary btn-gold" id="btnReTheo">✨ 다시 생성</button>
+        <button class="btn-primary btn-blue" id="btnPlayTheo">정통 주해 연속 듣기</button>
+        <button class="btn-primary btn-gold" id="btnReTheo">다시 생성</button>
       </div>
 
       <div id="theoBody"></div>
@@ -290,70 +685,89 @@
   </section>
 </main>
 
-<footer class="player">
-  <div class="player-in">
-    <div class="p-info">
-      <span class="dot" id="pDot"></span>
-      <div>
+<!-- 하단 플로팅 컨트롤 바 -->
+<div class="player-wrap">
+  <footer class="player">
+    <div class="p-left">
+      <div class="eq" id="pEq"><span></span><span></span><span></span></div>
+      <div class="p-meta">
         <div class="p-title" id="pTitle">창세기 1장 1절</div>
         <div class="p-sub" id="pSub">대기 중</div>
       </div>
     </div>
-    <div class="p-ctrls">
-      <select id="selMode" aria-label="재생 모드" style="font-size:.76rem;">
-        <option value="korean">📖 통독</option>
-        <option value="paja">🔍 원어</option>
-        <option value="theology">🎓 주해</option>
-      </select>
-      <button class="btn-ic" id="btnPrevV">⏮</button>
-      <button class="btn-play" id="btnPlay">▶ 재생</button>
-      <button class="btn-stop" id="btnStop">⏹</button>
-      <button class="btn-ic" id="btnNextV">⏭</button>
-      <select id="selSpeed" aria-label="속도" style="font-size:.76rem;">
-        <option value="0.85">0.85x</option>
-        <option value="1.0" selected>1.0x</option>
-        <option value="1.15">1.15x</option>
-        <option value="1.3">1.3x</option>
-        <option value="1.5">1.5x</option>
-      </select>
+
+    <div class="p-center">
+      <button class="ctl-btn" id="btnPrevV" title="이전 절" aria-label="이전 절">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+      </button>
+      <button class="ctl-play" id="btnPlay" title="재생 / 일시정지" aria-label="재생">
+        <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+      </button>
+      <button class="ctl-stop" id="btnStop" title="완전 정지" aria-label="정지">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+      <button class="ctl-btn" id="btnNextV" title="다음 절" aria-label="다음 절">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      </button>
     </div>
-  </div>
-</footer>
+
+    <div class="p-right">
+      <div class="mode-pill-wrap" id="modePills">
+        <button class="mp-btn active" data-mode="korean">통독</button>
+        <button class="mp-btn" data-mode="paja">원어</button>
+        <button class="mp-btn" data-mode="theology">주해</button>
+      </div>
+      <button class="speed-chip" id="btnSpeed" title="재생 속도 변경">1.0x</button>
+    </div>
+  </footer>
+</div>
 
 <script>
 const PROXY_URL = "https://davar-proxy-e4z4.vercel.app/api";
 
 const BOOKS = [
-  [1,"창세기",50],[2,"출애굽기",40],[3,"레위기",27],[4,"민수기",36],[5,"신명기",34],
-  [6,"여호수아",24],[7,"사사기",21],[8,"룻기",4],[9,"사무엘상",31],[10,"사무엘하",24],
-  [11,"열왕기상",22],[12,"열왕기하",25],[13,"역대상",29],[14,"역대하",36],[15,"에스라",10],
-  [16,"느헤미야",13],[17,"에스더",10],[18,"욥기",42],[19,"시편",150],[20,"잠언",31],
-  [21,"전도서",12],[22,"아가",8],[23,"이사야",66],[24,"예레미야",52],[25,"예레미야애가",5],
-  [26,"에스겔",48],[27,"다니엘",12],[28,"호세아",14],[29,"요엘",3],[30,"아모스",9],
-  [31,"오바댜",1],[32,"요나",4],[33,"미가",7],[34,"나훔",3],[35,"하박국",3],
-  [36,"스바냐",3],[37,"학개",2],[38,"스가랴",14],[39,"말라기",4]
-].map(([id, name, chapters]) => ({ id, name, chapters }));
+  [1,"창세기",50,"genesis"],[2,"출애굽기",40,"exodus"],[3,"레위기",27,"leviticus"],
+  [4,"민수기",36,"numbers"],[5,"신명기",34,"deuteronomy"],[6,"여호수아",24,"joshua"],
+  [7,"사사기",21,"judges"],[8,"룻기",4,"ruth"],[9,"사무엘상",31,"1_samuel"],
+  [10,"사무엘하",24,"2_samuel"],[11,"열왕기상",22,"1_kings"],[12,"열왕기하",25,"2_kings"],
+  [13,"역대상",29,"1_chronicles"],[14,"역대하",36,"2_chronicles"],[15,"에스라",10,"ezra"],
+  [16,"느헤미야",13,"nehemiah"],[17,"에스더",10,"esther"],[18,"욥기",42,"job"],
+  [19,"시편",150,"psalms"],[20,"잠언",31,"proverbs"],[21,"전도서",12,"ecclesiastes"],
+  [22,"아가",8,"songs"],[23,"이사야",66,"isaiah"],[24,"예레미야",52,"jeremiah"],
+  [25,"예레미야애가",5,"lamentations"],[26,"에스겔",48,"ezekiel"],[27,"다니엘",12,"daniel"],
+  [28,"호세아",14,"hosea"],[29,"요엘",3,"joel"],[30,"아모스",9,"amos"],
+  [31,"오바댜",1,"obadiah"],[32,"요나",4,"jonah"],[33,"미가",7,"micah"],
+  [34,"나훔",3,"nahum"],[35,"하박국",3,"habakkuk"],[36,"스바냐",3,"zephaniah"],
+  [37,"학개",2,"haggai"],[38,"스가랴",14,"zechariah"],[39,"말라기",4,"malachi"]
+].map(([id, name, chapters, slug]) => ({ id, name, chapters, slug }));
 
 const BUILTIN_PAJA = {
   "1-1-1": {
     fullPronunciation: "베레쉬트 바라 엘로힘 에트 하샤마임 베에트 하아레츠",
-    coreMessage: "이 세상은 우연이 아니라 전능하신 유일신 하나님께서 시간의 첫 시작에 무에서 유로 주권적으로 창조하셨다는 선포입니다.",
+    coreMessage: "창세기 1장 1절은 BHS 마소라 본문의 어순대로 '시간의 절대적 시작(בְּרֵאשִׁית)'에 오직 하나님(אֱלֹהִים)께서 무(無)에서 유(有)로 온 우주를 주권적으로 창조(בָּרָא)하셨음을 선포합니다. 고대 근동 신화의 물질 영원성이나 다신론을 배격하고, 성경 전체의 창조 신학 대전제를 세우는 구절입니다.",
+    objectiveBasis: "BHS(Biblia Hebraica Stuttgartensia) 마소라 본문, BDB·HALOT 히브리어 원어 사전, 게세니우스 히브리어 문법(GKC) 및 Keil & Delitzsch 구약주석의 표준 원어 분석에 근거합니다.",
+    sources: ["BHS 마소라 본문", "BDB 히브리어 사전", "HALOT 원어 사전", "Gesenius 문법(GKC)"],
     keyWords: [
-      { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", root: "רֹאשׁ (H7218)", meaning: "태초에", desc: "시간과 역사가 처음 시작된 절대적 출발점을 뜻합니다." },
-      { hebrew: "בָּרָא", pron: "바라", root: "בָּרָא (H1254)", meaning: "창조하셨다", desc: "구약에서 오직 하나님만 주어로 쓰이는 무에서의 창조 동사입니다." },
-      { hebrew: "אֱלֹהִים", pron: "엘로힘", root: "אֱלֹהִים (H430)", meaning: "하나님", desc: "복수 형태지만 단수 동사와 쓰여 무한한 위엄의 유일신을 드러냅니다." }
+      { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", root: "רֹאשׁ (H7218) · 전치사 בְּ + 여성 단수 명사", meaning: "태초에 (시간의 절대 시작)", desc: "BDB와 HALOT 사전에 따르면 '처음·으뜸'을 뜻하는 어근에서 파생되어, 하나님이 시간과 역사를 처음으로 개시하신 절대적 출발점을 가리킵니다." },
+      { hebrew: "בָּרָא", pron: "바라", root: "בָּרָא (H1254) · 칼(Qal) 완료 3인칭 남성 단수", meaning: "창조하셨다", desc: "TWOT와 HALOT가 공통적으로 확증하듯, 구약에서 칼(Qal) 어간으로 쓰일 때 오직 하나님만 주어로 취하며 인간의 제작과 구별되는 신적 창조를 뜻합니다." },
+      { hebrew: "אֱלֹהִים", pron: "엘로힘", root: "אֱלֹהִים (H430) · 남성 복수 형태 명사", meaning: "전능하신 유일신 하나님", desc: "게세니우스 문법(GKC §124g)에 따라 형태는 복수이나 단수 동사 'בָּרָא'와 결합해 '장엄 복수(Plural of Majesty)'로 쓰여 한 분 하나님의 충만한 권능을 드러냅니다." }
     ]
   }
 };
 
 const BUILTIN_THEO = {
   "1-1-1": {
-    intent: "우주가 우연이나 신들의 투쟁이 아닌 유일하신 하나님(אֱלֹהִים)의 주권적 의지로 시작되었음을 선포하는 성경 전체의 대전제입니다.",
-    grammar: "동사 'בָּרָא(바라)'는 구약에서 오직 하나님만 주어로 쓰이며, 'אֱלֹהִים(엘로힘)'은 단수 동사와 결합해 한 분 하나님의 장엄한 위엄을 표현합니다.",
-    context: "물질의 영원성과 다신론을 전제한 고대 근동 신화(에누마 엘리쉬)에 맞서, 온 우주가 하나님의 피조물임을 선언합니다.",
-    scholars: ["BHS", "BDB", "HALOT", "Gesenius", "존 칼빈"]
+    intent: "창세기 1장 1절은 우주가 우연이나 신들의 투쟁이 아닌, 오직 유일하시고 전능하신 하나님(אֱלֹהִים)의 주권적 의지로 시작되었음을 선포하는 구약 전체의 신학적 대전제입니다.",
+    grammar: "• 동사 'בָּרָא(바라, 칼 완료)'는 BDB·HALOT 사전의 구약 용례 통계상 인간에게 단 한 번도 주어로 적용되지 않으며, 오직 하나님의 초월적 창조 행위만을 지칭합니다.\n• 'אֱלֹהִים(엘로힘)'은 복수 형태이나 단수 동사와 결합함으로써(GKC §124g) 한 분 하나님의 무한한 위엄을 나타내는 장엄 복수 용법입니다.\n• 'אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ(하늘과 땅)'은 양극단을 나열해 전체를 지칭하는 히브리어 메리즘(Merism) 수사법으로, 보이는 우주와 보이지 않는 우주 전체를 뜻합니다.",
+    context: "고대 근동의 바벨론 창조 서사시(에누마 엘리쉬)는 물질의 영원성과 다신론적 갈등을 전제했습니다. 반면 모세오경은 유일신 하나님의 주권적 창조를 선포함으로써 고대 근동 세계관에 대한 분명한 신학적 변증을 제시합니다.",
+    objectiveBasis: "정통 개혁주의 역사적·문법적 해석법(Historical-Grammatical Method)에 따라 BHS 본문 비평, BDB·HALOT·TWOT 사전학적 용례, 게세니우스 문법 및 정통 주석서(Keil & Delitzsch, John Calvin, NICOT)의 학술적 합의를 근거로 정리되었습니다.",
+    scholars: ["BHS 마소라 본문", "BDB·HALOT 사전", "Gesenius 문법(GKC)", "Keil & Delitzsch", "존 칼빈(John Calvin)"]
   }
 };
+
+const SPEEDS = [0.85, 1.0, 1.15, 1.3, 1.5];
+const ICON_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>`;
 
 const $ = (id) => document.getElementById(id);
 const audio = new Audio();
@@ -365,13 +779,30 @@ let wakeLock = null, audioUnlocked = false, resumeQueue = [], autoTimer = null;
 
 const state = {
   bookId: 1, chapter: 1, verse: 1, verses: [],
-  tab: "read", playing: false, paused: false, session: 0
+  tab: "read", playMode: "korean", speedIdx: 1,
+  playing: false, paused: false, session: 0
 };
+
+// --- 커버 화면 제어 ---
+function closeCover(targetTab = null) {
+  $("coverScreen").classList.add("hidden");
+  document.body.classList.remove("cover-open");
+  if (targetTab) switchTab(targetTab);
+}
+function openCover() {
+  $("coverScreen").classList.remove("hidden");
+  document.body.classList.add("cover-open");
+}
+$("btnEnterApp").addEventListener("click", () => closeCover());
+$("btnShowCover").addEventListener("click", openCover);
+document.querySelectorAll("[data-enter-tab]").forEach(btn => {
+  btn.addEventListener("click", () => closeCover(btn.dataset.enterTab));
+});
 
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v4_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -385,6 +816,16 @@ function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
 
 function savePos() {
   try { localStorage.setItem("davar_pos", JSON.stringify({ b: state.bookId, c: state.chapter, v: state.verse })); } catch {}
+}
+
+function getVerifyLinks(bObj, chapter, verse) {
+  const bhUrl = `https://biblehub.com/interlinear/${bObj.slug}/${chapter}-${verse}.htm`;
+  const bhCom = `https://biblehub.com/commentaries/${bObj.slug}/${chapter}-${verse}.htm`;
+  return `
+    <div class="ext-links">
+      <a class="ext-link" href="${bhUrl}" target="_blank" rel="noopener">📖 BibleHub 히브리어 원어·스트롱 대조 ↗</a>
+      <a class="ext-link" href="${bhCom}" target="_blank" rel="noopener">📚 정통 주석서 원문 대조(Keil &amp; Delitzsch 등) ↗</a>
+    </div>`;
 }
 
 // --- Wake Lock ---
@@ -425,6 +866,7 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
   fillChapters(state.bookId);
   $("selChapter").value = state.chapter;
   $("readTitle").textContent = `${b.name} ${state.chapter}장`;
+  $("stickyBibleLabel").textContent = `${b.name} ${state.chapter}장`;
 
   const ck = `${state.bookId}-${state.chapter}`;
   if (!chapterCache[ck]) {
@@ -476,7 +918,7 @@ function renderList() {
         <span class="v-num">${v.verse}절</span>
         <div class="v-btns">
           <button class="v-mini" data-act="play">▶ 듣기</button>
-          <button class="v-mini" data-act="paja">🔍 원어</button>
+          <button class="v-mini" data-act="paja">원어</button>
         </div>
       </div>
       <div class="v-kor">${v.korean}</div>
@@ -493,7 +935,7 @@ $("verseList").addEventListener("click", (e) => {
   if (btn) {
     if (btn.dataset.act === "play") {
       unlockAudio();
-      $("selMode").value = "korean";
+      setPlayMode("korean");
       selectVerse(vNum, false, true);
       playLoop("korean", vNum);
     } else if (btn.dataset.act === "paja") {
@@ -509,7 +951,9 @@ function selectVerse(vNum, scroll = false, skipAi = false) {
   state.verse = Number(vNum);
   $("selVerse").value = state.verse;
   savePos();
-  $("pTitle").textContent = `${getBook().name} ${state.chapter}장 ${state.verse}절`;
+  const refLabel = `${getBook().name} ${state.chapter}장 ${state.verse}절`;
+  $("pTitle").textContent = refLabel;
+  $("coverCtaText").textContent = `이어서 묵상하기 (${refLabel})`;
 
   document.querySelectorAll(".v-item").forEach(el => {
     el.classList.toggle("selected", Number(el.dataset.v) === state.verse);
@@ -528,9 +972,9 @@ function updateBadges() {
     if (!nextV) { el.style.display = "none"; continue; }
     const k = `${state.bookId}-${state.chapter}-${nextV.verse}`;
     if (getSaved(mode, nextV)) {
-      el.style.display = "inline-block"; el.className = "pill ready"; el.textContent = `⚡ ${nextV.verse}절 준비됨`;
+      el.style.display = "inline-block"; el.className = "pill ready"; el.textContent = `${nextV.verse}절 준비됨`;
     } else if (inFlight[mode].has(k)) {
-      el.style.display = "inline-block"; el.className = "pill loading"; el.textContent = `⏳ ${nextV.verse}절 준비 중`;
+      el.style.display = "inline-block"; el.className = "pill loading"; el.textContent = `${nextV.verse}절 준비 중`;
     } else {
       el.style.display = "none";
     }
@@ -547,23 +991,30 @@ function renderPaja() {
 
   const loading = inFlight.paja.has(k);
   $("btnRePaja").disabled = loading;
-  $("btnRePaja").textContent = loading ? "분석 중..." : "✨ 다시 분석";
+  $("btnRePaja").textContent = loading ? "분석 중..." : "다시 분석";
 
   const data = getSaved("paja", v);
   if (data) {
     $("pajaPron").textContent = data.fullPronunciation || "";
     const words = data.keyWords || [];
+    const basis = data.objectiveBasis || "BHS 마소라 본문, BDB·HALOT 원어 사전 및 게세니우스 히브리어 문법의 객관적 용례에 근거합니다.";
+    const sources = (data.sources || ["BHS 마소라 본문", "BDB 히브리어 사전", "HALOT 원어 사전"])
+      .map(s => `<span class="badge">${s}</span>`).join("");
+
     $("pajaBody").innerHTML = `
       <div class="msg-box">
-        <h4>✨ 하나님의 핵심 메시지</h4>
+        <h4>원어로 보는 하나님의 핵심 메시지</h4>
         <p>${data.coreMessage}</p>
       </div>
-      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">🔊 단어 카드를 탭하면 히브리어 발음과 뜻을 들을 수 있습니다.</div>
+      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">단어 카드를 탭하면 히브리어 발음과 뜻을 들을 수 있습니다.</div>
       <div class="w-grid">
         ${words.map((w, i) => `
           <div class="w-card" data-w="${i}">
             <div class="w-head">
-              <span class="w-pron">🔊 ${w.pron}</span>
+              <span class="w-pron">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                ${w.pron}
+              </span>
               <span class="w-heb" lang="he">${w.hebrew}</span>
             </div>
             <div class="w-mean">${w.meaning}</div>
@@ -571,13 +1022,19 @@ function renderPaja() {
             <div class="w-desc">${w.desc}</div>
           </div>
         `).join("")}
+      </div>
+      <div class="basis-box">
+        <h4>객관적 원어 · 학술 문헌 근거</h4>
+        <p>${basis}</p>
+        <div>${sources}</div>
+        ${getVerifyLinks(b, state.chapter, v.verse)}
       </div>`;
   } else if (loading) {
-    $("pajaPron").innerHTML = `<span class="spin"></span>분석 중...`;
-    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>핵심 원어를 빠르게 분석하고 있습니다...</div>`;
+    $("pajaPron").innerHTML = `<span class="spin"></span>원어 문헌 근거 정리 중...`;
+    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>BHS·BDB·HALOT 원어 사전과 정통 문법에 따라 본문을 정리하고 있습니다...</div>`;
   } else {
     $("pajaPron").textContent = "";
-    $("pajaBody").innerHTML = `<div class="empty-box">상단의 <strong>✨ 다시 분석</strong> 버튼을 눌러 주세요.</div>`;
+    $("pajaBody").innerHTML = `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 주세요.</div>`;
   }
   updateBadges();
 }
@@ -598,26 +1055,32 @@ function renderTheo() {
 
   const loading = inFlight.theology.has(k);
   $("btnReTheo").disabled = loading;
-  $("btnReTheo").textContent = loading ? "생성 중..." : "✨ 다시 생성";
+  $("btnReTheo").textContent = loading ? "생성 중..." : "다시 생성";
 
   const data = getSaved("theology", v);
   if (data) {
+    const basis = data.objectiveBasis || "정통 개혁주의 역사적·문법적 해석법에 따라 BHS·BDB·HALOT 및 공인된 학술 주석서들의 합의를 근거로 정리되었습니다.";
     $("theoBody").innerHTML = `
       <div class="theo-list">
-        <div class="theo-sec"><h4>1. 하나님의 본래 의도</h4><p>${data.intent}</p></div>
-        <div class="theo-sec"><h4>2. 원어 문법 · 사전 근거</h4><p>${data.grammar || data.grammarAndLexicon || ""}</p></div>
-        <div class="theo-sec"><h4>3. 역사적 · 문화적 배경</h4><p>${data.context || data.historicalContext || ""}</p></div>
-        <div>${(data.scholars || []).map(s => `<span class="badge">${s}</span>`).join("")}</div>
+        <div class="theo-sec"><h4>1. 히브리어 원문과 문맥에 나타난 본래 의도</h4><p>${data.intent}</p></div>
+        <div class="theo-sec"><h4>2. 원어 문법 및 사전학적(BDB·HALOT) 근거</h4><p>${data.grammar || data.grammarAndLexicon || ""}</p></div>
+        <div class="theo-sec"><h4>3. 고대 근동 및 구속사적 배경</h4><p>${data.context || data.historicalContext || ""}</p></div>
+        <div class="basis-box" style="margin-top:0;">
+          <h4>객관적 해석 방법론 및 참고 학술 문헌</h4>
+          <p>${basis}</p>
+          <div>${(data.scholars || []).map(s => `<span class="badge">${s}</span>`).join("")}</div>
+          ${getVerifyLinks(b, state.chapter, v.verse)}
+        </div>
       </div>`;
   } else if (loading) {
-    $("theoBody").innerHTML = `<div class="empty-box"><span class="spin"></span>정통 신학 주해를 생성하고 있습니다...</div>`;
+    $("theoBody").innerHTML = `<div class="empty-box"><span class="spin"></span>정통 개혁주의 주석서와 원어 사전을 근거로 주해를 정리하고 있습니다...</div>`;
   } else {
-    $("theoBody").innerHTML = `<div class="empty-box">상단의 <strong>✨ 다시 생성</strong> 버튼을 눌러 주세요.</div>`;
+    $("theoBody").innerHTML = `<div class="empty-box">상단의 <strong>다시 생성</strong> 버튼을 눌러 주세요.</div>`;
   }
   updateBadges();
 }
 
-// --- 초경량 AI 프롬프트 & 프리페칭 ---
+// --- 학술 근거 중심 프롬프트 & 프리페칭 ---
 async function callAi(prompt) {
   const res = await fetch(PROXY_URL, {
     method: "POST",
@@ -637,17 +1100,48 @@ async function callAi(prompt) {
 
 function makePrompt(mode, ref, v) {
   if (mode === "paja") {
-    return `구약 원어 학자로서 ${ref}의 핵심 원어만 간결하게 JSON으로 답하세요.
-히브리어: ${v.hebrew}
-한국어: ${v.korean}
-JSON 형식:
-{"fullPronunciation":"구절 전체 한글 발음","coreMessage":"하나님의 핵심 메시지(2문장)","keyWords":[{"hebrew":"핵심단어(2~3개)","pron":"한글발음","root":"어근(스트롱번호)","meaning":"핵심뜻","desc":"1문장 설명"}]}`;
+    return `당신은 주관적 의견이나 AI식 추측을 철저히 배제하고, 오직 권위 있는 성경학계와 기관(독일성서공회 BHS 마소라 본문, BDB, HALOT, TWOT 원어 사전, Gesenius-Kautzsch-Cowley 히브리어 문법, Keil & Delitzsch, John Calvin, NICOT, WBC 등)에서 오랫동안 확립된 객관적 연구 결과만을 바탕으로 히브리어 원문을 정리하는 성경원어 학술 편찬자입니다.
+
+구절: ${ref}
+히브리어 원문(WLC/BHS): ${v.hebrew}
+개역한글: ${v.korean}
+
+원칙:
+1. 자의적 영해(allegory)나 근거 없는 상상, 추측성 표현을 절대 쓰지 마세요.
+2. 반드시 실제 히브리어 어근, 스트롱 번호, 문법 형태(어간·시제·인칭), 사전학적 용례에 입각해 객관적 사실만 서술하세요.
+
+반드시 아래 순수 JSON 형식으로만 응답하세요:
+{
+  "fullPronunciation": "구절 전체의 표준 히브리어 발음을 한글로 정확히 표기",
+  "coreMessage": "BHS 원문의 어순·동사 어간·핵심 어휘 용례에 근거하여, 한국어 번역만으로 놓치기 쉬운 본문의 객관적 신학 메시지를 3~4문장으로 명쾌하게 정리",
+  "objectiveBasis": "이 원어 분석이 근거한 1차 학술 문헌(BHS, BDB, HALOT, GKC 문법, 표준 주석서 등)과 객관적 분석 기준을 1~2문장으로 명시",
+  "sources": ["실제 근거가 되는 원어 사전·문법서·기관 3~4개"],
+  "keyWords": [
+    {
+      "hebrew": "구절에서 신학적·문법적으로 핵심인 히브리어 단어 (3~4개)",
+      "pron": "한글 발음",
+      "root": "원형 어근(스트롱 번호) · 문법 형태(예: 칼 완료, 분사 등)",
+      "meaning": "사전학적 핵심 의미",
+      "desc": "BDB·HALOT 사전의 용례와 구약 본문 내 객관적 쓰임을 바탕으로, 이 단어가 구절의 의미를 어떻게 확정짓는지 2~3문장으로 정확히 설명"
+    }
+  ]
+}`;
   }
-  return `정통 개혁주의 역사적·문법적 성경신학자로서 ${ref}을 간결하게 JSON으로 주해하세요.
-히브리어: ${v.hebrew}
-한국어: ${v.korean}
-JSON 형식:
-{"intent":"본래 의도(2문장)","grammar":"BDB·HALOT 및 문법 근거(2문장)","context":"고대 근동·역사적 배경(2문장)","scholars":["참고 사전/학자 3개"]}`;
+
+  return `당신은 자의적 해석이나 주관적 사견을 철저히 배제하고, 정통 개혁주의 역사적·문법적 성경해석학(Historical-Grammatical Method)과 권위 있는 성경학자·기관(독일성서공회 BHS, BDB, HALOT, TWOT, Gesenius 문법, Keil & Delitzsch, 존 칼빈, NICOT, WBC, 브루스 월키, 존 왈튼 등)의 확립된 학술 연구 결과만을 객관적으로 종합하는 구약 주석 편찬자입니다.
+
+구절: ${ref}
+히브리어 원문(WLC/BHS): ${v.hebrew}
+개역한글: ${v.korean}
+
+반드시 아래 순수 JSON 형식으로만 응답하세요:
+{
+  "intent": "히브리어 원문 구조와 전후 문맥을 바탕으로 정통 주석학계가 합의하는 본문의 본래 의도 (3~4문장)",
+  "grammar": "BDB·HALOT 원어 사전과 게세니우스 히브리어 문법(어간·시제·구문 구조)에 근거한 객관적 원문 분석 (핵심 2~3가지를 줄바꿈으로 정리)",
+  "context": "검증된 고대 근동 역사·고고학 자료 및 구약 성경의 언약적·구속사적 맥락 속에서의 객관적 배경 (3~4문장)",
+  "objectiveBasis": "이 주해가 역사적·문법적 해석법과 공인된 원어 사전·정통 주석서들의 합의에 근거함을 보여주는 1~2문장 설명",
+  "scholars": ["실제 참고 근거가 되는 공인 원어 사전·학술 기관·정통 신학자 4~5개"]
+}`;
 }
 
 function requestAi(mode, b, c, vObj) {
@@ -706,22 +1200,27 @@ function unlockAudio() {
   } catch {}
 }
 
+function setPlayMode(mode) {
+  state.playMode = mode;
+  document.querySelectorAll(".mp-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+}
+
 function setPlayerUi(mode, sub) {
-  $("pDot").className = "dot" + (mode === "playing" ? " playing" : mode === "paused" ? " paused" : "");
-  $("btnPlay").className = "btn-play" + (mode === "playing" ? " playing" : mode === "paused" ? " paused" : "");
+  $("pEq").className = "eq" + (mode === "playing" ? " playing" : mode === "paused" ? " paused" : "");
+  $("btnPlay").className = "ctl-play" + (mode === "playing" ? " playing" : mode === "paused" ? " paused" : "");
   if (mode === "playing") {
     state.playing = true; state.paused = false;
-    $("btnPlay").textContent = "⏸ 일시정지";
+    $("btnPlay").innerHTML = ICON_PAUSE;
     $("btnStop").classList.add("show");
     setWakeLock(true);
   } else if (mode === "paused") {
     state.playing = true; state.paused = true;
-    $("btnPlay").textContent = "▶ 이어서";
+    $("btnPlay").innerHTML = ICON_PLAY;
     $("btnStop").classList.add("show");
     setWakeLock(false);
   } else {
     state.playing = false; state.paused = false;
-    $("btnPlay").textContent = "▶ 재생";
+    $("btnPlay").innerHTML = ICON_PLAY;
     $("btnStop").classList.remove("show");
     setWakeLock(false);
   }
@@ -772,7 +1271,7 @@ function playChunk(text, lang, sid) {
     const done = () => { if (!doneFlag) { doneFlag = true; audio.onended = audio.onerror = null; resolve(); } };
     audio.onended = audio.onerror = done;
     audio.src = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
-    audio.playbackRate = parseFloat($("selSpeed").value) || 1.0;
+    audio.playbackRate = SPEEDS[state.speedIdx] || 1.0;
     audio.play().catch(done);
   });
 }
@@ -800,7 +1299,8 @@ async function playLoop(mode, startV) {
   stopAudio();
   const sid = state.session;
   setPlayerUi("playing", "낭독 준비 중...");
-  let curV = startV, sayCh = (curV === 1);
+  let curV = startV;
+  let announceChapter = (curV === 1);
 
   while (state.session === sid) {
     const idx = Math.max(0, state.verses.findIndex(v => v.verse === curV));
@@ -812,31 +1312,39 @@ async function playLoop(mode, startV) {
 
       if (mode === "korean") {
         document.querySelectorAll(".v-item").forEach(el => el.classList.toggle("playing", Number(el.dataset.v) === v.verse));
-      }
 
-      let data = null;
-      if (mode !== "korean") {
-        data = getSaved(mode, v);
-        if (!data) {
-          $("pSub").textContent = `${v.verse}절 분석 중...`;
-          await runAi(mode, true);
+        if (announceChapter) {
+          $("pSub").textContent = `${getBook().name} ${state.chapter}장 통독`;
+          await speak(`${getBook().name} ${state.chapter}장.`, "ko", sid);
+          announceChapter = false;
           if (state.session !== sid) break;
-          data = getSaved(mode, v);
+          await sleep(220, sid);
         }
-        prefetchNext(mode, v.verse);
+
+        $("pSub").textContent = "한국어 통독 중";
+        await speak(v.korean, "ko", sid);
+        if (state.session !== sid) break;
+        await sleep(160, sid);
+        continue;
       }
 
-      const label = sayCh ? `${getBook().name} ${state.chapter}장 ${v.verse}절.` : `${v.verse}절.`;
-      sayCh = false;
+      let data = getSaved(mode, v);
+      if (!data) {
+        $("pSub").textContent = `${v.verse}절 분석 중...`;
+        await runAi(mode, true);
+        if (state.session !== sid) break;
+        data = getSaved(mode, v);
+      }
+      prefetchNext(mode, v.verse);
+
+      const label = announceChapter ? `${getBook().name} ${state.chapter}장 ${v.verse}절.` : `${v.verse}절.`;
+      announceChapter = false;
       await speak(label, "ko", sid);
       if (state.session !== sid) break;
       await sleep(120, sid);
 
-      if (mode === "korean") {
-        $("pSub").textContent = "한국어 통독 중...";
-        await speak(v.korean, "ko", sid);
-      } else if (mode === "paja") {
-        $("pSub").textContent = `${v.verse}절 한국어 · 히브리어 낭독 중`;
+      if (mode === "paja") {
+        $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
         await sleep(200, sid);
@@ -844,7 +1352,7 @@ async function playLoop(mode, startV) {
         if (state.session !== sid) break;
         if (data?.coreMessage) {
           await sleep(180, sid);
-          $("pSub").textContent = `${v.verse}절 핵심 메시지 낭독 중`;
+          $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
           await speak(data.coreMessage, "ko", sid);
         }
       } else if (mode === "theology" && data) {
@@ -865,8 +1373,9 @@ async function playLoop(mode, startV) {
 
     if (state.session !== sid) break;
     if (!(await nextChapter(sid))) break;
-    curV = 1; sayCh = true;
-    await sleep(300, sid);
+    curV = 1;
+    announceChapter = true;
+    await sleep(320, sid);
   }
   if (state.session === sid) { stopAudio(); $("pSub").textContent = "낭독 완료"; }
 }
@@ -876,11 +1385,16 @@ function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
-  $("selMode").value = tab === "read" ? "korean" : tab;
+  setPlayMode(tab === "read" ? "korean" : tab);
   scheduleAutoAi();
 }
 
 document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+document.querySelectorAll(".mp-btn").forEach(b => b.addEventListener("click", () => {
+  setPlayMode(b.dataset.mode);
+  if (state.playing && !state.paused) playLoop(state.playMode, state.verse);
+}));
+
 $("chkHeb").addEventListener("change", renderList);
 $("selBook").addEventListener("change", () => { fillChapters($("selBook").value); loadChapter($("selBook").value, 1, 1); });
 $("selChapter").addEventListener("change", () => loadChapter($("selBook").value, $("selChapter").value, 1));
@@ -895,14 +1409,14 @@ $("btnTheoNext").addEventListener("click", () => { if (state.verse < state.verse
 
 $("btnRePaja").addEventListener("click", () => runAi("paja", false));
 $("btnReTheo").addEventListener("click", () => runAi("theology", false));
-$("btnPlayPaja").addEventListener("click", () => { unlockAudio(); $("selMode").value = "paja"; playLoop("paja", state.verse); });
-$("btnPlayTheo").addEventListener("click", () => { unlockAudio(); $("selMode").value = "theology"; playLoop("theology", state.verse); });
+$("btnPlayPaja").addEventListener("click", () => { unlockAudio(); setPlayMode("paja"); playLoop("paja", state.verse); });
+$("btnPlayTheo").addEventListener("click", () => { unlockAudio(); setPlayMode("theology"); playLoop("theology", state.verse); });
 
 $("btnPlay").addEventListener("click", () => {
   unlockAudio();
-  if (!state.playing) playLoop($("selMode").value, state.verse);
+  if (!state.playing) playLoop(state.playMode, state.verse);
   else if (state.paused) {
-    setPlayerUi("playing", "이어서 낭독 중...");
+    setPlayerUi("playing", "이어서 낭독 중");
     if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
     resumeQueue.splice(0).forEach(fn => fn());
   } else {
@@ -911,19 +1425,26 @@ $("btnPlay").addEventListener("click", () => {
   }
 });
 $("btnStop").addEventListener("click", stopAudio);
-$("selSpeed").addEventListener("change", () => { audio.playbackRate = parseFloat($("selSpeed").value) || 1.0; });
+
+$("btnSpeed").addEventListener("click", () => {
+  state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+  const spd = SPEEDS[state.speedIdx];
+  $("btnSpeed").textContent = spd.toFixed(spd === 1 ? 1 : (String(spd).split(".")[1]?.length || 1)) + "x";
+  audio.playbackRate = spd;
+});
+
 $("btnPrevV").addEventListener("click", () => {
   if (state.verse > 1) {
     const active = state.playing && !state.paused;
-    selectVerse(state.verse - 1, true, active && $("selMode").value === "korean");
-    if (active) playLoop($("selMode").value, state.verse);
+    selectVerse(state.verse - 1, true, active && state.playMode === "korean");
+    if (active) playLoop(state.playMode, state.verse);
   }
 });
 $("btnNextV").addEventListener("click", () => {
   if (state.verse < state.verses.length) {
     const active = state.playing && !state.paused;
-    selectVerse(state.verse + 1, true, active && $("selMode").value === "korean");
-    if (active) playLoop($("selMode").value, state.verse);
+    selectVerse(state.verse + 1, true, active && state.playMode === "korean");
+    if (active) playLoop(state.playMode, state.verse);
   }
 });
 
