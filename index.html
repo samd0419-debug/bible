@@ -1246,7 +1246,19 @@ async function sleep(ms, sid) {
 
 function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
-  if (lang === "he") t = t.replace(/[\u0591-\u05C7]/g, "").replace(/[\u05BE\u05C3]/g, " ");
+
+  if (lang === "ko") {
+    // "1:1-3" -> "1장 1절에서 3절", "1:1" -> "1장 1절"
+    t = t
+      .replace(/(\d+)\s*:\s*(\d+)\s*[-~]\s*(\d+)/g, "$1장 $2절에서 $3절")
+      .replace(/(\d+)\s*:\s*(\d+)/g, "$1장 $2절");
+  } else if (lang === "he") {
+    // 모음 기호(니쿠드)는 유지하고, 음정 악센트 기호(\u0591-\u05AF)만 제거
+    t = t
+      .replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "")
+      .replace(/[\u05BE\u05C3]/g, " ");
+  }
+
   t = t.replace(/\s+/g, " ").trim();
   if (!t) return [];
   const max = lang === "he" ? 90 : 140, out = [];
