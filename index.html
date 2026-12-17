@@ -756,7 +756,7 @@ const BUILTIN_PAJA = {
 const BUILTIN_THEO = {
   "1-1-1": {
     intent: "창세기 1:1은 우주가 우연이나 신들의 투쟁이 아닌, 오직 유일하시고 전능하신 하나님(אֱלֹהִים)의 주권적 의지로 시작되었음을 선포하는 구약 전체의 신학적 대전제입니다.",
-    grammar: "• 동사 '창조하셨다(בָּרָא, 칼 완료형)'는 BDB·HALOT 사전의 구약 용례 통계상 인간에게 단 한 번도 주어로 쓰이지 않으며, 오직 하나님의 초월적 창조 행위만을 뜻합니다.\n• '하나님(אֱלֹהִים)'은 복수 형태이나 단수 동사와 결합함으로써(게세니우스 문법 124g) 한 분 하나님의 무한한 위엄을 드러내는 장엄 복수 용법입니다.\n• '하늘과 땅(אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ)'은 양극단을 나열해 전체를 가리키는 히브리어 수사법으로, 보이는 우주와 보이지 않는 우주 전체를 뜻합니다.",
+    grammar: "• 'בָּרָא(바라, 창조하셨다)'는 구약 전체에서 오직 하나님만 주어로 쓰이는 특별한 동사로, 인간이 재료를 가공해 만드는 것과 완전히 구별되는 신적 창조를 뜻합니다.\n• 'אֱלֹהִים(엘로힘, 하나님)'은 복수 형태이지만 단수 동사와 함께 쓰여, 한 분 하나님의 무한한 권능과 위엄을 드러냅니다.\n• 'הַשָּׁמַיִם וְאֵת הָאָרֶץ(하늘과 땅)'은 양극단을 나열해 전체를 가리키는 히브리어 표현으로, 보이는 우주와 보이지 않는 우주 전체를 뜻합니다.",
     context: "고대 근동의 바벨론 창조 서사시(에누마 엘리쉬)는 물질의 영원성과 다신론적 갈등을 전제했습니다. 반면 모세오경은 유일신 하나님의 주권적 창조를 선포함으로써 고대 근동 세계관에 대한 분명한 신학적 변증을 제시합니다.",
     objectiveBasis: "정통 개혁주의 역사적·문법적 해석법에 따라 BHS 본문 비평, BDB·HALOT·TWOT 사전학적 용례, 게세니우스 문법 및 정통 주석서(카일과 델리취, 존 칼빈, NICOT)의 학술적 합의를 근거로 정리되었습니다.",
     scholars: ["BHS 마소라 본문", "BDB·HALOT 사전", "게세니우스 문법(GKC)", "카일 & 델리취", "존 칼빈"]
@@ -800,7 +800,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v5_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v6_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -1146,14 +1146,15 @@ function makePrompt(mode, ref, v) {
 개역한글: ${v.korean}
 
 필수 작성 원칙:
-1. 모든 항목(특히 '원어 문법 및 사전학적 근거')을 영어와 히브리어만 나열하지 말고, 반드시 일반 독자도 쉽게 이해할 수 있는 자연스러운 **한국어**로 풀어서 설명하세요. 영문 문법 용어가 필요하면 쉬운 한국어 설명을 먼저 쓰세요.
-2. 문장 속에 히브리어를 언급할 때는 반드시 **한국어 뜻이나 발음을 먼저 쓰고, 그다음 괄호 안에 히브리어를 표기**하세요. (예: 빛(אוֹר), 좋았더라(טוֹב))
-3. 성경 장·절 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은'으로 표기)
+1. 모든 항목을 영어 나열 없이 일반 성도도 쉽게 이해할 수 있는 자연스러운 **한국어**로 풀어서 설명하세요.
+2. **'grammar'(원어 문법 및 사전학적 근거)** 항목은 너무 딱딱한 문법 분석에 치우치지 말고, **본문의 깊은 뜻을 깨닫는 데 정말 의미 있는 핵심 단어와 문법 2~3가지에만 집중**하세요. 또한 이 항목에서는 반드시 **히브리어를 먼저 표기하고 그다음 괄호 안에 한국어 발음과 뜻을 표기**하세요. (예: בָּרָא(바라, 창조하셨다), אֱלֹהִים(엘로힘, 하나님))
+3. **'intent'(본래 의도)**와 **'context'(배경)** 항목에서는 한국어 중심으로 서술하되, 히브리어가 필요하면 괄호 안에 참고용으로만 표기하세요. (예: 하나님(אֱלֹהִים))
+4. 성경 장·절 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은'으로 표기)
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
   "intent": "히브리어 원문 구조와 전후 문맥을 바탕으로 정통 주석학계가 합의하는 본문의 본래 의도를 쉬운 한국어 3~4문장으로 정리",
-  "grammar": "BDB·HALOT 원어 사전과 게세니우스 히브리어 문법(어간·시제·구문 구조)에 근거한 객관적 원문 분석을 영어 나열 없이 쉬운 한국어로 핵심 2~3가지를 줄바꿈으로 정리",
+  "grammar": "BDB·HALOT 원어 사전과 게세니우스 문법에 근거하되, 지나치게 문법적이지 않고 본문 이해에 꼭 필요한 의미 있는 핵심 단어·문법 2~3가지만 '히브리어(한국어)' 순서로 표기해 쉬운 한국어로 줄바꿈 정리",
   "context": "검증된 고대 근동 역사·고고학 자료 및 구약 성경의 언약적·구속사적 맥락 속에서의 객관적 배경을 쉬운 한국어 3~4문장으로 정리",
   "objectiveBasis": "이 주해가 역사적·문법적 해석법과 공인된 원어 사전·정통 주석서들의 합의에 근거함을 보여주는 한국어 1~2문장 설명",
   "scholars": ["실제 참고 근거가 되는 공인 원어 사전·학술 기관·정통 신학자 4~5개 (한국어 표기)"]
@@ -1309,13 +1310,29 @@ function playChunk(text, lang, sid) {
   });
 }
 
-async function speak(text, lang, sid, hebrewFirst = false) {
+async function speak(text, lang, sid, hebMode = "ko-first") {
   if (!text) return;
+  // skip-he 모드: 괄호 안에 히브리어가 표기되어 있더라도 읽지 않고 한국어만 자연스럽게 낭독
+  if (lang === "ko" && hebMode === "skip-he") {
+    const cleanedText = text
+      .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+      .replace(/[\u0590-\u05FF]+/g, " ")
+      .replace(/\(\s*\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    for (const c of splitTts(cleanedText, "ko")) {
+      await waitPaused(sid);
+      if (state.session !== sid) break;
+      await playChunk(c, "ko", sid);
+    }
+    return;
+  }
+
   // 한국어 해석/주해 속에 히브리어(괄호 안 포함)가 섞여 있으면 구간을 나눠 원어민 음성으로 교차 낭독
   if (lang === "ko" && /[\u0590-\u05FF]/.test(text)) {
     let normalized = text;
-    if (hebrewFirst) {
-      // 정통 주해 모드: "한국어(히브리어)" 형태를 "히브리어 한국어" 순서로 재배치하여 히브리어 먼저 낭독
+    if (hebMode === "he-first") {
+      // 정통 주해 '원어 문법 및 사전학적 근거': "한국어(히브리어)"가 섞여 있으면 "히브리어 한국어"로 재배치해 히브리어 먼저 낭독
       normalized = normalized.replace(
         /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF][^()]*)\)/g,
         (m, ko, inner) => {
@@ -1440,15 +1457,15 @@ async function playLoop(mode, startV) {
         if (state.session !== sid) break;
         await sleep(220, sid);
         if (data) {
-          const parts = [
-            data.intent,
-            data.grammar || data.grammarAndLexicon,
-            data.context || data.historicalContext
-          ].filter(Boolean);
+          const sections = [
+            { text: data.intent, mode: "skip-he" },
+            { text: data.grammar || data.grammarAndLexicon, mode: "he-first" },
+            { text: data.context || data.historicalContext, mode: "skip-he" }
+          ].filter(s => s.text);
           $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
-          for (const p of parts) {
+          for (const s of sections) {
             if (state.session !== sid) break;
-            await speak(p, "ko", sid, true);
+            await speak(s.text, "ko", sid, s.mode);
             await sleep(180, sid);
           }
         }
