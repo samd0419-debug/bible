@@ -1,3 +1,9 @@
+아래 전체 코드를 복사해 GitHub 저장소의 `index.html`에 덮어쓰고 커밋하시면 됩니다.
+
+* 통독 탭에서는 불필요한 API 호출을 멈추고, **현재 보고 있는 탭(핵심 원어 또는 정통 신학 주해)만 0.6초 후 자동 분석**하도록 수정되어 `429` 오류가 크게 줄어듭니다.
+* Cloudflare `worker.js`의 `if (geminiRes.ok || (geminiRes.status !== 404 && geminiRes.status !== 429))` 한 줄 수정 후 `Deploy`도 함께 적용해 주세요.
+
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -827,9 +833,18 @@
     }
   }
 
+  let autoAnalyzeTimer = null;
+
   function triggerAutoAnalysis() {
-    runPajaAnalysis(true);
-    runTheologyAnalysis(true);
+    clearTimeout(autoAnalyzeTimer);
+    // 통독 탭에서는 불필요한 API 호출 방지, 현재 보고 있는 탭만 0.6초 후 분석
+    autoAnalyzeTimer = setTimeout(() => {
+      if (state.activeTab === "paja") {
+        runPajaAnalysis(true);
+      } else if (state.activeTab === "theology") {
+        runTheologyAnalysis(true);
+      }
+    }, 600);
   }
 
   function getCurrentVerseObj() {
@@ -1409,3 +1424,5 @@
 </script>
 </body>
 </html>
+
+```
