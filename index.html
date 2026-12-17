@@ -1246,19 +1246,18 @@ async function sleep(ms, sid) {
 
 function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
-
   if (lang === "ko") {
-    // "1:1-3" -> "1장 1절에서 3절", "1:1" -> "1장 1절"
+    // "1:1-3", "1:1~3" -> "1장 1절에서 3절" / "1:1", "1：1", "1:1절" -> "1장 1절"
     t = t
-      .replace(/(\d+)\s*:\s*(\d+)\s*[-~]\s*(\d+)/g, "$1장 $2절에서 $3절")
-      .replace(/(\d+)\s*:\s*(\d+)/g, "$1장 $2절");
+      .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, "$1장 $2절에서 $3절")
+      .replace(/(\d+)\s*[:：]\s*(\d+)\s*절?/g, "$1장 $2절")
+      // 한국어 낭독 중 히브리어 문자 때문에 끊기지 않도록 히브리어 기호 제거
+      .replace(/[\u0590-\u05FF]+/g, " ")
+      .replace(/\(\s*\)/g, "")
+      .replace(/['"]\s*['"]/g, "");
   } else if (lang === "he") {
-    // 모음 기호(니쿠드)는 유지하고, 음정 악센트 기호(\u0591-\u05AF)만 제거
-    t = t
-      .replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "")
-      .replace(/[\u05BE\u05C3]/g, " ");
+    t = t.replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "").replace(/[\u05BE\u05C3]/g, " ");
   }
-
   t = t.replace(/\s+/g, " ").trim();
   if (!t) return [];
   const max = lang === "he" ? 90 : 140, out = [];
@@ -1300,9 +1299,11 @@ async function speakWord(w) {
   stopAudio();
   const sid = state.session;
   setPlayerUi("playing", `원어 '${w.pron}' 낭독 중`);
-  await speak(w.hebrew, "he", sid);
-  if (state.session !== sid) return;
-  await sleep(160, sid);
+  if (w.pron) {
+    await speak(w.pron, "ko", sid);
+    if (state.session !== sid) return;
+    await sleep(180, sid);
+  }
   await speak(`${w.meaning}. ${w.desc}`, "ko", sid);
   if (state.session === sid) stopAudio();
 }
@@ -1356,28 +1357,37 @@ async function playLoop(mode, startV) {
       await sleep(120, sid);
 
       if (mode === "paja") {
-        $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
+        $("pSub").textContent = `${v.verse}절 본문 낭독 중`;
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
-        await sleep(200, sid);
-        await speak(v.hebrew, "he", sid);
-        if (state.session !== sid) break;
+        if (data?.fullPronunciation) {
+          await sleep(200, sid);
+          $("pSub").textContent = `${v.verse}절 히브리어 발음 낭독 중`;
+          await speak(data.fullPronunciation, "ko", sid);
+          if (state.session !== sid) break;
+        }
         if (data?.coreMessage) {
-          await sleep(180, sid);
+          await sleep(200, sid);
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
           await speak(data.coreMessage, "ko", sid);
         }
-      } else if (mode === "theology" && data) {
-        const parts = [
-          data.intent,
-          data.grammar || data.grammarAndLexicon,
-          data.context || data.historicalContext
-        ].filter(Boolean);
-        $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
-        for (const p of parts) {
-          if (state.session !== sid) break;
-          await speak(p, "ko", sid);
-          await sleep(180, sid);
+      } else if (mode === "theology") {
+        $("pSub").textContent = `${v.verse}절 성경 본문 낭독 중`;
+        await speak(v.korean, "ko", sid);
+        if (state.session !== sid) break;
+        await sleep(220, sid);
+        if (data) {
+          const parts = [
+            data.intent,
+            data.grammar || data.grammarAndLexicon,
+            data.context || data.historicalContext
+          ].filter(Boolean);
+          $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
+          for (const p of parts) {
+            if (state.session !== sid) break;
+            await speak(p, "ko", sid);
+            await sleep(180, sid);
+          }
         }
       }
       await sleep(280, sid);
