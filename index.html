@@ -826,6 +826,21 @@ function fixVerseParticles(text) {
   );
 }
 
+// 성경 장·절 숫자를 한자어 한글로 변환 (예: 119 -> "백십구", 105 -> "백오")
+function numToSinoKo(numStr) {
+  const n = parseInt(numStr, 10);
+  if (isNaN(n) || n <= 0 || n >= 1000) return String(numStr);
+  const d = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+  const h = Math.floor(n / 100);
+  const t = Math.floor((n % 100) / 10);
+  const o = n % 10;
+  let out = "";
+  if (h > 0) out += (h === 1 ? "" : d[h]) + "백";
+  if (t > 0) out += (t === 1 ? "" : d[t]) + "십";
+  if (o > 0) out += d[o];
+  return out;
+}
+
 function getVerifyLinks(bObj, chapter, verse) {
   const bhUrl = `https://biblehub.com/interlinear/${bObj.slug}/${chapter}-${verse}.htm`;
   const bhCom = `https://biblehub.com/commentaries/${bObj.slug}/${chapter}-${verse}.htm`;
@@ -1248,11 +1263,16 @@ async function sleep(ms, sid) {
 function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
   if (lang === "ko") {
-    // 먼저 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "1장 4절은"으로 변환
+    // 먼저 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
     t = fixVerseParticles(t)
-      .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, "$1장 $2절에서 $3절")
-      .replace(/(\d+)\s*[:：]\s*(\d+)\s*절?/g, "$1장 $2절")
-      .replace(/(\d+절)(으로|는|가|를|와|랑)(?=\s|[.,?!)'"”’]|$)/g, (_, v, j) => {
+      .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
+        `${numToSinoKo(c)}장 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
+      )
+      .replace(/(\d+)\s*[:：]\s*(\d+)\s*절?/g, (_, c, v) =>
+        `${numToSinoKo(c)}장 ${numToSinoKo(v)}절`
+      )
+      .replace(/(\d+)\s*(장|편|절)/g, (_, n, unit) => `${numToSinoKo(n)}${unit}`)
+      .replace(/([가-힣]+절)(으로|는|가|를|와|랑)(?=\s|[.,?!)'"”’]|$)/g, (_, v, j) => {
         const m = { "는": "은", "가": "이", "를": "을", "와": "과", "랑": "이랑", "으로": "로" };
         return v + (m[j] || j);
       })
@@ -1289,15 +1309,29 @@ function playChunk(text, lang, sid) {
   });
 }
 
-async function speak(text, lang, sid) {
+async function speak(text, lang, sid, hebrewFirst = false) {
   if (!text) return;
-  // 한국어 해석/주해 속에 히브리어(괄호 안 포함)가 섞여 있으면 항상 "한국어 먼저 -> 히브리어 원어민" 순서로 교차 낭독
+  // 한국어 해석/주해 속에 히브리어(괄호 안 포함)가 섞여 있으면 구간을 나눠 원어민 음성으로 교차 낭독
   if (lang === "ko" && /[\u0590-\u05FF]/.test(text)) {
-    // 혹시 "히브리어(한국어)" 순서로 되어 있으면 "한국어 (히브리어)" 순서로 자동 재배치
-    const normalized = text.replace(
-      /['"‘“]?([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)['"’”]?\s*\(([^()]*[가-힣][^()]*)\)/g,
-      "$2 ($1)"
-    );
+    let normalized = text;
+    if (hebrewFirst) {
+      // 정통 주해 모드: "한국어(히브리어)" 형태를 "히브리어 한국어" 순서로 재배치하여 히브리어 먼저 낭독
+      normalized = normalized.replace(
+        /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF][^()]*)\)/g,
+        (m, ko, inner) => {
+          const heb = (inner.match(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*/g) || []).join(" ").trim();
+          const rest = inner.replace(/[\u0590-\u05FF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
+          if (!heb) return m;
+          return rest ? `${heb} ${ko} (${rest})` : `${heb} ${ko}`;
+        }
+      );
+    } else {
+      // 원어 풀이 모드: "히브리어(한국어)" 순서로 되어 있으면 "한국어 (히브리어)" 순서로 자동 재배치
+      normalized = normalized.replace(
+        /['"‘“]?([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)['"’”]?\s*\(([^()]*[가-힣][^()]*)\)/g,
+        "$2 ($1)"
+      );
+    }
     const parts = normalized.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF])/g);
     for (const part of parts) {
       if (state.session !== sid) break;
@@ -1333,14 +1367,10 @@ async function speakWord(w) {
   stopAudio();
   const sid = state.session;
   setPlayerUi("playing", `원어 '${w.pron}' 낭독 중`);
-  const koLead = w.pron ? `${w.meaning}, ${w.pron}.` : `${w.meaning}.`;
-  await speak(koLead, "ko", sid);
-  if (state.session !== sid) return;
-  await sleep(160, sid);
   await speak(w.hebrew, "he", sid);
   if (state.session !== sid) return;
-  await sleep(200, sid);
-  await speak(w.desc, "ko", sid);
+  await sleep(180, sid);
+  await speak(`${w.meaning}. ${w.desc}`, "ko", sid);
   if (state.session === sid) stopAudio();
 }
 
@@ -1418,7 +1448,7 @@ async function playLoop(mode, startV) {
           $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
           for (const p of parts) {
             if (state.session !== sid) break;
-            await speak(p, "ko", sid);
+            await speak(p, "ko", sid, true);
             await sleep(180, sid);
           }
         }
