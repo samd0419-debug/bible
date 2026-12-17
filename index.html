@@ -1251,10 +1251,7 @@ function splitTts(text, lang) {
     t = t
       .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, "$1장 $2절에서 $3절")
       .replace(/(\d+)\s*[:：]\s*(\d+)\s*절?/g, "$1장 $2절")
-      // 한국어 낭독 중 히브리어 문자 때문에 끊기지 않도록 히브리어 기호 제거
-      .replace(/[\u0590-\u05FF]+/g, " ")
-      .replace(/\(\s*\)/g, "")
-      .replace(/['"]\s*['"]/g, "");
+      .replace(/[()\[\]]/g, " ");
   } else if (lang === "he") {
     t = t.replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "").replace(/[\u05BE\u05C3]/g, " ");
   }
@@ -1288,6 +1285,33 @@ function playChunk(text, lang, sid) {
 }
 
 async function speak(text, lang, sid) {
+  if (!text) return;
+  // 한국어 해석/주해 속에 히브리어(괄호 안 포함)가 섞여 있으면 구간을 나눠 원어민 음성으로 교차 낭독
+  if (lang === "ko" && /[\u0590-\u05FF]/.test(text)) {
+    const parts = text.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF])/g);
+    for (const part of parts) {
+      if (state.session !== sid) break;
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      if (/[\u0590-\u05FF]/.test(trimmed)) {
+        for (const c of splitTts(trimmed, "he")) {
+          await waitPaused(sid);
+          if (state.session !== sid) break;
+          await playChunk(c, "he", sid);
+        }
+      } else {
+        const cleaned = trimmed.replace(/^[()\[\]'".,:;\s]+|[()\[\]'"\s]+$/g, "").trim();
+        if (!cleaned) continue;
+        for (const c of splitTts(cleaned, "ko")) {
+          await waitPaused(sid);
+          if (state.session !== sid) break;
+          await playChunk(c, "ko", sid);
+        }
+      }
+    }
+    return;
+  }
+
   for (const c of splitTts(text, lang)) {
     await waitPaused(sid);
     if (state.session !== sid) break;
@@ -1299,11 +1323,9 @@ async function speakWord(w) {
   stopAudio();
   const sid = state.session;
   setPlayerUi("playing", `원어 '${w.pron}' 낭독 중`);
-  if (w.pron) {
-    await speak(w.pron, "ko", sid);
-    if (state.session !== sid) return;
-    await sleep(180, sid);
-  }
+  await speak(w.hebrew, "he", sid);
+  if (state.session !== sid) return;
+  await sleep(180, sid);
   await speak(`${w.meaning}. ${w.desc}`, "ko", sid);
   if (state.session === sid) stopAudio();
 }
@@ -1357,15 +1379,12 @@ async function playLoop(mode, startV) {
       await sleep(120, sid);
 
       if (mode === "paja") {
-        $("pSub").textContent = `${v.verse}절 본문 낭독 중`;
+        $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
-        if (data?.fullPronunciation) {
-          await sleep(200, sid);
-          $("pSub").textContent = `${v.verse}절 히브리어 발음 낭독 중`;
-          await speak(data.fullPronunciation, "ko", sid);
-          if (state.session !== sid) break;
-        }
+        await sleep(200, sid);
+        await speak(v.hebrew, "he", sid);
+        if (state.session !== sid) break;
         if (data?.coreMessage) {
           await sleep(200, sid);
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
