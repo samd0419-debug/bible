@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>다바르 (דָּבָר) — 한국어 성경 통독 · 히브리어 파자 · 정통 신학 주해</title>
+  <title>다바르 (דָּבָר) — 한국어 성경 통독 · 히브리어 핵심 원어 · 정통 신학 주해</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -253,26 +253,26 @@
       margin-top: 6px;
     }
 
-    /* 탭 2: 히브리어 파자 공부 */
+    /* 탭 2: 히브리어 핵심 원어 공부 */
     .hebrew-hero {
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       padding: 20px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       text-align: center;
     }
 
     .hero-heb-text {
       direction: rtl;
       font-family: 'Frank Ruhl Libre', serif;
-      font-size: 2.1rem;
+      font-size: 2.05rem;
       line-height: 1.8;
       color: #fff;
       margin-bottom: 10px;
     }
 
-    .hero-pronun { font-size: 0.96rem; color: var(--accent-teal); font-weight: 600; margin-bottom: 10px; }
+    .hero-pronun { font-size: 0.94rem; color: var(--accent-teal); font-weight: 600; margin-bottom: 10px; }
 
     .hero-kor-text {
       font-family: 'Noto Serif KR', serif;
@@ -291,19 +291,41 @@
       margin-bottom: 16px;
     }
 
+    /* 핵심 메시지 강조 카드 */
+    .core-msg-box {
+      background: linear-gradient(135deg, rgba(212, 163, 115, 0.16), rgba(45, 212, 191, 0.08));
+      border: 1px solid rgba(212, 163, 115, 0.42);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .core-msg-box h4 {
+      font-size: 0.96rem;
+      color: var(--accent-gold);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .core-msg-box p {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.02rem;
+      color: #fff;
+      line-height: 1.78;
+      white-space: pre-line;
+    }
+
     .paja-grid {
-      direction: rtl;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 12px;
     }
 
     .paja-card {
-      direction: ltr;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
-      padding: 15px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -315,11 +337,11 @@
       justify-content: space-between;
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
-      gap: 6px;
+      gap: 8px;
     }
 
-    .pc-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.7rem; font-weight: 700; color: var(--accent-gold); }
-    .pc-pron { font-size: 0.85rem; font-weight: 700; color: var(--accent-teal); }
+    .pc-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.75rem; font-weight: 700; color: var(--accent-gold); }
+    .pc-pron { font-size: 0.9rem; font-weight: 700; color: var(--accent-teal); }
 
     .pc-speak-btn {
       background: rgba(45, 212, 191, 0.14);
@@ -331,28 +353,21 @@
     }
     .pc-speak-btn:hover { background: var(--accent-teal); color: #0f1419; }
 
-    .pc-parts {
-      background: rgba(0, 0, 0, 0.25);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      color: var(--ink-primary);
-    }
-    .pc-parts strong { color: var(--accent-gold); }
-    .pc-meaning { font-size: 0.92rem; font-weight: 700; color: #fff; }
-    .pc-desc { font-size: 0.83rem; color: var(--ink-secondary); line-height: 1.55; }
+    .pc-meaning { font-size: 0.95rem; font-weight: 700; color: #fff; }
+    .pc-root { font-size: 0.8rem; color: var(--accent-gold); }
+    .pc-desc { font-size: 0.87rem; color: var(--ink-secondary); line-height: 1.62; }
 
-    /* 객관적 근거 박스 (공통) */
+    /* 객관적 근거 박스 */
     .basis-box {
       margin-top: 16px;
       background: rgba(96, 165, 250, 0.08);
       border: 1px solid rgba(96, 165, 250, 0.28);
       border-left: 3px solid var(--accent-blue);
       border-radius: 10px;
-      padding: 15px 17px;
+      padding: 14px 16px;
     }
-    .basis-box h4 { font-size: 0.9rem; color: var(--accent-blue); margin-bottom: 6px; }
-    .basis-box p { font-size: 0.86rem; color: var(--ink-primary); line-height: 1.68; white-space: pre-line; }
+    .basis-box h4 { font-size: 0.88rem; color: var(--accent-blue); margin-bottom: 6px; }
+    .basis-box p { font-size: 0.84rem; color: var(--ink-secondary); line-height: 1.65; white-space: pre-line; }
 
     /* 탭 3: 정통 신학 주해 */
     .theology-box { display: flex; flex-direction: column; gap: 14px; }
@@ -368,7 +383,7 @@
 
     .scholar-badge {
       display: inline-block;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       background: rgba(96, 165, 250, 0.14);
       color: var(--accent-blue);
       padding: 3px 9px;
@@ -446,7 +461,7 @@
       <span class="brand-heb">דָּבָר</span>
       <div>
         <div class="brand-title">다바르 원어 성경</div>
-        <div class="brand-sub">한국어 고속 통독 · 히브리어 초보 파자 · 정통 신학 주해</div>
+        <div class="brand-sub">한국어 고속 통독 · 히브리어 핵심 원어 · 정통 신학 주해</div>
       </div>
     </div>
     <span class="header-badge">구약 39권 전체 지원</span>
@@ -471,7 +486,7 @@
   <!-- 2. 3가지 핵심 기능 탭 -->
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="read">📖 한국어 통독 (쭉 읽기)</button>
-    <button class="tab-btn" data-tab="paja">🔍 히브리어 파자 공부</button>
+    <button class="tab-btn" data-tab="paja">🔍 히브리어 핵심 원어</button>
     <button class="tab-btn" data-tab="theology">🎓 정통 신학 주해</button>
   </nav>
 
@@ -493,13 +508,13 @@
     </div>
   </section>
 
-  <!-- 탭 2: 히브리어 파자 공부 -->
+  <!-- 탭 2: 히브리어 핵심 원어 공부 -->
   <section id="panel-paja" class="tab-panel">
     <div class="card">
       <div class="card-header">
         <div>
-          <span class="card-title" id="pajaRefTitle">창세기 1:1 — 히브리어 파자 공부</span>
-          <div style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 2px;">초보자를 위한 어근(שֹׁרֶשׁ) · 접두/접미사 분해 및 음성 풀이</div>
+          <span class="card-title" id="pajaRefTitle">창세기 1:1 — 히브리어 핵심 원어</span>
+          <div style="font-size: 0.78rem; color: var(--ink-secondary); margin-top: 2px;">원어에서 드러나는 하나님의 핵심 메시지와 중요 단어 2~3개만 압축 풀이</div>
         </div>
         <div style="display: flex; gap: 6px;">
           <button class="btn-ghost" id="btnPajaPrev">◀ 이전 절</button>
@@ -514,10 +529,11 @@
       </div>
 
       <div class="action-bar">
-        <button class="btn-teal" id="btnSpeakPajaFlow">🔊 히브리어 → 파자 풀이 전체 듣기</button>
-        <button class="btn-gold" id="btnRunPajaAi">✨ 이 구절 히브리어 파자 분석</button>
+        <button class="btn-teal" id="btnSpeakPajaFlow">🔊 히브리어 → 핵심 메시지 듣기</button>
+        <button class="btn-gold" id="btnRunPajaAi">✨ 이 구절 핵심 원어 분석</button>
       </div>
 
+      <div id="coreMessageWrap"></div>
       <div class="paja-grid" id="pajaGrid"></div>
       <div id="pajaBasisWrap"></div>
     </div>
@@ -599,21 +615,17 @@
     { id: 39, name: "말라기", chapters: 4 }
   ];
 
-  // 기본 내장 샘플 (창세기 1:1)
+  // 기본 내장 샘플 (창세기 1:1 — 핵심 메시지 + 중요 단어 3개 압축)
   const BUILTIN_PAJA = {
     "1-1-1": {
       fullPronunciation: "베레쉬트 바라 엘로힘 에트 하샤마임 베에트 하아레츠",
-      summaryForAudio: "태초에 하나님이 하늘들과 땅을 창조하셨습니다. 여기서 창조하다는 동사 '바라'는 오직 하나님만이 주어로 쓰이는 특별한 단어입니다.",
-      objectiveBasis: "본 파자 분석은 레닌그라드 사본에 기초한 마소라 본문(BHS / WLC)을 기준으로 하며, 각 단어의 3자음 어근과 형태소 분해는 스트롱 히브리어 사전(Strong's Concordance), BDB 히브리어 사전, 그리고 게세니우스(Gesenius) 히브리어 문법의 표준 형태론에 근거합니다.",
-      sources: ["BHS 마소라 본문(WLC)", "Strong's 히브리어 사전", "BDB 히브리어 사전", "Gesenius 히브리어 문법"],
-      words: [
-        { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", breakdown: "전치사 בְּ(~안에) + 명사 רֵאשִׁית(처음/시작)", root: "רֹאשׁ (로쉬, 머리/으뜸, H7218)", meaning: "태초에, 시작 안에", desc: "시간과 역사가 시작되는 절대적인 첫 시점을 뜻합니다." },
-        { hebrew: "בָּרָא", pron: "바라", breakdown: "동사 어근 בָּרָא (칼 완료 3인칭 남성 단수)", root: "בָּרָא (바라, 창조하다, H1254)", meaning: "창조하셨다", desc: "구약 전체에서 오직 하나님만 주어로 쓰이며, 무(無)에서 유(有)를 이루시는 초월적 창조를 뜻합니다." },
-        { hebrew: "אֱלֹהִים", pron: "엘로힘", breakdown: "명사 אֱלוֹהַּ(하나님) + 복수 어미 ִים(임)", root: "אֱלֹהִים (엘로힘, H430)", meaning: "하나님이", desc: "형태는 복수(장엄복수)지만 단수 동사(바라)와 결합해 충만한 권능의 유일신 하나님을 드러냅니다." },
-        { hebrew: "אֵת", pron: "에트", breakdown: "직접목적격 표지 (첫 글자 א + 끝 글자 ת)", root: "אֵת (에트, H853)", meaning: "(목적어 표지)", desc: "뒤에 오는 명사가 동사의 직접 목적어임을 알려주는 문법 표지입니다." },
-        { hebrew: "הַשָּׁמַיִם", pron: "하샤마임", breakdown: "정관사 הַ(그) + 명사 שָׁמַיִם(하늘들)", root: "שָׁמַיִם (샤마임, H8064)", meaning: "그 하늘들을", desc: "정관사가 붙어 하나님이 지으신 구체적인 우주 공간 전체를 가리킵니다." },
-        { hebrew: "וְאֵת", pron: "베에트", breakdown: "접속사 וְ(그리고) + 목적격 표지 אֵת", root: "וְ + אֵת", meaning: "그리고 (목적어)", desc: "하늘과 땅을 대등한 피조 세계로 연결합니다." },
-        { hebrew: "הָאָרֶץ", pron: "하아레츠", breakdown: "정관사 הָ(그) + 명사 אֶרֶץ(땅)", root: "אֶרֶץ (에레츠, H776)", meaning: "그 땅을", desc: "'하늘과 땅'은 고대 히브리 문학에서 우주 만물 전체를 뜻하는 대조쌍(Merism)입니다." }
+      coreMessage: "이 세상은 우연이나 신들의 싸움으로 생긴 것이 아니라, 오직 전능하신 유일신 하나님께서 시간의 첫 시작에 무(無)에서 유(有)로 주권적으로 창조하셨다는 선포입니다.",
+      objectiveBasis: "BHS 마소라 본문, BDB·HALOT 원어 사전 및 게세니우스 히브리어 문법의 표준 어휘 용례에 근거합니다.",
+      sources: ["BHS 마소라 본문", "BDB 히브리어 사전", "HALOT 원어 사전"],
+      keyWords: [
+        { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", root: "רֹאשׁ (처음·으뜸, H7218)", meaning: "태초에 (시간의 절대 시작)", desc: "단순한 옛날이 아니라, 하나님께서 시간과 역사를 처음으로 시작하신 절대적인 출발점을 뜻합니다." },
+        { hebrew: "בָּרָא", pron: "바라", root: "בָּרָא (창조하다, H1254)", meaning: "창조하셨다", desc: "구약에서 오직 하나님만 주어로 쓰이는 특별한 동사로, 아무 재료 없이 말씀으로 새 세계를 만드심을 뜻합니다." },
+        { hebrew: "אֱלֹהִים", pron: "엘로힘", root: "אֱלֹהִים (하나님, H430)", meaning: "전능하신 유일신 하나님", desc: "복수 형태지만 단수 동사(바라)와 함께 쓰여, 무한한 위엄과 충만한 권능을 지닌 한 분 하나님을 드러냅니다." }
       ]
     }
   };
@@ -745,7 +757,7 @@
           <span class="vi-num">${v.verse}절</span>
           <div class="vi-actions">
             <button class="vi-mini-btn" data-act="play" data-v="${v.verse}">▶ 여기서부터 듣기</button>
-            <button class="vi-mini-btn" data-act="paja" data-v="${v.verse}">🔍 파자 공부</button>
+            <button class="vi-mini-btn" data-act="paja" data-v="${v.verse}">🔍 핵심 원어</button>
           </div>
         </div>
         <div class="vi-kor">${v.korean}</div>
@@ -797,7 +809,7 @@
 
   function getPajaData(vObj) {
     const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
-    const saved = localStorage.getItem(`davar_paja_${key}`);
+    const saved = localStorage.getItem(`davar_paja_v2_${key}`);
     return saved ? JSON.parse(saved) : BUILTIN_PAJA[key] || null;
   }
 
@@ -807,69 +819,72 @@
     return saved ? JSON.parse(saved) : BUILTIN_THEOLOGY[key] || null;
   }
 
-  // 탭 2: 히브리어 파자 공부 렌더링
+  // 탭 2: 히브리어 핵심 원어 렌더링 (핵심 메시지 + 중요 단어 2~3개)
   function renderPajaTab() {
     const vObj = getCurrentVerseObj();
     if (!vObj) return;
     const bookObj = OT_BOOKS.find(b => b.id === state.bookId);
 
-    document.getElementById("pajaRefTitle").textContent = `${bookObj.name} ${state.chapter}:${vObj.verse} — 히브리어 파자 공부`;
+    document.getElementById("pajaRefTitle").textContent = `${bookObj.name} ${state.chapter}:${vObj.verse} — 히브리어 핵심 원어`;
     document.getElementById("pajaHebFull").textContent = vObj.hebrew;
     document.getElementById("pajaKorFull").textContent = vObj.korean;
 
     const data = getPajaData(vObj);
+    const coreWrap = document.getElementById("coreMessageWrap");
     const grid = document.getElementById("pajaGrid");
     const basisWrap = document.getElementById("pajaBasisWrap");
 
     if (data) {
       document.getElementById("pajaPronFull").textContent = `한글 발음: ${data.fullPronunciation}`;
-      grid.innerHTML = data.words.map((w, idx) => `
+      coreWrap.innerHTML = `
+        <div class="core-msg-box">
+          <h4>✨ 원어로 보는 하나님의 핵심 메시지</h4>
+          <p>${data.coreMessage}</p>
+        </div>
+      `;
+
+      const words = data.keyWords || [];
+      grid.innerHTML = words.map((w, idx) => `
         <div class="paja-card">
           <div class="pc-head">
             <div style="display:flex; align-items:center; gap:6px;">
-              <button class="pc-speak-btn" data-word-idx="${idx}" title="이 단어 풀이 듣기">🔊</button>
+              <button class="pc-speak-btn" data-word-idx="${idx}" title="이 단어 듣기">🔊</button>
               <span class="pc-pron">${w.pron}</span>
             </div>
             <span class="pc-heb" lang="he">${w.hebrew}</span>
           </div>
           <div class="pc-meaning">${w.meaning}</div>
-          <div class="pc-parts">
-            <div><strong>파자 분해:</strong> ${w.breakdown}</div>
-            <div style="margin-top: 3px;"><strong>어근:</strong> ${w.root}</div>
-          </div>
+          <div class="pc-root">어근: ${w.root}</div>
           <div class="pc-desc">${w.desc}</div>
         </div>
       `).join("");
 
       document.querySelectorAll(".pc-speak-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          const w = data.words[Number(btn.dataset.wordIdx)];
+          const w = words[Number(btn.dataset.wordIdx)];
           if (w) speakSinglePajaWord(w);
         });
       });
 
-      const basisText = data.objectiveBasis || "BHS 마소라 원문, 스트롱 히브리어 사전, BDB 사전 및 표준 히브리어 문법에 근거하여 형태소를 분해했습니다. (상단 분석 버튼을 다시 누르면 상세 근거가 업데이트됩니다.)";
-      const srcBadges = (data.sources || ["BHS 마소라 본문", "Strong's 사전", "BDB 원어 사전"]).map(s => `<span class="scholar-badge">${s}</span>`).join("");
+      const basisText = data.objectiveBasis || "BHS 마소라 본문, BDB·HALOT 원어 사전 및 표준 히브리어 문법에 근거합니다.";
+      const srcBadges = (data.sources || ["BHS 마소라 본문", "BDB 원어 사전", "HALOT 사전"]).map(s => `<span class="scholar-badge">${s}</span>`).join("");
 
       basisWrap.innerHTML = `
         <div class="basis-box">
-          <h4>📚 파자 해석의 객관적 원어 · 문헌 근거</h4>
+          <h4>📚 객관적 원어 · 문헌 근거</h4>
           <p>${basisText}</p>
           <div style="margin-top: 6px;">${srcBadges}</div>
         </div>
       `;
     } else {
-      document.getElementById("pajaPronFull").textContent = "상단 [✨ 이 구절 히브리어 파자 분석] 버튼을 누르면 한글 발음과 단어별 파자 풀이가 생성됩니다.";
-      const tokens = vObj.hebrew.split(/\s+/).filter(Boolean);
-      grid.innerHTML = tokens.map((w, i) => `
-        <div class="paja-card">
-          <div class="pc-head">
-            <span class="pc-pron">단어 ${i + 1}</span>
-            <span class="pc-heb" lang="he">${w}</span>
-          </div>
-          <div class="pc-desc">파자 분석 버튼을 눌러 어근과 접두·접미사 풀이를 확인하세요.</div>
+      document.getElementById("pajaPronFull").textContent = "우측의 [✨ 이 구절 핵심 원어 분석] 버튼을 누르면 하나님의 핵심 메시지와 중요 단어 2~3개가 정리됩니다.";
+      coreWrap.innerHTML = "";
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; padding: 28px 16px; text-align: center; color: var(--ink-secondary); background: var(--bg-elevated); border-radius: 12px;">
+          복잡한 문법 대신 <strong>원어에서 하나님이 말씀하시는 핵심 메시지</strong>와 <strong>가장 중요한 단어 2~3개</strong>만 간결하게 풀어드립니다.<br/>
+          상단의 <strong>[✨ 이 구절 핵심 원어 분석]</strong> 버튼을 눌러보세요.
         </div>
-      `).join("");
+      `;
       basisWrap.innerHTML = "";
     }
   }
@@ -981,17 +996,17 @@
     }
   }
 
-  // 2) 파자 단어 1개 듣기
+  // 2) 핵심 단어 1개 듣기
   async function speakSinglePajaWord(w) {
     stopSpeech();
     const mySession = state.playSessionId;
-    setPlayingUi(true, `단어 '${w.pron}' 풀이 낭독 중...`);
+    setPlayingUi(true, `핵심 단어 '${w.pron}' 낭독 중...`);
     const text = `${w.pron}. 뜻은 ${w.meaning}. ${w.desc}`;
     await speakUtterance(text, "ko-KR", mySession);
     if (state.playSessionId === mySession) stopSpeech();
   }
 
-  // 3) 히브리어 -> 파자 풀이 전체 한국어 음성 듣기
+  // 3) 히브리어 -> 핵심 메시지 & 중요 단어 2~3개 듣기
   document.getElementById("btnSpeakPajaFlow").addEventListener("click", async () => {
     stopSpeech();
     const mySession = state.playSessionId;
@@ -1011,32 +1026,32 @@
     }
 
     if (state.playSessionId !== mySession) return;
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(r => setTimeout(r, 300));
 
-    setPlayingUi(true, "2단계: 한국어 본문 및 요약 낭독 중...");
+    setPlayingUi(true, "2단계: 한국어 성경 본문 낭독 중...");
     await speakUtterance(vObj.korean, "ko-KR", mySession);
 
     if (pajaData) {
       if (state.playSessionId !== mySession) return;
-      if (pajaData.summaryForAudio) {
+      if (pajaData.coreMessage) {
         await new Promise(r => setTimeout(r, 250));
-        await speakUtterance(`전체 원어 요약입니다. ${pajaData.summaryForAudio}`, "ko-KR", mySession);
+        playerSub.textContent = "3단계: 하나님의 핵심 메시지 낭독 중...";
+        await speakUtterance(`원어에서 드러나는 핵심 메시지입니다. ${pajaData.coreMessage}`, "ko-KR", mySession);
       }
 
-      // 단어별 파자 풀이 순차 낭독
-      for (let i = 0; i < (pajaData.words || []).length; i++) {
+      const words = pajaData.keyWords || [];
+      for (let i = 0; i < words.length; i++) {
         if (state.playSessionId !== mySession) break;
-        const w = pajaData.words[i];
-        playerSub.textContent = `3단계: 단어 파자 풀이 (${i + 1}/${pajaData.words.length}) — ${w.pron}`;
-        const cleanText = `${w.pron}. 뜻은 ${w.meaning}. ${w.desc}`;
-        await speakUtterance(cleanText, "ko-KR", mySession);
+        const w = words[i];
+        playerSub.textContent = `4단계: 핵심 단어 (${i + 1}/${words.length}) — ${w.pron}`;
+        await speakUtterance(`${w.pron}. ${w.meaning}. ${w.desc}`, "ko-KR", mySession);
         await new Promise(r => setTimeout(r, 200));
       }
     }
 
     if (state.playSessionId === mySession) {
       stopSpeech();
-      playerSub.textContent = "파자 풀이 낭독 완료";
+      playerSub.textContent = "핵심 원어 낭독 완료";
     }
   });
 
@@ -1090,7 +1105,7 @@
     return JSON.parse(json.candidates[0].content.parts[0].text);
   }
 
-  // 파자 분석 생성
+  // 핵심 원어 분석 생성 (간결·핵심 메시지 중심)
   document.getElementById("btnRunPajaAi").addEventListener("click", async () => {
     const vObj = getCurrentVerseObj();
     if (!vObj) return;
@@ -1098,38 +1113,39 @@
     const ref = `${bookObj.name} ${state.chapter}:${vObj.verse}`;
     const btn = document.getElementById("btnRunPajaAi");
     const orig = btn.innerHTML;
-    btn.innerHTML = `<span class="loader"></span> 파자 분석 중...`;
+    btn.innerHTML = `<span class="loader"></span> 핵심 원어 분석 중...`;
     btn.disabled = true;
 
     try {
-      const prompt = `당신은 히브리어 완전 초보자를 가르치는 구약 원어 학자입니다. 다음 구절을 단어별로 파자(접두사·어근·접미사 형태소 분해)하여 알기 쉽게 설명하고, 반드시 어떤 객관적 원어 사전·문법서·사본을 근거로 분석했는지 명시해 주세요.
+      const prompt = `당신은 히브리어 초보자에게 성경 원어에 담긴 하나님의 핵심 메시지를 명쾌하게 전하는 구약 원어 학자입니다.
+불필요한 문법 용어나 조사·접속사 분해는 빼고, 이 구절에서 가장 중요한 핵심 히브리어 단어 2~3개만 엄선해 간결하게 설명해 주세요.
+
 구절: ${ref}
 히브리어: ${vObj.hebrew}
 한국어: ${vObj.korean}
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
-  "fullPronunciation": "구절 전체의 히브리어 발음을 한국어 한글로 자연스럽게 표기",
-  "summaryForAudio": "초보자가 귀로 들었을 때 이해하기 쉽게 이 구절의 핵심 히브리어 단어 뜻을 2~3문장으로 요약",
-  "objectiveBasis": "이 파자 분석의 객관적 문헌·사전·문법적 근거 설명 (예: BHS 마소라 본문, 스트롱 히브리어 사전, BDB/HALOT 사전, 게세니우스 문법 등 구체적 근거)",
-  "sources": ["근거 문헌 또는 사전 이름 3~4개 배열"],
-  "words": [
+  "fullPronunciation": "구절 전체의 히브리어 발음을 한글로 자연스럽게 표기",
+  "coreMessage": "원어를 통해 하나님이 이 구절에서 말씀하시고자 하는 핵심 메시지 (초보자가 단번에 이해할 수 있게 2~3문장으로 명쾌하게)",
+  "objectiveBasis": "이 해석이 근거한 객관적 원어 사전·문법서(BHS, BDB, HALOT, Strong's 등) 1문장 요약",
+  "sources": ["참고한 원어 사전/문헌 2~3개 배열"],
+  "keyWords": [
     {
-      "hebrew": "히브리어 단어",
-      "pron": "한글 발음 표기",
-      "breakdown": "접두사 + 어근 + 접미사 형태로 알기 쉽게 파자 분해",
-      "root": "히브리어 3자음 어근(שֹׁרֶשׁ)과 한글 발음, 스트롱번호",
-      "meaning": "한국어 직역 뜻",
-      "desc": "초보자가 귀로 들어도 이해하기 쉬운 단어 설명 1~2문장"
+      "hebrew": "구절에서 가장 중요한 핵심 히브리어 단어 (2~3개만 선정)",
+      "pron": "한글 발음",
+      "root": "어근과 스트롱 번호 (간단히)",
+      "meaning": "핵심 뜻 (짧고 명확하게)",
+      "desc": "이 단어가 하나님의 핵심 메시지를 어떻게 드러내는지 1~2문장으로 쉽게 설명"
     }
   ]
 }`;
       const result = await callGeminiJson(prompt);
       const key = `${state.bookId}-${state.chapter}-${vObj.verse}`;
-      localStorage.setItem(`davar_paja_${key}`, JSON.stringify(result));
+      localStorage.setItem(`davar_paja_v2_${key}`, JSON.stringify(result));
       renderPajaTab();
     } catch (err) {
-      alert("파자 분석 오류: " + err.message);
+      alert("핵심 원어 분석 오류: " + err.message);
     } finally {
       btn.innerHTML = orig;
       btn.disabled = false;
