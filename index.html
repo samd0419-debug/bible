@@ -1524,7 +1524,18 @@ function splitTts(text, lang) {
         return v + (m[j] || j);
       })
       .replace(/\s*[·ㆍ∙・]\s*/g, ", ")
-      .replace(/[()\[\]]/g, " ");
+      // 괄호 안 한글 보충 설명은 쉼표(,)처럼 한 템포 쉬고 읽기 (뒤에 조사가 바로 붙으면 닫는 쉼표 생략)
+      .replace(/[（(]\s*([^()（）]*[가-힣][^()（）]*)\s*[）)]/g, (m, inner, offset, full) => {
+        const after = full.slice(offset + m.length);
+        const hasJosa = /^(?:에서|으로|께서|부터|까지|처럼|보다|[은는이가을를의에로와과도만])(?=\s|[.,?!'"”’]|$)/.test(after);
+        return hasJosa ? `, ${inner.trim()}` : `, ${inner.trim()}, `;
+      })
+      .replace(/[()\[\]]/g, " ")
+      .replace(/\s+,/g, ",")
+      .replace(/,\s*,+/g, ", ")
+      .replace(/^\s*,\s*/, "")
+      .replace(/,\s*([.?!。])/g, "$1")
+      .replace(/,\s*$/, "");
   } else if (lang === "he") {
     t = t.replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "").replace(/[\u05BE\u05C3]/g, " ");
   }
