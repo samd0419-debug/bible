@@ -415,6 +415,55 @@
     .v-mini:hover { background: var(--gold); color: #0a0e14; font-weight: 700; }
     .v-kor { font-family: 'Noto Serif KR', serif; font-size: var(--read-size); line-height: 1.78; word-break: keep-all; }
     .v-heb { direction: rtl; unicode-bidi: isolate; text-align: right; font-family: 'Frank Ruhl Libre', serif; font-size: var(--heb-size); line-height: 1.75; color: var(--sub); margin-top: 6px; }
+    /* 형광펜 하이라이트 */
+    .v-kor-text {
+      border-radius: 4px;
+      padding: 1px 0;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+      transition: background 0.18s ease;
+    }
+    .v-item.hl-yellow .v-kor-text { background: rgba(250, 204, 21, 0.24); padding: 1px 4px; }
+    .v-item.hl-mint .v-kor-text   { background: rgba(45, 212, 191, 0.22); padding: 1px 4px; }
+    .v-item.hl-pink .v-kor-text   { background: rgba(244, 114, 182, 0.22); padding: 1px 4px; }
+    .v-item.hl-blue .v-kor-text   { background: rgba(96, 165, 250, 0.24); padding: 1px 4px; }
+    .v-mini.hl-btn { display: inline-flex; align-items: center; gap: 3px; }
+    .v-mini.hl-btn svg { width: 12px; height: 12px; }
+    .v-mini.hl-btn.has-hl { color: var(--gold); background: rgba(226, 176, 122, 0.16); }
+    .hl-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(10, 14, 20, 0.72);
+      border: 1px solid var(--border-hi);
+      width: fit-content;
+    }
+    .hl-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hl-dot.active { border-color: #fff; transform: scale(1.1); }
+    .hl-dot[data-hl="yellow"] { background: #facc15; }
+    .hl-dot[data-hl="mint"]   { background: #2dd4bf; }
+    .hl-dot[data-hl="pink"]   { background: #f472b6; }
+    .hl-dot[data-hl="blue"]   { background: #60a5fa; }
+    .hl-dot[data-hl="clear"]  {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-hi);
+      color: var(--sub);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .hl-dot[data-hl="clear"]:hover { color: #fff; background: rgba(239, 68, 68, 0.25); }
 
     /* 탭 2: 원어 */
     .hero {
@@ -1413,6 +1462,37 @@ function loadProgress() {
 }
 loadProgress();
 
+// --- 형광펜 기록 (기기 내 자동 저장) ---
+const HL_KEY = "davar_highlights_v1";
+let highlights = {};
+let hlOpenVerse = null;
+
+function loadHighlights() {
+  try {
+    const raw = localStorage.getItem(HL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") highlights = parsed;
+    }
+  } catch { highlights = {}; }
+}
+loadHighlights();
+
+function saveHighlights() {
+  try { localStorage.setItem(HL_KEY, JSON.stringify(highlights)); } catch {}
+}
+
+function getHighlight(b, c, v) {
+  return highlights[`${b}-${c}-${v}`] || "";
+}
+
+function setHighlight(b, c, v, color) {
+  const k = `${b}-${c}-${v}`;
+  if (!color || color === "clear" || highlights[k] === color) delete highlights[k];
+  else highlights[k] = color;
+  saveHighlights();
+}
+
 function saveProgress() {
   try { localStorage.setItem(PROG_KEY, JSON.stringify(readProgress)); } catch {}
 }
@@ -1723,6 +1803,7 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
   state.verses = chapterCache[ck];
   $("readCount").textContent = `총 ${state.verses.length}절`;
   const v = Math.min(Math.max(1, Number(targetVerse) || 1), state.verses.length);
+  hlOpenVerse = null;
   fillVerses(state.verses.length, v);
   renderList();
   selectVerse(v, true, !autoAi);
@@ -1743,28 +1824,54 @@ async function nextChapter(sid) {
 // --- 렌더링 ---
 function renderList() {
   const showHeb = $("chkHeb").checked;
-  $("verseList").innerHTML = state.verses.map(v => `
-    <div class="v-item" id="v-${v.verse}" data-v="${v.verse}">
+  const hlIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>`;
+  $("verseList").innerHTML = state.verses.map(v => {
+    const hl = getHighlight(state.bookId, state.chapter, v.verse);
+    const isSel = v.verse === state.verse;
+    const isPlaying = state.playing && state.playMode === "korean" && v.verse === state.verse;
+    const cls = ["v-item", hl ? `hl-${hl}` : "", isSel ? "selected" : "", isPlaying ? "playing" : ""].filter(Boolean).join(" ");
+    const hlBar = hlOpenVerse === v.verse ? `
+      <div class="hl-bar" role="group" aria-label="형광펜 색상 선택">
+        <button class="hl-dot${hl === "yellow" ? " active" : ""}" data-hl="yellow" title="노랑"></button>
+        <button class="hl-dot${hl === "mint" ? " active" : ""}" data-hl="mint" title="민트"></button>
+        <button class="hl-dot${hl === "pink" ? " active" : ""}" data-hl="pink" title="분홍"></button>
+        <button class="hl-dot${hl === "blue" ? " active" : ""}" data-hl="blue" title="하늘"></button>
+        <button class="hl-dot" data-hl="clear" title="형광펜 지우기">✕</button>
+      </div>` : "";
+    return `
+    <div class="${cls}" id="v-${v.verse}" data-v="${v.verse}">
       <div class="v-top">
         <span class="v-num">${v.verse}절</span>
         <div class="v-btns">
+          <button class="v-mini hl-btn${hl ? " has-hl" : ""}" data-act="hl" title="형광펜">${hlIcon}</button>
           <button class="v-mini" data-act="play">▶ 듣기</button>
           <button class="v-mini" data-act="paja">원어</button>
         </div>
       </div>
-      <div class="v-kor">${escapeHtml(v.korean)}</div>
+      <div class="v-kor"><span class="v-kor-text">${escapeHtml(v.korean)}</span></div>
       ${showHeb ? `<div class="v-heb" lang="he">${escapeHtml(v.hebrew)}</div>` : ""}
-    </div>
-  `).join("");
+      ${hlBar}
+    </div>`;
+  }).join("");
 }
 
 $("verseList").addEventListener("click", (e) => {
   const item = e.target.closest(".v-item");
   if (!item) return;
   const vNum = Number(item.dataset.v);
+  const hlDot = e.target.closest(".hl-dot");
+  if (hlDot) {
+    setHighlight(state.bookId, state.chapter, vNum, hlDot.dataset.hl);
+    hlOpenVerse = null;
+    renderList();
+    return;
+  }
   const btn = e.target.closest(".v-mini");
   if (btn) {
-    if (btn.dataset.act === "play") {
+    if (btn.dataset.act === "hl") {
+      hlOpenVerse = (hlOpenVerse === vNum) ? null : vNum;
+      renderList();
+    } else if (btn.dataset.act === "play") {
       unlockAudio();
       setPlayMode("korean");
       selectVerse(vNum, false, true);
