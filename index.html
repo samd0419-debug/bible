@@ -1697,7 +1697,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v16_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v17_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -1743,10 +1743,10 @@ function pruneOldCache(force = false) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
-      if (/^davar_v([1-9]|1[0-5])_/.test(k)) {
+      if (/^davar_v([1-9]|1[0-6])_/.test(k)) {
         localStorage.removeItem(k);
         i--;
-      } else if (k.startsWith("davar_v16_")) {
+      } else if (k.startsWith("davar_v17_")) {
         aiKeys.push(k);
       }
     }
@@ -2048,14 +2048,16 @@ function expandBookAbbr(text) {
   return String(text).replace(BOOK_ABBR_RE, (_, pre, abbr) => pre + BOOK_ABBR_MAP[abbr] + " ");
 }
 
-// "1:4는" -> "1:4은", "1:4가" -> "1:4이" 등 '절'(받침 ㄹ)에 맞게 표기 조사 보정
+// "1:4는" -> "1:4은", "1:4가" -> "1:4이" 등 조사 보정 및 '입다가의' 같은 인물명 조사 오기 자동 정리
 function fixVerseParticles(text) {
   if (!text) return "";
   const map = { "는": "은", "가": "이", "를": "을", "와": "과", "랑": "이랑", "으로": "로" };
-  return String(text).replace(
-    /(\d+\s*[:：]\s*\d+(?:\s*[-~–]\s*\d+)?)\s*(으로|는|가|를|와|랑)(?=\s|[.,?!)'"”’]|$)/g,
-    (_, ref, josa) => `${ref}${map[josa] || josa}`
-  );
+  return String(text)
+    .replace(/입다가(가|는|를|의|에게|와|도|만|라는|이)(?=[\s.,?!)'"”’]|$)/g, "입다$1")
+    .replace(
+      /(\d+\s*[:：]\s*\d+(?:\s*[-~–]\s*\d+)?)\s*(으로|는|가|를|와|랑)(?=\s|[.,?!)'"”’]|$)/g,
+      (_, ref, josa) => `${ref}${map[josa] || josa}`
+    );
 }
 
 // 성경 장·절 및 한자어 단위 숫자를 한글로 변환 (예: 7 -> "칠", 119 -> "백십구", 1000 -> "천")
@@ -2464,11 +2466,13 @@ function makePrompt(mode, ref, v, ctxText = "") {
   const ctxBlock = ctxText
     ? `\n[앞뒤 성경 본문 문맥 (개역한글 · 인물·지명·사실 교차 검증 기준)]\n${ctxText}\n`
     : "";
-  const factCheckRule = `[인물·지명·역사적 사실 교차 검증 및 모호·모순 표현 금지 원칙]
+  const factCheckRule = `[인물·지명 표기 통일, 역사적 사실 교차 검증 및 모호·모순 표현 금지 원칙]
+- **인물명·지명 표준 표기 통일 (개역한글 기준):** 모든 성경 인물과 지명은 반드시 **개역한글(KRV) 표준 명칭**으로 정확하고 일관되게 표기하세요. 다른 번역본(공동번역·새번역 등) 표기나 히브리어 음차를 임의로 섞어 쓰지 마세요.
+- **조사 분리 철저 (이름 오기 금지):** 성경 본문에 붙은 한국어 조사(가·이·는·은·을·를·의·에게·와·과 등)를 인물이나 지명 이름의 일부로 절대 착각하지 마세요. (예: 본문의 '입다가'에서 인물 이름은 반드시 **'입다'**이며 '가'는 조사입니다. '입다가의', '입다가가', '입다가라는'처럼 조사를 이름에 붙여 쓰는 오류를 절대 내지 마세요.)
 - 본문에 '그', '그가', '그들', '이 사람' 같은 대명사가 나올 때는 기억에 의존해 추측하지 말고, 반드시 위에 제공된 [앞뒤 성경 본문 문맥]에서 직접 확인한 인물명·지명·사건만 사용하세요. (예: 사사기 12:9의 '그가'는 12:8의 '베들레헴 입산'이며, 기드온 등 다른 사사와 절대 혼동하지 마세요.)
 - '마지막 사사 중 한 명', '유일한 ~ 중 하나', '최초의 ~ 중 하나'처럼 논리적으로 모순되거나 오해를 부르는 모호한 수식어를 절대 쓰지 마세요.
 - '처음', '마지막', '유일한', '가장 ~한' 같은 최상급·순서 표현은 성경 본문과 성경 전체의 역사적 순서가 100% 확실할 때만 사용하세요. (예: 사사기에 기록된 마지막 사사는 삼손이며, 입산·엘론·압돈 등은 '사사 시대 후반부의 소사사'로 정확히 표현하세요.)
-- 최종 답변을 작성하기 전에 모든 인물명, 지명, 직분(사사·왕·선지자), 시대적 순서, 숫자(자녀 수·통치 연수 등), 사건의 주체가 제공된 성경 본문 및 앞뒤 문맥과 100% 일치하는지 내부적으로 반드시 크로스 체크하세요.
+- 최종 답변을 작성하기 전에 모든 인물명(조사 분리 여부 포함), 지명, 직분(사사·왕·선지자), 시대적 순서, 숫자(자녀 수·통치 연수 등), 사건의 주체가 제공된 성경 본문 및 앞뒤 문맥과 100% 일치하는지 내부적으로 반드시 크로스 체크하세요.
 - 본문과 앞뒤 문맥에서 직접 확인되지 않는 인명·지명·세부 사실은 임의로 지어내거나 단정하지 마세요.`;
 
   if (mode === "map") {
