@@ -943,7 +943,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v9_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v10_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -982,6 +982,42 @@ function numToSinoKo(numStr) {
   if (t > 0) out += (t === 1 ? "" : d[t]) + "십";
   if (o > 0) out += d[o];
   return out;
+}
+
+// 고유어 수사 및 서수 변환 (예: 3째 -> "셋째", 3번째 -> "세 번째", 3가지 -> "세 가지")
+function numToNativeKo(num, modifier = false) {
+  const n = parseInt(num, 10);
+  if (isNaN(n) || n <= 0 || n >= 100) return String(num);
+  const ones = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉"];
+  const onesMod = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"];
+  const tens = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"];
+  const t = Math.floor(n / 10), o = n % 10;
+  if (t === 0) return modifier ? onesMod[o] : ones[o];
+  if (o === 0) return (modifier && t === 2) ? "스무" : tens[t];
+  return tens[t] + (modifier ? onesMod[o] : ones[o]);
+}
+
+function fixKoreanOrdinals(text) {
+  if (!text) return "";
+  const ordMap = { 1: "첫째", 2: "둘째", 3: "셋째", 4: "넷째" };
+  return String(text)
+    .replace(/(\d+)\s*번\s*째/g, (_, n) => {
+      const num = parseInt(n, 10);
+      if (num === 1) return "첫 번째";
+      return (num >= 2 && num <= 99 ? numToNativeKo(num, true) : n) + " 번째";
+    })
+    .replace(/(\d+)\s*째/g, (_, n) => {
+      const num = parseInt(n, 10);
+      if (ordMap[num]) return ordMap[num];
+      if (num >= 5 && num <= 99) return numToNativeKo(num, true) + "째";
+      return n + "째";
+    })
+    .replace(/(^|[\s'"‘“(])(일|이|삼|사)째/g, (_, pre, w) => pre + ({ "일": "첫", "이": "둘", "삼": "셋", "사": "넷" }[w]) + "째")
+    .replace(/(^|[\s'"‘“(])(두|세|네)째/g, (_, pre, w) => pre + ({ "두": "둘", "세": "셋", "네": "넷" }[w]) + "째")
+    .replace(/(\d+)\s*(가지|번|개|명|곳|마리|살)(?=\s|[.,?!'"”’]|$)/g, (_, n, unit) => {
+      const num = parseInt(n, 10);
+      return (num >= 1 && num <= 20 ? numToNativeKo(num, true) : n) + " " + unit;
+    });
 }
 
 function getVerifyLinks(bObj, chapter, verse) {
@@ -1511,7 +1547,7 @@ function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
   if (lang === "ko") {
     // 괄호 안 한자 제거 및 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
-    t = fixVerseParticles(stripParenHanja(t))
+    t = fixKoreanOrdinals(fixVerseParticles(stripParenHanja(t)))
       .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
         `${numToSinoKo(c)}장 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
@@ -1669,6 +1705,34 @@ async function speakMixedKoHe(text, sid) {
 async function speak(text, lang, sid, hebMode = "ko-first") {
   if (!text) return;
   if (lang === "ko") text = stripParenHanja(text);
+
+  // ko-pron 모드 (핵심 원어 '하나님의 핵심 메시지'): 한국어 음성으로 완성도 높은 히브리어 발음과 한국어 뜻을 자연스럽게 함께 낭독
+  if (lang === "ko" && hebMode === "ko-pron") {
+    let spoken = text
+      // 1) 따옴표 안 '한국어 뜻(히브리어[한국어 발음])' -> '한국어 발음, 한국어 뜻'
+      .replace(/([‘“'"])([^‘“'"()]{1,28}?)\s*\([^()]*[\u0590-\u05FF][^()]*\[([^\]]+)\][^()]*\)([’”'"])/g,
+        (_, q1, ko, pron, q2) => `${q1}${pron.trim()}, ${ko.trim()}${q2}`
+      )
+      // 2) 일반 '한국어(히브리어[한국어 발음])' -> '한국어 발음, 한국어' (뒤의 조사 유지)
+      .replace(/([가-힣]+)\s*\([^()]*[\u0590-\u05FF][^()]*\[([^\]]+)\][^()]*\)/g,
+        (_, ko, pron) => `${pron.trim()}, ${ko.trim()}`
+      )
+      // 3) '히브리어[한국어 발음](한국어 뜻)' -> '한국어 발음, 한국어 뜻'
+      .replace(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*\s*\[([^\]]+)\]\s*\(([^()]+)\)/g,
+        (_, pron, ko) => `${pron.trim()}, ${ko.trim()}`
+      )
+      // 4) 단독 '히브리어[한국어 발음]' -> '한국어 발음'
+      .replace(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*\s*\[([^\]]+)\]/g,
+        (_, pron) => pron.trim()
+      )
+      // 5) 혹시 발음 표기가 없는 괄호 히브리어만 남은 경우 정리
+      .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+      .replace(/\(\s*\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    await speakMixedKoHe(spoken, sid);
+    return;
+  }
 
   // skip-he 모드: 괄호 안 히브리어만 건너뛰고, 괄호 밖에 문장 성분으로 직접 나온 히브리어는 원어민 음성으로 낭독
   if (lang === "ko" && hebMode === "skip-he") {
@@ -1828,7 +1892,7 @@ async function playLoop(mode, startV) {
           await sleep(200, sid);
           markReading(document.querySelector("#panel-paja .msg-box"));
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
-          await speak(data.coreMessage, "ko", sid, "skip-he");
+          await speak(data.coreMessage, "ko", sid, "ko-pron");
         }
       } else if (mode === "theology") {
         markReading(document.querySelector("#panel-theology .card-head"));
