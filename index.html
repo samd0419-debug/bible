@@ -471,6 +471,15 @@
     .badge { display: inline-block; font-size: .72rem; background: rgba(96,165,250,.14); color: var(--blue); padding: 2px 8px; border-radius: 99px; margin: 6px 4px 0 0; }
 
     .empty-box { padding: 28px 14px; text-align: center; color: var(--sub); background: var(--elevated); border-radius: var(--r); font-size: .88rem; }
+    .reading-now {
+      border-color: var(--teal) !important;
+      box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35), 0 8px 24px rgba(45, 212, 191, 0.12);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+    .theo-sec.reading-now {
+      border-left-color: var(--teal);
+      background: rgba(45, 212, 191, 0.08);
+    }
 
     /* =========================================================================
        하단 플로팅 글래스모피즘 컨트롤 바
@@ -998,8 +1007,32 @@ async function setWakeLock(on) {
     }
   } catch {}
 }
+// 현재 낭독 중인 본문 요소를 상단 고정 헤더와 하단 플레이어 사이 중앙으로 부드럽게 자동 스크롤
+function scrollToReadingEl(el) {
+  if (!el || document.hidden) return;
+  const panel = el.closest(".panel");
+  if (panel && !panel.classList.contains("active")) return;
+  const headerH = document.querySelector(".sticky-top")?.offsetHeight || 100;
+  const playerH = document.querySelector(".player")?.offsetHeight || 86;
+  const rect = el.getBoundingClientRect();
+  const visibleH = Math.max(120, window.innerHeight - headerH - playerH);
+  const targetTop = window.scrollY + rect.top - headerH - Math.max(14, (visibleH - rect.height) * 0.35);
+  window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+}
+
+function markReading(el) {
+  document.querySelectorAll(".reading-now").forEach(x => x.classList.remove("reading-now"));
+  if (!el) return;
+  el.classList.add("reading-now");
+  scrollToReadingEl(el);
+}
+
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.playing && !state.paused) setWakeLock(true);
+  if (document.visibilityState === "visible" && state.playing && !state.paused) {
+    setWakeLock(true);
+    const activeEl = document.querySelector(".panel.active .reading-now") || document.querySelector(".panel.active .v-item.playing");
+    if (activeEl) scrollToReadingEl(activeEl);
+  }
 });
 
 // --- 성경 로드 ---
@@ -1116,7 +1149,9 @@ function selectVerse(vNum, scroll = false, skipAi = false) {
     el.classList.toggle("selected", Number(el.dataset.v) === state.verse);
   });
   if (state.playing) updateMediaSession();
-  if (scroll && !document.hidden) $("v-" + state.verse)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (scroll && !document.hidden) {
+    if (state.tab === "read") scrollToReadingEl($("v-" + state.verse));
+  }
 
   renderPaja();
   renderTheo();
@@ -1188,7 +1223,7 @@ $("pajaBody").addEventListener("click", (e) => {
   if (!card) return;
   const data = getSaved("paja", getVerse());
   const w = data?.keyWords?.[Number(card.dataset.w)];
-  if (w) { unlockAudio(); speakWord(w); }
+  if (w) { unlockAudio(); speakWord(w, card); }
 });
 
 function renderTheo() {
@@ -1206,9 +1241,9 @@ function renderTheo() {
     const basis = data.objectiveBasis || "정통 개혁주의 역사적·문법적 해석법에 따라 BHS·BDB·HALOT 및 공인된 학술 주석서들의 합의를 근거로 정리되었습니다.";
     $("theoBody").innerHTML = `
       <div class="theo-list">
-        <div class="theo-sec"><h4>1. 히브리어 원문과 문맥에 나타난 본래 의도</h4><p>${fixVerseParticles(data.intent)}</p></div>
-        <div class="theo-sec"><h4>2. 원어 문법 및 사전학적(BDB·HALOT) 근거</h4><p>${fixVerseParticles(data.grammar || data.grammarAndLexicon || "")}</p></div>
-        <div class="theo-sec"><h4>3. 고대 근동 및 구속사적 배경</h4><p>${fixVerseParticles(data.context || data.historicalContext || "")}</p></div>
+        <div class="theo-sec" id="theo-sec-0"><h4>1. 히브리어 원문과 문맥에 나타난 본래 의도</h4><p>${fixVerseParticles(data.intent)}</p></div>
+        <div class="theo-sec" id="theo-sec-1"><h4>2. 원어 문법 및 사전학적(BDB·HALOT) 근거</h4><p>${fixVerseParticles(data.grammar || data.grammarAndLexicon || "")}</p></div>
+        <div class="theo-sec" id="theo-sec-2"><h4>3. 고대 근동 및 구속사적 배경</h4><p>${fixVerseParticles(data.context || data.historicalContext || "")}</p></div>
         <div class="basis-box" style="margin-top:0;">
           <h4>객관적 해석 방법론 및 참고 학술 문헌</h4>
           <p>${basis}</p>
@@ -1446,6 +1481,7 @@ function stopAudio() {
   resumeQueue.splice(0).forEach(fn => fn());
   setPlayerUi("idle", "정지됨");
   document.querySelectorAll(".v-item.playing").forEach(el => el.classList.remove("playing"));
+  document.querySelectorAll(".reading-now").forEach(el => el.classList.remove("reading-now"));
 }
 
 async function waitPaused(sid) {
@@ -1519,9 +1555,69 @@ function playChunk(text, lang, sid) {
   });
 }
 
+// 문장 내 '한국어 단어(히브리어)' 쌍을 추출하고, 한국어만 매끄럽게 이어지도록 정리
+function extractSentenceHebrewPairs(sentence) {
+  const pairs = [];
+  const seenHeb = new Set();
+  const hebRe = /[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF]/g;
+
+  const pickKoBefore = (prefix) => {
+    const mCurly = prefix.match(/[‘“]([^‘“’”]{1,28})\s*$/);
+    if (mCurly) return mCurly[1].trim();
+    for (const q of ["'", '"']) {
+      if ((prefix.split(q).length - 1) % 2 === 1) {
+        const cand = prefix.slice(prefix.lastIndexOf(q) + 1).trim();
+        if (cand.length >= 1 && cand.length <= 28) return cand;
+      }
+    }
+    const mW = prefix.match(/([가-힣]+(?:\s+[가-힣]+){0,2})\s*$/);
+    if (!mW) return "";
+    const words = mW[1].trim().split(/\s+/);
+    const last = words[words.length - 1];
+    if (words.length >= 2 && /^(있었으며|있으며|있는|있고|하는|되는|하며|하고|했다|하였다|되어|되고|없이|없고)$/.test(last)) {
+      if (words.length >= 3 && words[words.length - 2].length <= 2 && words[words.length - 3].length <= 2) {
+        return words.slice(-3).join(" ");
+      }
+      return words.slice(-2).join(" ");
+    }
+    return last;
+  };
+
+  // "히브리어(한국어)" 순서가 있으면 "한국어(히브리어)"로 정규화
+  const norm = sentence.replace(
+    /(['"‘“]?)([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)\s*\(([^()]*[가-힣][^()]*)\)(['"’”]?)/g,
+    (_, q1, heb, ko, q2) => `${q1}${ko}(${heb})${q2}`
+  );
+
+  const parenRe = /\(([^()]*[\u0590-\u05FF][^()]*)\)/g;
+  let m;
+  while ((m = parenRe.exec(norm)) !== null) {
+    const inner = m[1];
+    const hebList = inner.match(hebRe) || [];
+    const heb = hebList.map(h => h.trim()).filter(Boolean).join(" ").trim();
+    if (!heb || seenHeb.has(heb)) continue;
+    const koInParen = inner.replace(/[\u0590-\u05FF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
+    const koBefore = pickKoBefore(norm.slice(0, m.index));
+    const koLabel = koBefore || koInParen;
+    seenHeb.add(heb);
+    pairs.push({ ko: koLabel, heb });
+  }
+
+  const clean = norm
+    .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+    .replace(/[\u0590-\u05FF]+/g, " ")
+    .replace(/['"‘“]\s*['"’”]/g, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return { clean, pairs };
+}
+
 async function speak(text, lang, sid, hebMode = "ko-first") {
   if (!text) return;
   if (lang === "ko") text = stripParenHanja(text);
+
   // skip-he 모드: 괄호 안에 히브리어가 표기되어 있더라도 읽지 않고 한국어만 자연스럽게 낭독
   if (lang === "ko" && hebMode === "skip-he") {
     const cleanedText = text
@@ -1538,27 +1634,17 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
     return;
   }
 
-  // 한국어 해석/주해 속에 히브리어(괄호 안 포함)가 섞여 있으면 구간을 나눠 원어민 음성으로 교차 낭독
-  if (lang === "ko" && /[\u0590-\u05FF]/.test(text)) {
-    let normalized = text;
-    if (hebMode === "he-first") {
-      // 정통 주해 '원어 문법 및 사전학적 근거': "한국어(히브리어)"가 섞여 있으면 "히브리어 한국어"로 재배치해 히브리어 먼저 낭독
-      normalized = normalized.replace(
-        /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF][^()]*)\)/g,
-        (m, ko, inner) => {
-          const heb = (inner.match(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*/g) || []).join(" ").trim();
-          const rest = inner.replace(/[\u0590-\u05FF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
-          if (!heb) return m;
-          return rest ? `${heb} ${ko} (${rest})` : `${heb} ${ko}`;
-        }
-      );
-    } else {
-      // 원어 풀이 모드: "히브리어(한국어)" 순서로 되어 있으면 "한국어 (히브리어)" 순서로 자동 재배치
-      normalized = normalized.replace(
-        /['"‘“]?([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)['"’”]?\s*\(([^()]*[가-힣][^()]*)\)/g,
-        "$2 ($1)"
-      );
-    }
+  // he-first 모드 (정통 주해 '원어 문법 및 사전학적 근거'): 히브리어 먼저 -> 한국어 순서로 교차 낭독
+  if (lang === "ko" && hebMode === "he-first" && /[\u0590-\u05FF]/.test(text)) {
+    const normalized = text.replace(
+      /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF][^()]*)\)/g,
+      (m, ko, inner) => {
+        const heb = (inner.match(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*/g) || []).join(" ").trim();
+        const rest = inner.replace(/[\u0590-\u05FF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
+        if (!heb) return m;
+        return rest ? `${heb} ${ko} (${rest})` : `${heb} ${ko}`;
+      }
+    );
     const parts = normalized.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF])/g);
     for (const part of parts) {
       if (state.session !== sid) break;
@@ -1583,6 +1669,56 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
     return;
   }
 
+  // 기본 ko-first 모드: 한국어 문장을 끊김 없이 끝까지 읽은 뒤, 문장 끝에서 '한국어 단어 -> 히브리어' 순으로 덧붙여 낭독
+  if (lang === "ko" && /[\u0590-\u05FF]/.test(text)) {
+    const sentences = text.split(/(?<=[.?!。])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+    for (const sent of sentences) {
+      if (state.session !== sid) break;
+      if (!/[\u0590-\u05FF]/.test(sent)) {
+        for (const c of splitTts(sent, "ko")) {
+          await waitPaused(sid);
+          if (state.session !== sid) break;
+          await playChunk(c, "ko", sid);
+        }
+        continue;
+      }
+
+      const { clean, pairs } = extractSentenceHebrewPairs(sent);
+      if (clean) {
+        for (const c of splitTts(clean, "ko")) {
+          await waitPaused(sid);
+          if (state.session !== sid) break;
+          await playChunk(c, "ko", sid);
+        }
+      }
+      if (state.session !== sid) break;
+
+      if (pairs.length > 0) {
+        await sleep(240, sid);
+        for (const pair of pairs) {
+          if (state.session !== sid) break;
+          if (pair.ko) {
+            for (const c of splitTts(pair.ko, "ko")) {
+              await waitPaused(sid);
+              if (state.session !== sid) break;
+              await playChunk(c, "ko", sid);
+            }
+            if (state.session !== sid) break;
+            await sleep(120, sid);
+          }
+          for (const c of splitTts(pair.heb, "he")) {
+            await waitPaused(sid);
+            if (state.session !== sid) break;
+            await playChunk(c, "he", sid);
+          }
+          if (state.session !== sid) break;
+          await sleep(220, sid);
+        }
+      }
+    }
+    return;
+  }
+
   for (const c of splitTts(text, lang)) {
     await waitPaused(sid);
     if (state.session !== sid) break;
@@ -1590,9 +1726,10 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
   }
 }
 
-async function speakWord(w) {
+async function speakWord(w, cardEl = null) {
   stopAudio();
   const sid = state.session;
+  if (cardEl) markReading(cardEl);
   setPlayerUi("playing", `원어 '${w.pron}' 낭독 중`);
   await speak(w.hebrew, "he", sid);
   if (state.session !== sid) return;
@@ -1618,6 +1755,7 @@ async function playLoop(mode, startV) {
 
       if (mode === "korean") {
         document.querySelectorAll(".v-item").forEach(el => el.classList.toggle("playing", Number(el.dataset.v) === v.verse));
+        markReading($("v-" + v.verse));
 
         if (announceChapter) {
           $("pSub").textContent = `${getBook().name} ${state.chapter}장 통독`;
@@ -1650,6 +1788,7 @@ async function playLoop(mode, startV) {
       await sleep(120, sid);
 
       if (mode === "paja") {
+        markReading(document.querySelector("#panel-paja .hero"));
         $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
@@ -1658,23 +1797,26 @@ async function playLoop(mode, startV) {
         if (state.session !== sid) break;
         if (data?.coreMessage) {
           await sleep(200, sid);
+          markReading(document.querySelector("#panel-paja .msg-box"));
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
           await speak(data.coreMessage, "ko", sid);
         }
       } else if (mode === "theology") {
+        markReading(document.querySelector("#panel-theology .card-head"));
         $("pSub").textContent = `${v.verse}절 성경 본문 낭독 중`;
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
         await sleep(220, sid);
         if (data) {
           const sections = [
-            { text: data.intent, mode: "skip-he" },
-            { text: data.grammar || data.grammarAndLexicon, mode: "he-first" },
-            { text: data.context || data.historicalContext, mode: "skip-he" }
+            { id: "theo-sec-0", text: data.intent, mode: "skip-he" },
+            { id: "theo-sec-1", text: data.grammar || data.grammarAndLexicon, mode: "he-first" },
+            { id: "theo-sec-2", text: data.context || data.historicalContext, mode: "skip-he" }
           ].filter(s => s.text);
           $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
           for (const s of sections) {
             if (state.session !== sid) break;
+            markReading($(s.id));
             await speak(s.text, "ko", sid, s.mode);
             await sleep(180, sid);
           }
