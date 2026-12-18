@@ -1603,9 +1603,9 @@ function extractSentenceHebrewPairs(sentence) {
     pairs.push({ ko: koLabel, heb });
   }
 
+  // 괄호 안의 히브리어만 제거하고, 괄호 밖에 문장 성분으로 직접 쓰인 히브리어(예: ‘תֹהוּ וָבֹהוּ’는)는 묵음 방지용으로 유지
   const clean = norm
     .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
-    .replace(/[\u0590-\u05FF]+/g, " ")
     .replace(/['"‘“]\s*['"’”]/g, "")
     .replace(/\(\s*\)/g, "")
     .replace(/\s+/g, " ")
@@ -1614,23 +1614,52 @@ function extractSentenceHebrewPairs(sentence) {
   return { clean, pairs };
 }
 
-async function speak(text, lang, sid, hebMode = "ko-first") {
+// 본문에 직접 포함된 히브리어와 한국어가 섞여 있을 때 묵음 없이 교차 낭독
+async function speakMixedKoHe(text, sid) {
   if (!text) return;
-  if (lang === "ko") text = stripParenHanja(text);
-
-  // skip-he 모드: 괄호 안에 히브리어가 표기되어 있더라도 읽지 않고 한국어만 자연스럽게 낭독
-  if (lang === "ko" && hebMode === "skip-he") {
-    const cleanedText = text
-      .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
-      .replace(/[\u0590-\u05FF]+/g, " ")
-      .replace(/\(\s*\)/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    for (const c of splitTts(cleanedText, "ko")) {
+  if (!/[\u0590-\u05FF]/.test(text)) {
+    for (const c of splitTts(text, "ko")) {
       await waitPaused(sid);
       if (state.session !== sid) break;
       await playChunk(c, "ko", sid);
     }
+    return;
+  }
+  const parts = text.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF])/g);
+  for (const part of parts) {
+    if (state.session !== sid) break;
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if (/[\u0590-\u05FF]/.test(trimmed)) {
+      for (const c of splitTts(trimmed, "he")) {
+        await waitPaused(sid);
+        if (state.session !== sid) break;
+        await playChunk(c, "he", sid);
+      }
+    } else {
+      const cleaned = trimmed.replace(/^[()\[\]'"‘“’”.,:;\s]+|[()\[\]'"‘“’”\s]+$/g, "").trim();
+      if (!cleaned) continue;
+      for (const c of splitTts(cleaned, "ko")) {
+        await waitPaused(sid);
+        if (state.session !== sid) break;
+        await playChunk(c, "ko", sid);
+      }
+    }
+  }
+}
+
+async function speak(text, lang, sid, hebMode = "ko-first") {
+  if (!text) return;
+  if (lang === "ko") text = stripParenHanja(text);
+
+  // skip-he 모드: 괄호 안 히브리어만 건너뛰고, 괄호 밖에 문장 성분으로 직접 나온 히브리어는 원어민 음성으로 낭독
+  if (lang === "ko" && hebMode === "skip-he") {
+    const cleanedText = text
+      .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+      .replace(/\(\s*\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    await speakMixedKoHe(cleanedText, sid);
     return;
   }
 
@@ -1645,27 +1674,7 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
         return rest ? `${heb} ${ko} (${rest})` : `${heb} ${ko}`;
       }
     );
-    const parts = normalized.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF])/g);
-    for (const part of parts) {
-      if (state.session !== sid) break;
-      const trimmed = part.trim();
-      if (!trimmed) continue;
-      if (/[\u0590-\u05FF]/.test(trimmed)) {
-        for (const c of splitTts(trimmed, "he")) {
-          await waitPaused(sid);
-          if (state.session !== sid) break;
-          await playChunk(c, "he", sid);
-        }
-      } else {
-        const cleaned = trimmed.replace(/^[()\[\]'".,:;\s]+|[()\[\]'"\s]+$/g, "").trim();
-        if (!cleaned) continue;
-        for (const c of splitTts(cleaned, "ko")) {
-          await waitPaused(sid);
-          if (state.session !== sid) break;
-          await playChunk(c, "ko", sid);
-        }
-      }
-    }
+    await speakMixedKoHe(normalized, sid);
     return;
   }
 
@@ -1685,11 +1694,7 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
 
       const { clean, pairs } = extractSentenceHebrewPairs(sent);
       if (clean) {
-        for (const c of splitTts(clean, "ko")) {
-          await waitPaused(sid);
-          if (state.session !== sid) break;
-          await playChunk(c, "ko", sid);
-        }
+        await speakMixedKoHe(clean, sid);
       }
       if (state.session !== sid) break;
 
