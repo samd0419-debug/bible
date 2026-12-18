@@ -415,56 +415,110 @@
     .v-mini:hover { background: var(--gold); color: #0a0e14; font-weight: 700; }
     .v-kor { font-family: 'Noto Serif KR', serif; font-size: var(--read-size); line-height: 1.78; word-break: keep-all; }
     .v-heb { direction: rtl; unicode-bidi: isolate; text-align: right; font-family: 'Frank Ruhl Libre', serif; font-size: var(--heb-size); line-height: 1.75; color: var(--sub); margin-top: 6px; }
-    /* 형광펜 하이라이트 */
-    .v-kor-text {
-      border-radius: 4px;
-      padding: 1px 0;
-      -webkit-box-decoration-break: clone;
-      box-decoration-break: clone;
-      transition: background 0.18s ease;
+    /* 전역 자유 형광펜 · 밑줄 기능 */
+    .btn-hl-toggle {
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      color: #fde047;
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
     }
-    .v-item.hl-yellow .v-kor-text { background: rgba(250, 204, 21, 0.24); padding: 1px 4px; }
-    .v-item.hl-mint .v-kor-text   { background: rgba(45, 212, 191, 0.22); padding: 1px 4px; }
-    .v-item.hl-pink .v-kor-text   { background: rgba(244, 114, 182, 0.22); padding: 1px 4px; }
-    .v-item.hl-blue .v-kor-text   { background: rgba(96, 165, 250, 0.24); padding: 1px 4px; }
-    .v-mini.hl-btn { display: inline-flex; align-items: center; gap: 3px; }
-    .v-mini.hl-btn svg { width: 12px; height: 12px; }
-    .v-mini.hl-btn.has-hl { color: var(--gold); background: rgba(226, 176, 122, 0.16); }
-    .hl-bar {
+    .btn-hl-toggle:hover { background: rgba(250, 204, 21, 0.2); }
+    .btn-hl-toggle.active {
+      background: linear-gradient(135deg, #facc15, #eab308);
+      color: #0a0e14;
+      border-color: transparent;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+    }
+    .btn-hl-toggle svg { width: 14px; height: 14px; }
+
+    .hl-toolbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(250, 204, 21, 0.08);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+    }
+    body.hl-mode .hl-toolbar { display: flex; }
+    .hl-tb-left {
       display: flex;
       align-items: center;
       gap: 7px;
-      margin-top: 8px;
-      padding: 6px 10px;
-      border-radius: 10px;
-      background: rgba(10, 14, 20, 0.72);
-      border: 1px solid var(--border-hi);
-      width: fit-content;
+      flex-wrap: wrap;
+    }
+    .hl-tb-hint {
+      font-size: 0.74rem;
+      color: var(--ink);
+      font-weight: 500;
     }
     .hl-dot {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: 2px solid transparent;
       padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
-    .hl-dot.active { border-color: #fff; transform: scale(1.1); }
+    .hl-dot.active { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 8px rgba(255,255,255,0.4); }
     .hl-dot[data-hl="yellow"] { background: #facc15; }
     .hl-dot[data-hl="mint"]   { background: #2dd4bf; }
     .hl-dot[data-hl="pink"]   { background: #f472b6; }
     .hl-dot[data-hl="blue"]   { background: #60a5fa; }
     .hl-dot[data-hl="clear"]  {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.1);
       border: 1px solid var(--border-hi);
-      color: var(--sub);
-      font-size: 0.75rem;
+      color: var(--ink);
+      font-size: 0.72rem;
       font-weight: 700;
+      width: auto;
+      padding: 0 8px;
+      border-radius: 99px;
     }
-    .hl-dot[data-hl="clear"]:hover { color: #fff; background: rgba(239, 68, 68, 0.25); }
+    .hl-dot[data-hl="clear"].active {
+      background: rgba(239, 68, 68, 0.35);
+      border-color: #fca5a5;
+      color: #fff;
+      transform: none;
+    }
+    .btn-hl-done {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--ink);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+    .btn-hl-done:hover { background: rgba(255, 255, 255, 0.22); }
 
+    .hl-w {
+      border-radius: 3px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    body.hl-mode .hl-w {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body.hl-mode .hl-w:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .hl-w.hl-c-yellow { background: rgba(250, 204, 21, 0.22); border-bottom: 2px solid #facc15; padding: 0 1px; }
+    .hl-w.hl-c-mint   { background: rgba(45, 212, 191, 0.20); border-bottom: 2px solid #2dd4bf; padding: 0 1px; }
+    .hl-w.hl-c-pink   { background: rgba(244, 114, 182, 0.22); border-bottom: 2px solid #f472b6; padding: 0 1px; }
+    .hl-w.hl-c-blue   { background: rgba(96, 165, 250, 0.22); border-bottom: 2px solid #60a5fa; padding: 0 1px; }
     /* 탭 2: 원어 */
     .hero {
       background: var(--elevated); border: 1px solid var(--border);
@@ -1010,7 +1064,7 @@
       .row-bible { justify-content: space-between; }
       select { font-size: 16px; padding: 6px 6px; min-height: 36px; }
       .btn-ic { min-height: 36px; padding: 6px 10px; }
-      .btn-prog span.prog-lbl { display: none; }
+      .btn-prog span.prog-lbl, .btn-hl-toggle span.hl-lbl { display: none; }
       .player {
         grid-template-columns: 1fr auto;
         grid-template-rows: auto auto;
@@ -1136,6 +1190,10 @@
           정통 주해
         </button>
       </nav>
+      <button class="btn-hl-toggle" id="btnHlMode" title="형광펜 밑줄 모드">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+        <span class="hl-lbl">형광펜</span>
+      </button>
       <button class="btn-prog" id="btnOpenProg" title="통독 기록 및 진행률">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span class="prog-lbl">통독</span>
@@ -1156,6 +1214,19 @@
         <button class="btn-ic" id="btnPrevCh" title="이전 장">◀</button>
         <button class="btn-ic" id="btnNextCh" title="다음 장">▶</button>
       </div>
+    </div>
+
+    <!-- 형광펜 모드 툴바 (상단 형광펜 버튼 클릭 시 표시) -->
+    <div class="hl-toolbar" id="hlToolbar">
+      <div class="hl-tb-left">
+        <button class="hl-dot active" data-hl="yellow" title="노랑"></button>
+        <button class="hl-dot" data-hl="mint" title="민트"></button>
+        <button class="hl-dot" data-hl="pink" title="분홍"></button>
+        <button class="hl-dot" data-hl="blue" title="하늘"></button>
+        <button class="hl-dot" data-hl="clear" title="지우개">지우개</button>
+        <span class="hl-tb-hint">중요한 단어를 터치해 밑줄 긋기</span>
+      </div>
+      <button class="btn-hl-done" id="btnHlDone">완료</button>
     </div>
   </div>
 </header>
@@ -1462,37 +1533,72 @@ function loadProgress() {
 }
 loadProgress();
 
-// --- 형광펜 기록 (기기 내 자동 저장) ---
-const HL_KEY = "davar_highlights_v1";
-let highlights = {};
-let hlOpenVerse = null;
+// --- 전역 자유 형광펜 · 밑줄 기록 (기기 내 자동 저장) ---
+const FREE_HL_KEY = "davar_free_hl_v1";
+let freeHighlights = {};
+let hlMode = false;
+let hlColor = "yellow";
+let isMousePainting = false;
 
 function loadHighlights() {
   try {
-    const raw = localStorage.getItem(HL_KEY);
+    const raw = localStorage.getItem(FREE_HL_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") highlights = parsed;
+      if (parsed && typeof parsed === "object") freeHighlights = parsed;
     }
-  } catch { highlights = {}; }
+  } catch { freeHighlights = {}; }
 }
 loadHighlights();
 
 function saveHighlights() {
-  try { localStorage.setItem(HL_KEY, JSON.stringify(highlights)); } catch {}
+  try { localStorage.setItem(FREE_HL_KEY, JSON.stringify(freeHighlights)); } catch {}
 }
 
-function getHighlight(b, c, v) {
-  return highlights[`${b}-${c}-${v}`] || "";
-}
-
-function setHighlight(b, c, v, color) {
-  const k = `${b}-${c}-${v}`;
-  if (!color || color === "clear" || highlights[k] === color) delete highlights[k];
-  else highlights[k] = color;
+function setWordHighlight(blockId, wordIdx, color, toggleSame = true) {
+  if (!blockId) return "";
+  const idxKey = String(wordIdx);
+  const cur = freeHighlights[blockId]?.[idxKey] || "";
+  let next = "";
+  if (!color || color === "clear" || (toggleSame && cur === color)) {
+    if (freeHighlights[blockId]) {
+      delete freeHighlights[blockId][idxKey];
+      if (Object.keys(freeHighlights[blockId]).length === 0) delete freeHighlights[blockId];
+    }
+    next = "";
+  } else {
+    if (!freeHighlights[blockId]) freeHighlights[blockId] = {};
+    freeHighlights[blockId][idxKey] = color;
+    next = color;
+  }
   saveHighlights();
+  return next;
 }
 
+function renderHlText(text, blockId) {
+  if (!text) return "";
+  const savedMap = freeHighlights[blockId] || {};
+  let wi = 0;
+  return String(text).split(/(\s+)/).map(tok => {
+    if (!tok || /^\s+$/.test(tok)) return tok;
+    const c = savedMap[String(wi)] || "";
+    const cls = c ? `hl-w hl-c-${c}` : "hl-w";
+    const out = `<span class="${cls}" data-hl-b="${escapeHtml(blockId)}" data-wi="${wi}">${escapeHtml(tok)}</span>`;
+    wi++;
+    return out;
+  }).join("");
+}
+
+function applyHlSpanClass(span, color) {
+  span.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
+  if (color) span.classList.add(`hl-c-${color}`);
+}
+
+function setHlMode(on) {
+  hlMode = Boolean(on);
+  document.body.classList.toggle("hl-mode", hlMode);
+  $("btnHlMode")?.classList.toggle("active", hlMode);
+}
 function saveProgress() {
   try { localStorage.setItem(PROG_KEY, JSON.stringify(readProgress)); } catch {}
 }
@@ -1803,7 +1909,6 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
   state.verses = chapterCache[ck];
   $("readCount").textContent = `총 ${state.verses.length}절`;
   const v = Math.min(Math.max(1, Number(targetVerse) || 1), state.verses.length);
-  hlOpenVerse = null;
   fillVerses(state.verses.length, v);
   renderList();
   selectVerse(v, true, !autoAi);
@@ -1824,54 +1929,35 @@ async function nextChapter(sid) {
 // --- 렌더링 ---
 function renderList() {
   const showHeb = $("chkHeb").checked;
-  const hlIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>`;
   $("verseList").innerHTML = state.verses.map(v => {
-    const hl = getHighlight(state.bookId, state.chapter, v.verse);
     const isSel = v.verse === state.verse;
     const isPlaying = state.playing && state.playMode === "korean" && v.verse === state.verse;
-    const cls = ["v-item", hl ? `hl-${hl}` : "", isSel ? "selected" : "", isPlaying ? "playing" : ""].filter(Boolean).join(" ");
-    const hlBar = hlOpenVerse === v.verse ? `
-      <div class="hl-bar" role="group" aria-label="형광펜 색상 선택">
-        <button class="hl-dot${hl === "yellow" ? " active" : ""}" data-hl="yellow" title="노랑"></button>
-        <button class="hl-dot${hl === "mint" ? " active" : ""}" data-hl="mint" title="민트"></button>
-        <button class="hl-dot${hl === "pink" ? " active" : ""}" data-hl="pink" title="분홍"></button>
-        <button class="hl-dot${hl === "blue" ? " active" : ""}" data-hl="blue" title="하늘"></button>
-        <button class="hl-dot" data-hl="clear" title="형광펜 지우기">✕</button>
-      </div>` : "";
+    const cls = ["v-item", isSel ? "selected" : "", isPlaying ? "playing" : ""].filter(Boolean).join(" ");
+    const koId = `read-${state.bookId}-${state.chapter}-${v.verse}-ko`;
+    const heId = `read-${state.bookId}-${state.chapter}-${v.verse}-he`;
     return `
     <div class="${cls}" id="v-${v.verse}" data-v="${v.verse}">
       <div class="v-top">
         <span class="v-num">${v.verse}절</span>
         <div class="v-btns">
-          <button class="v-mini hl-btn${hl ? " has-hl" : ""}" data-act="hl" title="형광펜">${hlIcon}</button>
           <button class="v-mini" data-act="play">▶ 듣기</button>
           <button class="v-mini" data-act="paja">원어</button>
         </div>
       </div>
-      <div class="v-kor"><span class="v-kor-text">${escapeHtml(v.korean)}</span></div>
-      ${showHeb ? `<div class="v-heb" lang="he">${escapeHtml(v.hebrew)}</div>` : ""}
-      ${hlBar}
+      <div class="v-kor">${renderHlText(v.korean, koId)}</div>
+      ${showHeb ? `<div class="v-heb" lang="he">${renderHlText(v.hebrew, heId)}</div>` : ""}
     </div>`;
   }).join("");
 }
 
 $("verseList").addEventListener("click", (e) => {
+  if (hlMode && e.target.closest(".hl-w")) return;
   const item = e.target.closest(".v-item");
   if (!item) return;
   const vNum = Number(item.dataset.v);
-  const hlDot = e.target.closest(".hl-dot");
-  if (hlDot) {
-    setHighlight(state.bookId, state.chapter, vNum, hlDot.dataset.hl);
-    hlOpenVerse = null;
-    renderList();
-    return;
-  }
   const btn = e.target.closest(".v-mini");
   if (btn) {
-    if (btn.dataset.act === "hl") {
-      hlOpenVerse = (hlOpenVerse === vNum) ? null : vNum;
-      renderList();
-    } else if (btn.dataset.act === "play") {
+    if (btn.dataset.act === "play") {
       unlockAudio();
       setPlayMode("korean");
       selectVerse(vNum, false, true);
@@ -1882,9 +1968,8 @@ $("verseList").addEventListener("click", (e) => {
     }
     return;
   }
-  selectVerse(vNum, false, false);
+  if (!hlMode) selectVerse(vNum, false, false);
 });
-
 function selectVerse(vNum, scroll = false, skipAi = false) {
   state.verse = Number(vNum);
   $("selVerse").value = state.verse;
@@ -1914,8 +1999,8 @@ function renderPaja() {
   if (!v) return;
   const b = getBook(), k = `${state.bookId}-${state.chapter}-${v.verse}`;
   $("pajaTitle").textContent = `${b.name} ${state.chapter}:${v.verse} 핵심 원어`;
-  $("pajaKor").textContent = v.korean;
-  $("pajaHeb").textContent = v.hebrew;
+  $("pajaKor").innerHTML = renderHlText(v.korean, `paja-${k}-kor`);
+  $("pajaHeb").innerHTML = renderHlText(v.hebrew, `paja-${k}-heb`);
 
   const loading = inFlight.paja.has(k);
   $("btnRePaja").disabled = loading;
@@ -1929,7 +2014,7 @@ function renderPaja() {
     $("pajaBody").innerHTML = `
       <div class="msg-box">
         <h4>원어로 보는 하나님의 핵심 메시지</h4>
-        <p>${escapeHtml(fixVerseParticles(data.coreMessage))}</p>
+        <p>${renderHlText(fixVerseParticles(data.coreMessage), `paja-${k}-msg`)}</p>
       </div>
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">단어 카드를 탭하면 히브리어 원어 발음과 한국어 뜻·설명을 들을 수 있습니다.</div>
       <div class="w-grid">
@@ -1942,9 +2027,9 @@ function renderPaja() {
               </span>
               <span class="w-heb" lang="he">${escapeHtml(w.hebrew)}</span>
             </div>
-            <div class="w-mean">${escapeHtml(w.meaning)}</div>
+            <div class="w-mean">${renderHlText(w.meaning, `paja-${k}-w${i}-m`)}</div>
             ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
-            <div class="w-desc">${escapeHtml(fixVerseParticles(w.desc))}</div>
+            <div class="w-desc">${renderHlText(fixVerseParticles(w.desc), `paja-${k}-w${i}-d`)}</div>
           </div>
         `).join("")}
       </div>
@@ -1964,6 +2049,7 @@ function renderPaja() {
 }
 
 $("pajaBody").addEventListener("click", (e) => {
+  if (hlMode) return;
   const card = e.target.closest(".w-card");
   if (!card) return;
   const data = getSaved("paja", getVerse());
@@ -1984,13 +2070,13 @@ function renderTheo() {
   const data = getSaved("theology", v);
   if (data) {
     const appSec = data.application
-      ? `<div class="theo-sec" id="theo-sec-3"><h4>4. 본문 사실과 신학적 적용</h4><p>${escapeHtml(fixVerseParticles(data.application))}</p></div>`
+      ? `<div class="theo-sec" id="theo-sec-3"><h4>4. 본문 사실과 신학적 적용</h4><p>${renderHlText(fixVerseParticles(data.application), `theo-${k}-s3`)}</p></div>`
       : "";
     $("theoBody").innerHTML = `
       <div class="theo-list">
-        <div class="theo-sec" id="theo-sec-0"><h4>1. 본문의 핵심 메시지와 문맥</h4><p>${escapeHtml(fixVerseParticles(data.intent))}</p></div>
-        <div class="theo-sec" id="theo-sec-1"><h4>2. 핵심 원어가 본문 해석에 미치는 영향</h4><p>${escapeHtml(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""))}</p></div>
-        <div class="theo-sec" id="theo-sec-2"><h4>3. 역사·문화적 배경과 구속사적 의미</h4><p>${escapeHtml(fixVerseParticles(data.context || data.historicalContext || ""))}</p></div>
+        <div class="theo-sec" id="theo-sec-0"><h4>1. 본문의 핵심 메시지와 문맥</h4><p>${renderHlText(fixVerseParticles(data.intent), `theo-${k}-s0`)}</p></div>
+        <div class="theo-sec" id="theo-sec-1"><h4>2. 핵심 원어가 본문 해석에 미치는 영향</h4><p>${renderHlText(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""), `theo-${k}-s1`)}</p></div>
+        <div class="theo-sec" id="theo-sec-2"><h4>3. 역사·문화적 배경과 구속사적 의미</h4><p>${renderHlText(fixVerseParticles(data.context || data.historicalContext || ""), `theo-${k}-s2`)}</p></div>
         ${appSec}
         <div class="basis-box" style="margin-top:0;">
           <h4>학습 안내 및 주석 대조 (WLC · KRV)</h4>
@@ -2737,6 +2823,43 @@ $("btnNextV").addEventListener("click", () => {
     if (active) playLoop(state.playMode, state.verse);
   }
 });
+
+// 전역 형광펜 모드 & 터치/드래그 밑줄 이벤트
+$("btnHlMode").addEventListener("click", () => setHlMode(!hlMode));
+$("btnHlDone").addEventListener("click", () => setHlMode(false));
+$("hlToolbar").addEventListener("click", (e) => {
+  const dot = e.target.closest(".hl-dot");
+  if (!dot) return;
+  hlColor = dot.dataset.hl;
+  document.querySelectorAll("#hlToolbar .hl-dot").forEach(d => d.classList.toggle("active", d === dot));
+});
+
+// 형광펜 모드에서 단어 터치(클릭)로 밑줄 긋기/지우기
+document.querySelector("main").addEventListener("click", (e) => {
+  if (!hlMode) return;
+  const span = e.target.closest(".hl-w");
+  if (!span) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const next = setWordHighlight(span.dataset.hlB, span.dataset.wi, hlColor, true);
+  applyHlSpanClass(span, next);
+});
+
+// PC 마우스 드래그로 여러 단어 연속 밑줄 긋기
+document.querySelector("main").addEventListener("pointerdown", (e) => {
+  if (!hlMode || e.pointerType !== "mouse") return;
+  const span = e.target.closest(".hl-w");
+  if (!span) return;
+  isMousePainting = true;
+});
+document.querySelector("main").addEventListener("pointermove", (e) => {
+  if (!hlMode || !isMousePainting) return;
+  const span = e.target.closest(".hl-w");
+  if (!span) return;
+  const next = setWordHighlight(span.dataset.hlB, span.dataset.wi, hlColor, false);
+  applyHlSpanClass(span, next);
+});
+window.addEventListener("pointerup", () => { isMousePainting = false; });
 
 // 글자 크기 조절 이벤트
 $("btnFontDown").addEventListener("click", () => { if (fontStep > 0) { fontStep--; applyFontStep(); } });
