@@ -3320,7 +3320,7 @@ function ensureLeafletMap() {
   }
   if (!bibleMap) {
     bibleMap = L.map("bibleMapCanvas", { zoomControl: true, attributionControl: false }).setView([31.7767, 35.2345], 6);
-    L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&hl=ko&x={x}&y={y}&z={z}", {
+    L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&hl=ko&x={x}&y={y}&z={z}", {
       subdomains: ["0", "1", "2", "3"],
       maxZoom: 16,
       minZoom: 3
