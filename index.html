@@ -2017,15 +2017,17 @@ function fixVerseParticles(text) {
   );
 }
 
-// 성경 장·절 숫자를 한자어 한글로 변환 (예: 119 -> "백십구", 105 -> "백오")
+// 성경 장·절 및 한자어 단위 숫자를 한글로 변환 (예: 7 -> "칠", 119 -> "백십구", 1000 -> "천")
 function numToSinoKo(numStr) {
   const n = parseInt(numStr, 10);
-  if (isNaN(n) || n <= 0 || n >= 1000) return String(numStr);
+  if (isNaN(n) || n <= 0 || n >= 10000) return String(numStr);
   const d = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
-  const h = Math.floor(n / 100);
+  const th = Math.floor(n / 1000);
+  const h = Math.floor((n % 1000) / 100);
   const t = Math.floor((n % 100) / 10);
   const o = n % 10;
   let out = "";
+  if (th > 0) out += (th === 1 ? "" : d[th]) + "천";
   if (h > 0) out += (h === 1 ? "" : d[h]) + "백";
   if (t > 0) out += (t === 1 ? "" : d[t]) + "십";
   if (o > 0) out += d[o];
@@ -2066,6 +2068,26 @@ function fixKoreanOrdinals(text) {
       const num = parseInt(n, 10);
       return (num >= 1 && num <= 20 ? numToNativeKo(num, true) : n) + " " + unit;
     });
+}
+
+// 한자어 수사를 쓰는 단위(년, 월, 일, 주, 세기, 규빗 등) 발음 교정 (예: "7년"/"일곱년" -> "칠년", "40일" -> "사십일")
+function fixKoreanCounters(text) {
+  if (!text) return "";
+  const nativeToSino = {
+    "한": "일", "하나": "일", "두": "이", "둘": "이", "세": "삼", "셋": "삼",
+    "네": "사", "넷": "사", "다섯": "오", "여섯": "육", "일곱": "칠",
+    "여덟": "팔", "아홉": "구", "열": "십"
+  };
+  return String(text)
+    .replace(/(\d+)\s*(년간|년도|년|월|일간|일|주간|주|세기|세|층|호|원|회|규빗|세겔|달란트|에바|호멜)(?=[\s.,?!'"”’은는이가을를의로와과도만에]|$)/g,
+      (_, n, unit) => `${numToSinoKo(n)}${unit}`
+    )
+    .replace(/(^|[\s'"‘“(])(두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉|열)\s*(년간|년도|년|월|일간|주간|세기|층|호|회)(?=[\s.,?!'"”’은는이가을를의로와과도만에]|$)/g,
+      (_, pre, w, unit) => `${pre}${nativeToSino[w] || w}${unit}`
+    )
+    .replace(/(^|[\s'"‘“(])(한|하나)\s*(년간|년도|년)(?=[\s.,?!'"”’은는이가을를의로와과도만에]|$)/g,
+      (_, pre, _w, unit) => `${pre}일${unit}`
+    );
 }
 
 function getVerifyLinks(bObj, chapter, verse) {
@@ -2685,7 +2707,7 @@ function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
   if (lang === "ko") {
     // 괄호 안 한자 제거 및 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
-    t = fixKoreanOrdinals(fixVerseParticles(expandBookAbbr(stripParenHanja(t))))
+    t = fixKoreanCounters(fixKoreanOrdinals(fixVerseParticles(expandBookAbbr(stripParenHanja(t)))))
       .replace(/시편\s*(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
         `시편 ${numToSinoKo(c)}편 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
@@ -2909,13 +2931,13 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
     return;
   }
 
-  // he-first 모드 (정통 주해 '원어 문법 및 사전학적 근거'): 히브리어 원어민 발음 후 [한글발음]은 건너뛰고 한국어 뜻만 이어서 낭독
+  // he-first 모드 (정통 주해 '2. 원어의 일반적인 의미'): 히브리어 원어민이 히브리어만 읽고, [한글 발음 표기]는 건너뛴 뒤 한국어 뜻만 낭독
   if (lang === "ko" && hebMode === "he-first" && /[\u0590-\u05FF]/.test(text)) {
     let normalized = text
-      // 1) 히브리어 뒤 대괄호 발음기호 제거 (예: בָּרָא[바라](창조하셨다) -> בָּרָא(창조하셨다))
-      .replace(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)\s*\[[^\]]*\]/g, "$1")
-      // 2) 혹시 '히브리어(한글발음, 한국어 뜻)' 형태로 출력된 경우에도 앞의 한글발음 생략
-      .replace(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)\s*\(\s*[가-힣\s-]{1,18},\s*([^()]+)\)/g, "$1($2)")
+      // 1) 모든 대괄호 한글 발음 표기 제거 (예: בָּרָא[바라](창조하셨다) -> בָּרָא (창조하셨다))
+      .replace(/\s*\[[^\]]*\]/g, "")
+      // 2) 혹시 '히브리어(한글발음, 한국어 뜻)' 또는 '히브리어(한글발음 · 한국어 뜻)' 형태여도 앞의 한글발음 생략
+      .replace(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)\s*\(\s*[가-힣\s-]{1,18}\s*[,·ㆍ:/-]\s*([^()]+)\)/g, "$1 ($2)")
       // 3) '한국어(히브리어)' 순서로 섞여 있으면 '히브리어 한국어' 순서로 재배치
       .replace(
         /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF][^()]*)\)/g,
