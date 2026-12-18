@@ -511,6 +511,7 @@
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: pan-y;
     }
     body.hl-mode .hl-w:hover {
       background: rgba(255, 255, 255, 0.12);
@@ -1224,7 +1225,7 @@
         <button class="hl-dot" data-hl="pink" title="분홍"></button>
         <button class="hl-dot" data-hl="blue" title="하늘"></button>
         <button class="hl-dot" data-hl="clear" title="지우개">지우개</button>
-        <span class="hl-tb-hint">중요한 단어를 터치해 밑줄 긋기</span>
+        <span class="hl-tb-hint">단어를 터치하거나 옆으로 스와이프해 밑줄 긋기</span>
       </div>
       <button class="btn-hl-done" id="btnHlDone">완료</button>
     </div>
@@ -2834,32 +2835,97 @@ $("hlToolbar").addEventListener("click", (e) => {
   document.querySelectorAll("#hlToolbar .hl-dot").forEach(d => d.classList.toggle("active", d === dot));
 });
 
+const mainEl = document.querySelector("main");
+let touchSwipeState = null; // null | "pending" | "swipe" | "scroll"
+let touchStartX = 0, touchStartY = 0;
+let touchStartSpan = null;
+let lastSwipedKey = "";
+let suppressHlClick = false;
+
+function paintHlSpan(span, toggleSame) {
+  if (!span) return;
+  const key = `${span.dataset.hlB}:${span.dataset.wi}`;
+  if (!toggleSame && key === lastSwipedKey) return;
+  lastSwipedKey = key;
+  const next = setWordHighlight(span.dataset.hlB, span.dataset.wi, hlColor, toggleSame);
+  applyHlSpanClass(span, next);
+}
+
 // 형광펜 모드에서 단어 터치(클릭)로 밑줄 긋기/지우기
-document.querySelector("main").addEventListener("click", (e) => {
+mainEl.addEventListener("click", (e) => {
   if (!hlMode) return;
+  if (suppressHlClick) { suppressHlClick = false; return; }
   const span = e.target.closest(".hl-w");
   if (!span) return;
   e.preventDefault();
   e.stopPropagation();
-  const next = setWordHighlight(span.dataset.hlB, span.dataset.wi, hlColor, true);
-  applyHlSpanClass(span, next);
+  paintHlSpan(span, true);
 });
 
+// 모바일 한 손가락 가로 스와이프로 연속 밑줄 긋기 (세로 스크롤은 정상 유지)
+mainEl.addEventListener("touchstart", (e) => {
+  if (!hlMode || e.touches.length !== 1) { touchSwipeState = null; return; }
+  const t = e.touches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  touchStartSpan = e.target.closest(".hl-w");
+  touchSwipeState = "pending";
+  lastSwipedKey = "";
+}, { passive: true });
+
+mainEl.addEventListener("touchmove", (e) => {
+  if (!hlMode || e.touches.length !== 1 || !touchSwipeState || touchSwipeState === "scroll") return;
+  const t = e.touches[0];
+  const dx = Math.abs(t.clientX - touchStartX);
+  const dy = Math.abs(t.clientY - touchStartY);
+
+  if (touchSwipeState === "pending") {
+    if (dx > 8 && dx > dy * 1.15) {
+      touchSwipeState = "swipe";
+      if (touchStartSpan) paintHlSpan(touchStartSpan, false);
+    } else if (dy > 10 && dy > dx) {
+      touchSwipeState = "scroll";
+      return;
+    } else {
+      return;
+    }
+  }
+
+  if (touchSwipeState === "swipe") {
+    e.preventDefault();
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const span = el?.closest?.(".hl-w");
+    if (span) paintHlSpan(span, false);
+  }
+}, { passive: false });
+
+const endTouchSwipe = () => {
+  if (touchSwipeState === "swipe") {
+    suppressHlClick = true;
+    setTimeout(() => { suppressHlClick = false; }, 350);
+  }
+  touchSwipeState = null;
+  touchStartSpan = null;
+  lastSwipedKey = "";
+};
+mainEl.addEventListener("touchend", endTouchSwipe, { passive: true });
+mainEl.addEventListener("touchcancel", endTouchSwipe, { passive: true });
+
 // PC 마우스 드래그로 여러 단어 연속 밑줄 긋기
-document.querySelector("main").addEventListener("pointerdown", (e) => {
+mainEl.addEventListener("pointerdown", (e) => {
   if (!hlMode || e.pointerType !== "mouse") return;
   const span = e.target.closest(".hl-w");
   if (!span) return;
   isMousePainting = true;
+  lastSwipedKey = "";
 });
-document.querySelector("main").addEventListener("pointermove", (e) => {
+mainEl.addEventListener("pointermove", (e) => {
   if (!hlMode || !isMousePainting) return;
   const span = e.target.closest(".hl-w");
   if (!span) return;
-  const next = setWordHighlight(span.dataset.hlB, span.dataset.wi, hlColor, false);
-  applyHlSpanClass(span, next);
+  paintHlSpan(span, false);
 });
-window.addEventListener("pointerup", () => { isMousePainting = false; });
+window.addEventListener("pointerup", () => { isMousePainting = false; lastSwipedKey = ""; });
 
 // 글자 크기 조절 이벤트
 $("btnFontDown").addEventListener("click", () => { if (fontStep > 0) { fontStep--; applyFontStep(); } });
