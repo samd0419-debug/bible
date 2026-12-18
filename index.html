@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
     :root {
       --bg: #0a0e14;
@@ -1059,13 +1061,137 @@
       font-weight: 700;
     }
 
+    /* 상단 성경 지도 버튼 & 지도/역사 모달 */
+    .btn-map {
+      background: rgba(96, 165, 250, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      color: var(--blue);
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .btn-map:hover { background: rgba(96, 165, 250, 0.22); }
+    .btn-map svg { width: 14px; height: 14px; }
+
+    .map-modal-card { max-width: 760px; max-height: 90vh; }
+    .map-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .map-tab-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .map-tab-btn {
+      background: transparent;
+      color: var(--sub);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+    }
+    .map-tab-btn.active {
+      background: rgba(96, 165, 250, 0.2);
+      color: var(--blue);
+    }
+    .map-canvas {
+      width: 100%;
+      height: 280px;
+      border-radius: 14px;
+      border: 1px solid var(--border-hi);
+      background: #0d131c;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .map-overview {
+      background: linear-gradient(135deg, rgba(96, 165, 250, 0.1), rgba(226, 176, 122, 0.07));
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 0.86rem;
+      line-height: 1.7;
+      color: var(--ink);
+    }
+    .map-overview h4 {
+      font-size: 0.86rem;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+    .place-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .place-card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .place-card:hover, .place-card.active {
+      border-color: var(--gold);
+      background: rgba(226, 176, 122, 0.08);
+    }
+    .place-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .place-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .place-modern {
+      font-size: 0.74rem;
+      color: var(--teal);
+      background: rgba(45, 212, 191, 0.12);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .place-event {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .place-hist {
+      font-size: 0.82rem;
+      color: var(--sub);
+      line-height: 1.62;
+    }
+    .leaflet-popup-content-wrapper {
+      background: #121821;
+      color: #f1f5f9;
+      border: 1px solid rgba(226, 176, 122, 0.4);
+      border-radius: 12px;
+    }
+    .leaflet-popup-tip { background: #121821; }
+
     @media (max-width: 700px) {
       .hero-heb { font-size: 1.55rem; }
       .bible-now-label { display: none; }
       .row-bible { justify-content: space-between; }
       select { font-size: 16px; padding: 6px 6px; min-height: 36px; }
       .btn-ic { min-height: 36px; padding: 6px 10px; }
-      .btn-prog span.prog-lbl, .btn-hl-toggle span.hl-lbl { display: none; }
+      .btn-prog span.prog-lbl, .btn-hl-toggle span.hl-lbl, .btn-map span.map-lbl { display: none; }
       .player {
         grid-template-columns: 1fr auto;
         grid-template-rows: auto auto;
@@ -1135,12 +1261,12 @@
     </button>
 
     <button class="cover-cta" id="btnEnterApp">
-      <span id="coverCtaText">말씀 묵상 시작하기</span>
+      <span id="coverCtaText">말씀 묵상을 시작해 보세요</span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
     </button>
 
     <div class="cover-quick-wrap">
-      <div class="cover-quick-label">원하는 메뉴를 탭하여 바로 이동</div>
+      <div class="cover-quick-label">원하는 메뉴를 탭하시면 바로 이동합니다</div>
       <div class="cover-quick">
         <button class="cq-btn cq-read" data-enter-tab="read">
           <span class="cq-ic" aria-hidden="true">
@@ -1191,6 +1317,10 @@
           정통 주해
         </button>
       </nav>
+      <button class="btn-map" id="btnOpenMap" title="성경 지도와 역사적 배경">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span class="map-lbl">지도</span>
+      </button>
       <button class="btn-hl-toggle" id="btnHlMode" title="형광펜 밑줄 모드">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
         <span class="hl-lbl">형광펜</span>
@@ -1225,7 +1355,7 @@
         <button class="hl-dot" data-hl="pink" title="분홍"></button>
         <button class="hl-dot" data-hl="blue" title="하늘"></button>
         <button class="hl-dot" data-hl="clear" title="지우개">지우개</button>
-        <span class="hl-tb-hint">단어를 터치하거나 옆으로 스와이프해 밑줄 긋기</span>
+        <span class="hl-tb-hint">중요한 단어를 터치하거나 옆으로 스와이프해 밑줄을 그어 보세요.</span>
       </div>
       <button class="btn-hl-done" id="btnHlDone">완료</button>
     </div>
@@ -1248,7 +1378,7 @@
           </label>
         </div>
       </div>
-      <div class="v-list" id="verseList"><div class="empty-box">성경 본문을 불러오는 중...</div></div>
+      <div class="v-list" id="verseList"><div class="empty-box">성경 본문을 불러오고 있습니다...</div></div>
       <div class="ch-footer">
         <button class="btn-complete" id="btnToggleComplete">✓ 이 장 읽기 완료</button>
         <button class="btn-next-foot" id="btnFootNextCh">다음 장 ▶</button>
@@ -1334,6 +1464,33 @@
   </div>
 </div>
 
+<!-- 성경 지도 · 역사 배경 모달 -->
+<div class="modal-backdrop" id="mapModal" role="dialog" aria-modal="true" aria-labelledby="mapModalTitle">
+  <div class="modal-card map-modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="mapModalTitle">성경 지도 · 역사적 배경</h2>
+      <button class="modal-close" id="btnCloseMap" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="map-tabs">
+        <div class="map-tab-group">
+          <button class="map-tab-btn active" id="btnMapPassage" data-map-view="passage">현재 본문 지역·사건</button>
+          <button class="map-tab-btn" id="btnMapAtlas" data-map-view="atlas">구약 주요 성지 전체</button>
+        </div>
+        <button class="btn-primary btn-gold" id="btnReMap" style="padding:5px 10px;font-size:.76rem;">다시 분석</button>
+      </div>
+
+      <div id="bibleMapCanvas" class="map-canvas" aria-label="성경 지도"></div>
+      <div id="mapOverviewBox"></div>
+      <div class="place-list" id="mapPlaceList"></div>
+      <div class="basis-box" style="margin-top:2px;">
+        <h4>지도 및 역사 학습 안내</h4>
+        <p>지도의 위치는 성경 지리학에서 널리 통용되는 추정 위치를 기준으로 표시됩니다. 본문별 사건과 역사적 배경은 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 하단 플로팅 컨트롤 바 -->
 <div class="player-wrap">
   <footer class="player">
@@ -1341,7 +1498,7 @@
       <div class="eq" id="pEq"><span></span><span></span><span></span></div>
       <div class="p-meta">
         <div class="p-title" id="pTitle">창세기 1장 1절</div>
-        <div class="p-sub" id="pSub">대기 중</div>
+        <div class="p-sub" id="pSub">재생 대기 중입니다</div>
       </div>
     </div>
 
@@ -1427,7 +1584,7 @@ bgAudio.loop = true;
 bgAudio.volume = 0.01;
 bgAudio.setAttribute("playsinline", "");
 
-const inFlight = { paja: new Map(), theology: new Map() };
+const inFlight = { paja: new Map(), theology: new Map(), map: new Map() };
 const chapterCache = {};
 let wakeLock = null, audioUnlocked = false, resumeQueue = [], autoTimer = null;
 
@@ -1456,7 +1613,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v11_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v12_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -1502,10 +1659,10 @@ function pruneOldCache(force = false) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
-      if (/^davar_v([1-9]|10)_/.test(k)) {
+      if (/^davar_v([1-9]|1[01])_/.test(k)) {
         localStorage.removeItem(k);
         i--;
-      } else if (k.startsWith("davar_v11_")) {
+      } else if (k.startsWith("davar_v12_")) {
         aiKeys.push(k);
       }
     }
@@ -1655,7 +1812,7 @@ function renderProgressModal() {
   $("progPctBig").textContent = `${st.pct.toFixed(1)}%`;
   $("progCounts").textContent = `읽은 장 ${st.done} / 전체 ${st.total}장 · 남은 장 ${st.left}장`;
   $("progBarFill").style.width = `${Math.min(100, st.pct)}%`;
-  $("btnProgResume").textContent = `마지막 위치 이어 읽기 (${getBook().name} ${state.chapter}:${state.verse})`;
+  $("btnProgResume").textContent = `마지막 위치에서 이어 읽어 보세요 (${getBook().name} ${state.chapter}:${state.verse})`;
 
   $("bookProgList").innerHTML = BOOKS.map(b => {
     const arr = Array.isArray(readProgress[String(b.id)]) ? readProgress[String(b.id)] : [];
@@ -1884,7 +2041,7 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
 
   const ck = `${state.bookId}-${state.chapter}`;
   if (!chapterCache[ck]) {
-    $("verseList").innerHTML = `<div class="empty-box"><span class="spin"></span>성경 본문을 불러오는 중...</div>`;
+    $("verseList").innerHTML = `<div class="empty-box"><span class="spin"></span>성경 본문을 불러오고 있습니다...</div>`;
     try {
       const [hRes, kRes] = await Promise.all([
         fetch(`https://bolls.life/get-text/WLC/${state.bookId}/${state.chapter}/`),
@@ -1977,7 +2134,7 @@ function selectVerse(vNum, scroll = false, skipAi = false) {
   savePos();
   const refLabel = `${getBook().name} ${state.chapter}장 ${state.verse}절`;
   $("pTitle").textContent = refLabel;
-  $("coverCtaText").textContent = `이어서 묵상하기 (${refLabel})`;
+  $("coverCtaText").textContent = `이어서 묵상해 보세요 (${refLabel})`;
 
   document.querySelectorAll(".v-item").forEach(el => {
     el.classList.toggle("selected", Number(el.dataset.v) === state.verse);
@@ -2112,6 +2269,34 @@ async function callAi(prompt) {
 }
 
 function makePrompt(mode, ref, v) {
+  if (mode === "map") {
+    return `당신은 일반 성도와 성경 입문자가 구약 성경에 등장하는 지명과 사건, 역사적 배경을 지도와 함께 쉽게 이해하도록 돕는 친절한 성경 지리·역사 교사입니다.
+
+구절: ${ref}
+개역한글(KRV): ${v.korean}
+
+필수 작성 원칙:
+1. 모든 문장은 반드시 부드럽고 정중한 존댓말(~합니다, ~입니다)로 통일해 작성하세요.
+2. 이 구절(또는 이 장의 맥락)과 직접 관련된 성경 지명·지역 1~4곳을 선별하세요. 만약 시편·잠언처럼 특정 지명이 직접 나오지 않는 본문이라면, 이 본문이 쓰인 역사적 무대(예: 예루살렘 등) 1~2곳을 안내하고 본문에 직접 지명이 나오지 않음을 솔직히 밝혀 주세요.
+3. 위도(lat)와 경도(lng)는 실제 고대 근동·이스라엘 성경 지리학의 표준 추정 좌표를 숫자로 정확히 적어 주세요.
+4. 확인되지 않은 전설을 사실처럼 단정하지 말고, 일반 성도도 이해하기 쉬운 우리말로 역사적·지리적 배경을 설명하세요.
+
+반드시 아래 순수 JSON 형식으로만 응답하세요:
+{
+  "overview": "이 본문의 지리적 무대와 시대적·역사적 배경을 쉬운 존댓말 2~3문장으로 요약",
+  "places": [
+    {
+      "name": "성경 지명 (예: 갈대아 우르, 벧엘, 예루살렘)",
+      "modernLocation": "오늘날의 위치 (예: 이라크 남부, 이스라엘 중부)",
+      "lat": 31.7767,
+      "lng": 35.2345,
+      "event": "이곳에서 일어난 본문 관련 핵심 사건 (존댓말 1문장)",
+      "historicalBackground": "당시의 역사적·문화적·지리적 배경과 신앙적 의미 (존댓말 2~3문장)"
+    }
+  ]
+}`;
+  }
+
   if (mode === "paja") {
     return `당신은 히브리어를 전공하지 않은 일반 성도와 성경 입문자가 구약 말씀을 더 쉽고 깊이 이해하도록 돕는 친절하고 신중한 성경 원어 교사입니다.
 
@@ -2127,6 +2312,7 @@ function makePrompt(mode, ref, v) {
 5. 한국어 번역에서 놓치기 쉽거나 오해하기 쉬운 원어의 뉘앙스가 있다면 짚어주고, 원문을 통해 드러나는 **하나님 말씀의 근본적인 뜻과 핵심 메시지**를 분명히 전달하세요.
 6. 설명 중에 히브리어 단어가 나올 때는 영문 로마자(예: harakiya)를 쓰지 말고, 반드시 **한국어 뜻(히브리어[한국어 발음])** 형식으로 표기하세요. (예: 궁창(הָרָקִיעַ[하라키아]), 창조하셨다(בָּרָא[바라]), 하나님(אֱלֹהִים[엘로힘]))
 7. 성경 장·절 표기 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은')
+8. 모든 설명 문장은 반드시 부드럽고 정중한 존댓말(~합니다, ~입니다, ~해 보세요)로 통일해 작성하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
@@ -2157,6 +2343,7 @@ function makePrompt(mode, ref, v) {
 4. **'intent'**, **'context'**, **'application'** 항목에서 히브리어를 언급할 때는 영문 로마자 없이 **한국어 뜻(히브리어[한국어 발음])** 형식으로 표기하세요.
 5. **'application'** 항목에서는 반드시 **본문에서 확인되는 사실**과 **신학적 해석 및 적용**을 명확히 구분해 줄바꿈으로 정리하세요.
 6. 성경 장·절 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요.
+7. 모든 설명 문장은 반드시 부드럽고 정중한 존댓말(~합니다, ~입니다, ~해 보세요)로 통일해 작성하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
@@ -2183,7 +2370,9 @@ function requestAi(mode, b, c, vObj) {
     })
     .finally(() => {
       inFlight[mode].delete(k);
-      mode === "paja" ? renderPaja() : renderTheo();
+      if (mode === "paja") renderPaja();
+      else if (mode === "theology") renderTheo();
+      else if (mode === "map" && $("mapModal")?.classList.contains("open")) renderMapModal();
     });
 
   inFlight[mode].set(k, p);
@@ -2251,7 +2440,7 @@ function initMediaSessionHandlers() {
   set("play", () => {
     if (!state.playing) playLoop(state.playMode, state.verse);
     else if (state.paused) {
-      setPlayerUi("playing", "이어서 낭독 중");
+      setPlayerUi("playing", "이어서 낭독하고 있습니다");
       if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
       resumeQueue.splice(0).forEach(fn => fn());
     }
@@ -2259,7 +2448,7 @@ function initMediaSessionHandlers() {
   set("pause", () => {
     if (state.playing && !state.paused) {
       audio.pause();
-      setPlayerUi("paused", "일시정지됨");
+      setPlayerUi("paused", "일시정지되었습니다");
     }
   });
   set("stop", () => stopAudio());
@@ -2319,7 +2508,7 @@ function stopAudio() {
   audio.onended = audio.onerror = null;
   audio.pause();
   resumeQueue.splice(0).forEach(fn => fn());
-  setPlayerUi("idle", "정지됨");
+  setPlayerUi("idle", "재생이 정지되었습니다");
   document.querySelectorAll(".v-item.playing").forEach(el => el.classList.remove("playing"));
   document.querySelectorAll(".reading-now").forEach(el => el.classList.remove("reading-now"));
 }
@@ -2651,7 +2840,7 @@ async function speakWord(w, cardEl = null) {
   stopAudio();
   const sid = state.session;
   if (cardEl) markReading(cardEl);
-  setPlayerUi("playing", `원어 '${w.pron}' 낭독 중`);
+  setPlayerUi("playing", `원어 '${w.pron}' 발음을 낭독하고 있습니다`);
   await speak(w.hebrew, "he", sid);
   if (state.session !== sid) return;
   await sleep(180, sid);
@@ -2662,7 +2851,7 @@ async function speakWord(w, cardEl = null) {
 async function playLoop(mode, startV) {
   stopAudio();
   const sid = state.session;
-  setPlayerUi("playing", "낭독 준비 중...");
+  setPlayerUi("playing", "낭독을 준비하고 있습니다...");
   let curV = startV;
   let announceChapter = (curV === 1);
 
@@ -2686,7 +2875,7 @@ async function playLoop(mode, startV) {
           await sleep(220, sid);
         }
 
-        $("pSub").textContent = "한국어 통독 중";
+        $("pSub").textContent = "한국어로 통독하고 있습니다";
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
         await sleep(160, sid);
@@ -2754,7 +2943,7 @@ async function playLoop(mode, startV) {
     announceChapter = true;
     await sleep(320, sid);
   }
-  if (state.session === sid) { stopAudio(); $("pSub").textContent = "낭독 완료"; }
+  if (state.session === sid) { stopAudio(); $("pSub").textContent = "낭독을 마쳤습니다"; }
 }
 
 // --- 이벤트 ---
@@ -2793,12 +2982,12 @@ $("btnPlay").addEventListener("click", () => {
   unlockAudio();
   if (!state.playing) playLoop(state.playMode, state.verse);
   else if (state.paused) {
-    setPlayerUi("playing", "이어서 낭독 중");
+    setPlayerUi("playing", "이어서 낭독하고 있습니다");
     if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
     resumeQueue.splice(0).forEach(fn => fn());
   } else {
     audio.pause();
-    setPlayerUi("paused", "일시정지됨");
+    setPlayerUi("paused", "일시정지되었습니다");
   }
 });
 $("btnStop").addEventListener("click", stopAudio);
@@ -2991,6 +3180,206 @@ $("bookProgList").addEventListener("click", (e) => {
       saveProgress();
       updateProgressUi();
     }
+  }
+});
+
+// --- 구약 주요 성지 지도 데이터 및 Leaflet 제어 ---
+const OT_ATLAS = [
+  { name: "메소포타미아(에덴 추정 지역)", modernLocation: "이라크 유프라테스·티그리스 유역", lat: 31.0, lng: 46.5, event: "하나님께서 천지를 창조하시고 첫 사람 아담과 하와를 두신 창조의 무대입니다.", historicalBackground: "창세기 2장에 언급된 유프라테스와 티그리스 강은 고대 인류 문명이 시작된 비옥한 초승달 지대의 중심지입니다." },
+  { name: "아라랏 산", modernLocation: "튀르키예 동부", lat: 39.7024, lng: 44.2991, event: "대홍수 이후 노아의 방주가 머물렀던 산악 지역입니다.", historicalBackground: "해발 약 5,137m의 높은 화산으로, 홍수 심판 이후 하나님께서 무지개 언약을 세우신 새로운 시작의 배경이 됩니다." },
+  { name: "갈대아 우르", modernLocation: "이라크 남부 나시리야 인근", lat: 30.9628, lng: 46.1031, event: "아브라함이 하나님의 부르심을 받고 떠나기 전 살았던 고향입니다.", historicalBackground: "고대 수메르 문명의 번영한 도시로 달의 신(난나)을 섬기는 지구라트가 있었습니다. 아브라함은 우상 숭배의 문화를 떠나 믿음의 여정을 시작했습니다." },
+  { name: "하란", modernLocation: "튀르키예 남동부 샨르우르파 인근", lat: 36.8667, lng: 39.0333, event: "아브라함이 가나안으로 가기 전 머물렀고, 야곱이 라반의 집에서 20년간 생활한 곳입니다.", historicalBackground: "메소포타미아와 가나안을 잇는 중요한 무역 교차로였으며, 족장 시대 신앙의 여정에서 핵심 거점이었습니다." },
+  { name: "세겜", modernLocation: "팔레스타인 나블루스 인근", lat: 32.2139, lng: 35.2817, event: "아브라함이 가나안 땅에서 처음으로 제단을 쌓고, 여호수아가 언약을 갱신한 곳입니다.", historicalBackground: "그리심 산과 에발 산 사이에 자리한 천연 요새이자 가나안 중앙의 교통 중심지였습니다." },
+  { name: "벧엘", modernLocation: "이스라엘 중부 베이틴 인근", lat: 31.9419, lng: 35.2219, event: "야곱이 꿈에 사닥다리를 보고 '하나님의 집'이라 이름 붙인 곳입니다.", historicalBackground: "예루살렘 북쪽 약 17km 지점에 있으며, 아브라함과 야곱의 제단이 세워진 이후 북이스라엘 시대까지 중요한 종교 중심지였습니다." },
+  { name: "헤브론", modernLocation: "팔레스타인 헤브론", lat: 31.5326, lng: 35.0998, event: "아브라함이 장막을 치고 막벨라 굴을 사서 가족 묘지로 삼았으며, 다윗이 처음 왕이 된 곳입니다.", historicalBackground: "유다 산지의 비옥한 고원 도시로, 아브라함·이삭·야곱 등 족장들이 묻힌 언약의 땅을 상징합니다." },
+  { name: "브엘세바", modernLocation: "이스라엘 남부 베르셰바", lat: 31.2518, lng: 34.7913, event: "아브라함과 이삭이 우물을 파고 언약을 맺은 남쪽 경계 도시입니다.", historicalBackground: "네게브 사막의 관문으로, 구약에서 '단에서 브엘세바까지'는 이스라엘 땅 전체를 가리키는 표현으로 쓰였습니다." },
+  { name: "애굽 (고센 땅)", modernLocation: "이집트 나일강 삼각주 동부", lat: 30.7865, lng: 31.8300, event: "요셉의 초청으로 야곱의 가족이 정착해 큰 민족을 이루고, 이후 출애굽이 시작된 곳입니다.", historicalBackground: "나일강 삼각주의 비옥한 목초지였으나, 새 왕조가 들어서면서 이스라엘 백성이 노예로 고난을 겪게 되었습니다." },
+  { name: "시내산 (호렙산)", modernLocation: "이집트 시나이 반도 남부(전통적 위치)", lat: 28.5392, lng: 33.9750, event: "모세가 하나님께 십계명과 율법을 받고 이스라엘이 시내산 언약을 맺은 곳입니다.", historicalBackground: "출애굽한 이스라엘이 약 1년간 머물며 성막을 짓고 하나님의 언약 백성으로 세워진 구속사의 핵심 장소입니다." },
+  { name: "여리고", modernLocation: "팔레스타인 예리코", lat: 31.8667, lng: 35.4500, event: "여호수아와 이스라엘 백성이 요단강을 건너 가나안에서 처음으로 정복한 성읍입니다.", historicalBackground: "해수면보다 낮은 오아시스 도시로 견고한 성벽을 갖추고 있었으나, 하나님의 능력으로 무너졌습니다." },
+  { name: "예루살렘 (시온)", modernLocation: "이스라엘 예루살렘", lat: 31.7767, lng: 35.2345, event: "다윗이 수도로 삼고 언약궤를 옮겼으며, 솔로몬이 여호와의 성전을 건축한 거룩한 성입니다.", historicalBackground: "유다 산지의 전략적 요충지로, 구약 성경 전체에서 하나님의 임재와 구원 역사의 중심 무대가 됩니다." },
+  { name: "베들레헴", modernLocation: "팔레스타인 베들레헴", lat: 31.7054, lng: 35.2024, event: "룻과 보아스의 이야기가 펼쳐지고 다윗 왕이 태어난 유다의 고을입니다.", historicalBackground: "예루살렘 남쪽 약 9km 지점에 위치하며, 미가 선지자가 메시아의 탄생지로 예언한 곳입니다." },
+  { name: "갈멜산", modernLocation: "이스라엘 북부 하이파 인근", lat: 32.7350, lng: 35.0444, event: "엘리야 선지자가 바알 선지자들과 대결해 여호와가 참 하나님이심을 증명한 산입니다.", historicalBackground: "지중해 연안에 솟아오른 푸른 산맥으로, 북이스라엘의 우상 숭배 속에서 신앙의 정통성을 지켜낸 장소입니다." },
+  { name: "사마리아", modernLocation: "팔레스타인 세바스티아 인근", lat: 32.2764, lng: 35.1903, event: "오므리 왕이 세운 북이스라엘의 수도로, 이후 앗수르에 의해 멸망한 곳입니다.", historicalBackground: "방어에 유리한 언덕 위에 세워진 계획도시였으나, 우상 숭배와 불의로 선지자들의 경고를 받았습니다." },
+  { name: "니느웨 (앗수르)", modernLocation: "이라크 북부 모술 인근", lat: 36.3594, lng: 43.1528, event: "요나 선지자가 회개의 말씀을 전해 온 성읍이 하나님께 돌이킨 앗수르의 수도입니다.", historicalBackground: "티그리스 강변에 세워진 고대 근동 최강대국 앗수르의 대도시로, 북이스라엘을 멸망시킨 제국의 중심지였습니다." },
+  { name: "바벨론", modernLocation: "이라크 중부 힐라 인근", lat: 32.5364, lng: 44.4208, event: "남유다 백성이 포로로 잡혀가 다니엘과 에스겔이 활동했던 제국의 수도입니다.", historicalBackground: "유프라테스 강변의 거대한 제국 도시로, 포로기 70년 동안 이스라엘의 신앙이 연단되고 회복을 기다린 무대입니다." },
+  { name: "수산 성 (페르시아)", modernLocation: "이란 남서부 슈시", lat: 32.1892, lng: 48.2436, event: "에스더 왕비가 민족을 구원하고 느헤미야가 예루살렘 성벽 재건을 위해 기도한 페르시아의 왕궁입니다.", historicalBackground: "바벨론을 무너뜨린 페르시아 제국의 겨울 수도로, 하나님의 섭리 가운데 유다 백성의 귀환과 보호가 이루어진 곳입니다." }
+];
+
+let bibleMap = null;
+let mapMarkersLayer = null;
+let mapViewMode = "passage"; // "passage" | "atlas"
+let currentMapPlaces = [];
+
+function ensureLeafletMap() {
+  if (typeof L === "undefined") {
+    $("bibleMapCanvas").innerHTML = `<div class="empty-box" style="height:100%;display:flex;align-items:center;justify-content:center;">지도를 불러오려면 인터넷 연결이 필요합니다.</div>`;
+    return null;
+  }
+  if (!bibleMap) {
+    bibleMap = L.map("bibleMapCanvas", { zoomControl: true, attributionControl: false }).setView([31.7767, 35.2345], 6);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      maxZoom: 14,
+      minZoom: 3
+    }).addTo(bibleMap);
+    mapMarkersLayer = L.layerGroup().addTo(bibleMap);
+  }
+  setTimeout(() => { bibleMap.invalidateSize(); }, 120);
+  return bibleMap;
+}
+
+function plotPlacesOnMap(places) {
+  const map = ensureLeafletMap();
+  if (!map || !mapMarkersLayer) return;
+  mapMarkersLayer.clearLayers();
+  const valid = (places || []).filter(p => typeof p.lat === "number" && typeof p.lng === "number" && !isNaN(p.lat) && !isNaN(p.lng));
+  if (valid.length === 0) {
+    map.setView([31.7767, 35.2345], 6);
+    return;
+  }
+  const bounds = [];
+  valid.forEach((p, idx) => {
+    const marker = L.circleMarker([p.lat, p.lng], {
+      radius: 8,
+      color: "#0a0e14",
+      weight: 2,
+      fillColor: "#e2b07a",
+      fillOpacity: 0.95
+    }).addTo(mapMarkersLayer);
+    marker.bindPopup(`
+      <div style="font-family:'Noto Sans KR',sans-serif;min-width:160px;">
+        <div style="font-weight:700;color:#e2b07a;font-size:0.9rem;margin-bottom:3px;">${escapeHtml(p.name)}</div>
+        <div style="font-size:0.74rem;color:#2dd4bf;margin-bottom:4px;">${escapeHtml(p.modernLocation || "")}</div>
+        <div style="font-size:0.78rem;line-height:1.45;">${escapeHtml(p.event || "")}</div>
+      </div>
+    `);
+    marker.on("click", () => highlightPlaceCard(idx));
+    p._marker = marker;
+    bounds.push([p.lat, p.lng]);
+  });
+  if (bounds.length === 1) {
+    map.setView(bounds[0], 8);
+    valid[0]._marker.openPopup();
+  } else {
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 9 });
+  }
+}
+
+function highlightPlaceCard(idx) {
+  document.querySelectorAll("#mapPlaceList .place-card").forEach((el, i) => {
+    el.classList.toggle("active", i === idx);
+  });
+}
+
+function renderPlaceCards(places) {
+  currentMapPlaces = places || [];
+  if (!currentMapPlaces.length) {
+    $("mapPlaceList").innerHTML = `<div class="empty-box">표시할 지명 정보가 없습니다. 상단의 <strong>구약 주요 성지 전체</strong> 탭에서 주요 지역을 살펴보실 수 있습니다.</div>`;
+    return;
+  }
+  $("mapPlaceList").innerHTML = currentMapPlaces.map((p, i) => `
+    <div class="place-card" data-pidx="${i}">
+      <div class="place-head">
+        <span class="place-name">📍 ${escapeHtml(p.name)}</span>
+        ${p.modernLocation ? `<span class="place-modern">${escapeHtml(p.modernLocation)}</span>` : ""}
+      </div>
+      <div class="place-event">${escapeHtml(p.event || "")}</div>
+      <div class="place-hist">${escapeHtml(p.historicalBackground || "")}</div>
+    </div>
+  `).join("");
+}
+
+function renderMapModal() {
+  const v = getVerse();
+  const b = getBook();
+  $("mapModalTitle").textContent = mapViewMode === "atlas"
+    ? "구약 주요 성지 지도 · 역사"
+    : `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
+
+  $("btnMapPassage").classList.toggle("active", mapViewMode === "passage");
+  $("btnMapAtlas").classList.toggle("active", mapViewMode === "atlas");
+  $("btnReMap").style.display = mapViewMode === "passage" ? "inline-flex" : "none";
+
+  if (mapViewMode === "atlas") {
+    $("mapOverviewBox").innerHTML = `
+      <div class="map-overview">
+        <h4>구약 성경 주요 성지 안내</h4>
+        아래 지역 카드를 누르시면 지도가 해당 위치로 부드럽게 이동하며, 그곳에서 일어난 사건과 역사적 배경을 함께 공부하실 수 있습니다.
+      </div>`;
+    renderPlaceCards(OT_ATLAS);
+    plotPlacesOnMap(OT_ATLAS);
+    return;
+  }
+
+  if (!v) return;
+  const k = `${state.bookId}-${state.chapter}-${v.verse}`;
+  const loading = inFlight.map.has(k);
+  $("btnReMap").disabled = loading;
+  $("btnReMap").textContent = loading ? "분석 중..." : "다시 분석";
+
+  const data = getSaved("map", v);
+  if (data) {
+    $("mapOverviewBox").innerHTML = data.overview ? `
+      <div class="map-overview">
+        <h4>${b.name} ${state.chapter}장 ${v.verse}절 지리·역사 요약</h4>
+        ${escapeHtml(fixVerseParticles(data.overview))}
+      </div>` : "";
+    const places = Array.isArray(data.places) ? data.places : [];
+    renderPlaceCards(places);
+    plotPlacesOnMap(places);
+  } else if (loading) {
+    $("mapOverviewBox").innerHTML = `<div class="empty-box"><span class="spin"></span>현재 본문에 등장하는 지역과 사건, 역사적 배경을 정리하고 있습니다...</div>`;
+    $("mapPlaceList").innerHTML = "";
+    ensureLeafletMap();
+  } else {
+    $("mapOverviewBox").innerHTML = `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 현재 본문의 지리·역사 배경을 확인해 보세요.</div>`;
+    $("mapPlaceList").innerHTML = "";
+    ensureLeafletMap();
+  }
+}
+
+async function openMapModal() {
+  mapViewMode = "passage";
+  $("mapModal").classList.add("open");
+  renderMapModal();
+  const v = getVerse();
+  if (v && !getSaved("map", v) && navigator.onLine) {
+    try {
+      const p = requestAi("map", state.bookId, state.chapter, v);
+      renderMapModal();
+      await p;
+    } catch {}
+  }
+}
+function closeMapModal() {
+  $("mapModal").classList.remove("open");
+}
+
+$("btnOpenMap").addEventListener("click", openMapModal);
+$("btnCloseMap").addEventListener("click", closeMapModal);
+$("mapModal").addEventListener("click", (e) => { if (e.target === $("mapModal")) closeMapModal(); });
+$("btnMapPassage").addEventListener("click", () => { mapViewMode = "passage"; renderMapModal(); });
+$("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; renderMapModal(); });
+$("btnReMap").addEventListener("click", async () => {
+  const v = getVerse();
+  if (!v) return;
+  try {
+    const p = requestAi("map", state.bookId, state.chapter, v);
+    renderMapModal();
+    await p;
+  } catch (err) {
+    alert(err.message);
+  }
+});
+$("mapPlaceList").addEventListener("click", (e) => {
+  const card = e.target.closest(".place-card");
+  if (!card) return;
+  const idx = Number(card.dataset.pidx);
+  const p = currentMapPlaces[idx];
+  if (!p) return;
+  highlightPlaceCard(idx);
+  if (bibleMap && typeof p.lat === "number" && typeof p.lng === "number") {
+    bibleMap.flyTo([p.lat, p.lng], 8, { duration: 0.65 });
+    if (p._marker) p._marker.openPopup();
   }
 });
 
