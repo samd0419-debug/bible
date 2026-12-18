@@ -1456,11 +1456,25 @@ async function sleep(ms, sid) {
   await waitPaused(sid);
 }
 
+// 괄호 안의 한자 표기 제거 (예: "무(無)에서 유(有)로" -> "무에서 유로")
+function stripParenHanja(text) {
+  if (!text) return "";
+  return String(text)
+    .replace(/[（(]\s*[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\s·,\/\-~]+\s*[）)]/g, "")
+    .replace(/[（(]([^()（）]*[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF][^()（）]*)[）)]/g, (_, inner) => {
+      const rest = inner
+        .replace(/[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]+/g, "")
+        .replace(/^[\s·,\/\-~]+|[\s·,\/\-~]+$/g, "")
+        .trim();
+      return rest ? `(${rest})` : "";
+    });
+}
+
 function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
   if (lang === "ko") {
-    // 먼저 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
-    t = fixVerseParticles(t)
+    // 괄호 안 한자 제거 및 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
+    t = fixVerseParticles(stripParenHanja(t))
       .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
         `${numToSinoKo(c)}장 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
@@ -1507,6 +1521,7 @@ function playChunk(text, lang, sid) {
 
 async function speak(text, lang, sid, hebMode = "ko-first") {
   if (!text) return;
+  if (lang === "ko") text = stripParenHanja(text);
   // skip-he 모드: 괄호 안에 히브리어가 표기되어 있더라도 읽지 않고 한국어만 자연스럽게 낭독
   if (lang === "ko" && hebMode === "skip-he") {
     const cleanedText = text
