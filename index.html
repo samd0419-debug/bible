@@ -524,10 +524,12 @@
     }
     .btn-hl-done:hover { background: rgba(255, 255, 255, 0.22); }
 
-    .hl-w {
-      border-radius: 3px;
+    .hl-w, .hl-sp {
       transition: background 0.12s ease, border-color 0.12s ease;
+      padding: 1px 0;
     }
+    .hl-w { border-radius: 3px; }
+    .hl-sp { border-radius: 0; }
     body.hl-mode .hl-w {
       cursor: pointer;
       user-select: none;
@@ -537,10 +539,12 @@
     body.hl-mode .hl-w:hover {
       background: rgba(255, 255, 255, 0.12);
     }
-    .hl-w.hl-c-yellow { background: rgba(250, 204, 21, 0.22); border-bottom: 2px solid #facc15; padding: 0 1px; }
-    .hl-w.hl-c-mint   { background: rgba(45, 212, 191, 0.20); border-bottom: 2px solid #2dd4bf; padding: 0 1px; }
-    .hl-w.hl-c-pink   { background: rgba(244, 114, 182, 0.22); border-bottom: 2px solid #f472b6; padding: 0 1px; }
-    .hl-w.hl-c-blue   { background: rgba(96, 165, 250, 0.22); border-bottom: 2px solid #60a5fa; padding: 0 1px; }
+    .hl-w.hl-c-yellow, .hl-sp.hl-c-yellow { background: rgba(250, 204, 21, 0.22); border-bottom: 2px solid #facc15; }
+    .hl-w.hl-c-mint,   .hl-sp.hl-c-mint   { background: rgba(45, 212, 191, 0.20); border-bottom: 2px solid #2dd4bf; }
+    .hl-w.hl-c-pink,   .hl-sp.hl-c-pink   { background: rgba(244, 114, 182, 0.22); border-bottom: 2px solid #f472b6; }
+    .hl-w.hl-c-blue,   .hl-sp.hl-c-blue   { background: rgba(96, 165, 250, 0.22); border-bottom: 2px solid #60a5fa; }
+    .hl-w.hl-join-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .hl-w.hl-join-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     /* 탭 2: 원어 */
     .hero {
       background: var(--elevated); border: 1px solid var(--border);
@@ -1775,20 +1779,80 @@ function setWordHighlight(blockId, wordIdx, color, toggleSame = true) {
 function renderHlText(text, blockId) {
   if (!text) return "";
   const savedMap = freeHighlights[blockId] || {};
+  const tokens = String(text).split(/(\s+)/);
+  const out = [];
   let wi = 0;
-  return String(text).split(/(\s+)/).map(tok => {
-    if (!tok || /^\s+$/.test(tok)) return tok;
-    const c = savedMap[String(wi)] || "";
-    const cls = c ? `hl-w hl-c-${c}` : "hl-w";
-    const out = `<span class="${cls}" data-hl-b="${escapeHtml(blockId)}" data-wi="${wi}">${escapeHtml(tok)}</span>`;
-    wi++;
-    return out;
-  }).join("");
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (!tok) continue;
+    if (/^\s+$/.test(tok)) {
+      if (tok.includes("\n")) {
+        out.push(tok);
+      } else {
+        const prevC = wi > 0 ? (savedMap[String(wi - 1)] || "") : "";
+        const nextC = savedMap[String(wi)] || "";
+        const spC = (prevC && prevC === nextC) ? prevC : "";
+        out.push(`<span class="${spC ? `hl-sp hl-c-${spC}` : "hl-sp"}">${tok}</span>`);
+      }
+    } else {
+      const c = savedMap[String(wi)] || "";
+      const prevC = wi > 0 ? (savedMap[String(wi - 1)] || "") : "";
+      const nextC = savedMap[String(wi + 1)] || "";
+      const cls = ["hl-w"];
+      if (c) {
+        cls.push(`hl-c-${c}`);
+        if (prevC === c) cls.push("hl-join-l");
+        if (nextC === c) cls.push("hl-join-r");
+      }
+      out.push(`<span class="${cls.join(" ")}" data-hl-b="${escapeHtml(blockId)}" data-wi="${wi}">${escapeHtml(tok)}</span>`);
+      wi++;
+    }
+  }
+  return out.join("");
+}
+
+function getHlSpanColor(el) {
+  if (!el || !el.classList) return "";
+  for (const c of ["yellow", "mint", "pink", "blue"]) {
+    if (el.classList.contains(`hl-c-${c}`)) return c;
+  }
+  return "";
+}
+
+function syncHlConnectors(span) {
+  if (!span) return;
+  const c = getHlSpanColor(span);
+  const prevSp = span.previousElementSibling?.classList.contains("hl-sp") ? span.previousElementSibling : null;
+  const prevW = prevSp?.previousElementSibling?.classList.contains("hl-w") ? prevSp.previousElementSibling : null;
+  const nextSp = span.nextElementSibling?.classList.contains("hl-sp") ? span.nextElementSibling : null;
+  const nextW = nextSp?.nextElementSibling?.classList.contains("hl-w") ? nextSp.nextElementSibling : null;
+
+  const prevC = getHlSpanColor(prevW);
+  const nextC = getHlSpanColor(nextW);
+
+  const joinL = Boolean(c && prevC === c && prevSp);
+  const joinR = Boolean(c && nextC === c && nextSp);
+
+  span.classList.toggle("hl-join-l", joinL);
+  span.classList.toggle("hl-join-r", joinR);
+
+  if (prevSp) {
+    prevSp.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
+    if (joinL) prevSp.classList.add(`hl-c-${c}`);
+  }
+  if (prevW) prevW.classList.toggle("hl-join-r", joinL);
+
+  if (nextSp) {
+    nextSp.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
+    if (joinR) nextSp.classList.add(`hl-c-${c}`);
+  }
+  if (nextW) nextW.classList.toggle("hl-join-l", joinR);
 }
 
 function applyHlSpanClass(span, color) {
   span.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
   if (color) span.classList.add(`hl-c-${color}`);
+  syncHlConnectors(span);
 }
 
 function setHlMode(on) {
