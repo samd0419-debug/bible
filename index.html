@@ -1185,7 +1185,7 @@ function renderPaja() {
         <h4>원어로 보는 하나님의 핵심 메시지</h4>
         <p>${fixVerseParticles(data.coreMessage)}</p>
       </div>
-      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">단어 카드를 탭하면 히브리어 발음과 뜻을 들을 수 있습니다.</div>
+      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">단어 카드를 탭하면 히브리어 원어 발음과 한국어 뜻·설명을 들을 수 있습니다.</div>
       <div class="w-grid">
         ${words.map((w, i) => `
           <div class="w-card" data-w="${i}">
@@ -1300,7 +1300,7 @@ function makePrompt(mode, ref, v) {
   "sources": ["실제 근거가 되는 원어 사전·문법서·기관 3~4개 (한국어 표기)"],
   "keyWords": [
     {
-      "hebrew": "구절에서 신학적·문법적으로 핵심인 히브리어 단어 (3~4개)",
+      "hebrew": "구절에서 신학적·문법적으로 핵심인 순수 히브리어 단어 원문만 표기 (한국어 뜻·발음·괄호 포함 금지, 3~4개)",
       "pron": "한글 발음",
       "root": "원형 어근(스트롱 번호) · 한국어 문법 형태(예: 칼 완료, 분사 등)",
       "meaning": "사전학적 핵심 의미 (한국어)",
@@ -1537,7 +1537,10 @@ function splitTts(text, lang) {
       .replace(/,\s*([.?!。])/g, "$1")
       .replace(/,\s*$/, "");
   } else if (lang === "he") {
-    t = t.replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "").replace(/[\u05BE\u05C3]/g, " ");
+    // 히브리어 음성에는 순수 히브리어 문자만 전달 (한국어 뜻·괄호·영문 등이 섞여 읽히는 현상 원천 차단)
+    t = t.replace(/[^\u0590-\u05FF\s]/g, " ")
+      .replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "")
+      .replace(/[\u05BE\u05C3]/g, " ");
   }
   t = t.replace(/\s+/g, " ").trim();
   if (!t) return [];
@@ -1758,7 +1761,7 @@ async function speakWord(w, cardEl = null) {
   await speak(w.hebrew, "he", sid);
   if (state.session !== sid) return;
   await sleep(180, sid);
-  await speak(`${w.meaning}. ${w.desc}`, "ko", sid);
+  await speak(`${w.meaning}. ${w.desc}`, "ko", sid, "skip-he");
   if (state.session === sid) stopAudio();
 }
 
@@ -1823,7 +1826,7 @@ async function playLoop(mode, startV) {
           await sleep(200, sid);
           markReading(document.querySelector("#panel-paja .msg-box"));
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
-          await speak(data.coreMessage, "ko", sid);
+          await speak(data.coreMessage, "ko", sid, "skip-he");
         }
       } else if (mode === "theology") {
         markReading(document.querySelector("#panel-theology .card-head"));
