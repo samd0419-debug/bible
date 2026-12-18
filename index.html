@@ -25,6 +25,9 @@
       --border: rgba(255, 255, 255, 0.08);
       --border-hi: rgba(255, 255, 255, 0.14);
       --r: 12px;
+      --read-size: 1.04rem;
+      --heb-size: 1.24rem;
+      --body-size: 0.92rem;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -410,8 +413,8 @@
     .v-btns { display: flex; gap: 5px; }
     .v-mini { font-size: .72rem; padding: 3px 8px; background: rgba(255,255,255,.07); color: var(--sub); border-radius: 6px; }
     .v-mini:hover { background: var(--gold); color: #0a0e14; font-weight: 700; }
-    .v-kor { font-family: 'Noto Serif KR', serif; font-size: 1.02rem; }
-    .v-heb { direction: rtl; text-align: right; font-family: 'Frank Ruhl Libre', serif; font-size: 1.2rem; color: var(--sub); margin-top: 4px; }
+    .v-kor { font-family: 'Noto Serif KR', serif; font-size: var(--read-size); line-height: 1.78; word-break: keep-all; }
+    .v-heb { direction: rtl; unicode-bidi: isolate; text-align: right; font-family: 'Frank Ruhl Libre', serif; font-size: var(--heb-size); line-height: 1.75; color: var(--sub); margin-top: 6px; }
 
     /* 탭 2: 원어 */
     .hero {
@@ -419,7 +422,7 @@
       border-radius: var(--r); padding: 16px; text-align: center; margin-bottom: 14px;
     }
     .hero-kor { font-family: 'Noto Serif KR', serif; font-size: 1.08rem; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--border); }
-    .hero-heb { direction: rtl; font-family: 'Frank Ruhl Libre', serif; font-size: 1.85rem; color: var(--gold); line-height: 1.65; margin-bottom: 6px; }
+    .hero-heb { direction: rtl; unicode-bidi: isolate; font-family: 'Frank Ruhl Libre', serif; font-size: 1.85rem; color: var(--gold); line-height: 1.75; margin-bottom: 6px; }
     .hero-pron { font-size: .88rem; color: var(--teal); font-weight: 600; }
 
     .actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
@@ -467,7 +470,7 @@
     .theo-list { display: flex; flex-direction: column; gap: 10px; }
     .theo-sec { background: var(--elevated); border-left: 3px solid var(--blue); border-radius: 8px; padding: 14px 16px; }
     .theo-sec h4 { font-size: .9rem; color: var(--blue); margin-bottom: 6px; }
-    .theo-sec p { font-size: .9rem; line-height: 1.75; white-space: pre-line; }
+    .theo-sec p { font-size: var(--body-size); line-height: 1.8; white-space: pre-line; }
     .badge { display: inline-block; font-size: .72rem; background: rgba(96,165,250,.14); color: var(--blue); padding: 2px 8px; border-radius: 99px; margin: 6px 4px 0 0; }
 
     .empty-box { padding: 28px 14px; text-align: center; color: var(--sub); background: var(--elevated); border-radius: var(--r); font-size: .88rem; }
@@ -611,10 +614,354 @@
     }
     @keyframes sp { to { transform: rotate(360deg); } }
 
+    /* 오프라인 안내 배너 */
+    .offline-bar {
+      display: none;
+      background: rgba(239, 68, 68, 0.16);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      font-size: 0.78rem;
+      text-align: center;
+      padding: 7px 14px;
+      line-height: 1.45;
+    }
+    .offline-bar.show { display: block; }
+
+    /* 상단 통독 기록 버튼 & 글자 크기 컨트롤 */
+    .btn-prog {
+      background: rgba(45, 212, 191, 0.1);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      color: var(--teal);
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .btn-prog:hover { background: rgba(45, 212, 191, 0.2); }
+    .btn-prog svg { width: 14px; height: 14px; }
+
+    .read-tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .font-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .font-btn {
+      background: transparent;
+      color: var(--sub);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .font-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+    .font-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* 장 하단 읽기 완료 바 */
+    .ch-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .btn-complete {
+      flex: 1;
+      min-width: 170px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      color: var(--teal);
+    }
+    .btn-complete:hover { background: rgba(45, 212, 191, 0.24); }
+    .btn-complete.done {
+      background: linear-gradient(135deg, #2dd4bf, #14b8a6);
+      color: #081014;
+      border-color: transparent;
+    }
+    .btn-next-foot {
+      padding: 11px 15px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-hi);
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .btn-next-foot:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* 커버 화면 통독 진행률 미니 배지 */
+    .cover-prog-btn {
+      width: 100%;
+      background: rgba(45, 212, 191, 0.07);
+      border: 1px solid rgba(45, 212, 191, 0.24);
+      border-radius: 12px;
+      padding: 9px 13px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+    .cover-prog-btn:hover { background: rgba(45, 212, 191, 0.14); }
+    .cover-prog-pct { color: var(--teal); font-weight: 700; }
+
+    /* =========================================================================
+       통독 기록 모달 (구약 39권 929장 진행률 및 장별 관리)
+    ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 260;
+      background: rgba(5, 8, 13, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 86vh;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-title {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--sub);
+      font-size: 1.1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .prog-summary {
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.12), rgba(226, 176, 122, 0.08));
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prog-sum-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .prog-big {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--teal);
+    }
+    .prog-counts {
+      font-size: 0.82rem;
+      color: var(--sub);
+    }
+    .prog-bar-bg {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .prog-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #2dd4bf, #e2b07a);
+      transition: width 0.3s ease;
+    }
+    .prog-sum-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-resume-mini {
+      background: var(--gold);
+      color: #0a0e14;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+    }
+    .btn-reset-all {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .btn-reset-all:hover { background: rgba(239, 68, 68, 0.26); color: #fff; }
+
+    .book-prog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bp-item {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .bp-head {
+      width: 100%;
+      background: transparent;
+      color: var(--ink);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      border-radius: 0;
+    }
+    .bp-head:hover { background: rgba(255, 255, 255, 0.04); }
+    .bp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .bp-name { font-size: 0.9rem; font-weight: 700; }
+    .bp-stat { font-size: 0.76rem; color: var(--sub); }
+    .bp-stat.done { color: var(--teal); font-weight: 700; }
+    .bp-mini-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .bp-mini-fill {
+      height: 100%;
+      background: var(--teal);
+      border-radius: 99px;
+    }
+    .bp-chapters {
+      display: none;
+      padding: 10px 13px 13px;
+      border-top: 1px solid var(--border);
+      background: rgba(10, 14, 20, 0.35);
+    }
+    .bp-item.expanded .bp-chapters { display: block; }
+    .bp-ch-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bp-ch-hint { font-size: 0.72rem; color: var(--sub); }
+    .bp-ch-btns { display: flex; gap: 5px; }
+    .bp-tool-btn {
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--ink);
+    }
+    .bp-tool-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .ch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+      gap: 6px;
+    }
+    .ch-cell {
+      padding: 7px 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .ch-cell.done {
+      background: rgba(45, 212, 191, 0.2);
+      border-color: rgba(45, 212, 191, 0.55);
+      color: var(--teal);
+      font-weight: 700;
+    }
+
     @media (max-width: 700px) {
       .hero-heb { font-size: 1.55rem; }
       .bible-now-label { display: none; }
       .row-bible { justify-content: space-between; }
+      select { font-size: 16px; padding: 6px 6px; min-height: 36px; }
+      .btn-ic { min-height: 36px; padding: 6px 10px; }
+      .btn-prog span.prog-lbl { display: none; }
       .player {
         grid-template-columns: 1fr auto;
         grid-template-rows: auto auto;
@@ -665,7 +1012,7 @@
 
     <div class="cover-title-wrap">
       <h1 class="cover-title">다바르 <span>구약 원어 성경</span></h1>
-      <p class="cover-sub">구약 히브리어 원문(BHS) · 정통 개혁주의 주해 · 음성 통독</p>
+      <p class="cover-sub">구약 히브리어 원문(WLC) · 개역한글(KRV) · 정통 주해 · 음성 통독</p>
     </div>
 
     <div class="cover-verse">
@@ -675,8 +1022,13 @@
 
     <div class="cover-trust">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-      <p><strong>객관적 학술 근거 원칙</strong><br/>모든 원어 풀이와 주해는 자의적 해석을 배제하고, 공인된 원어 사전(BDB·HALOT)과 정통 개혁주의 학술 문헌(BHS·GKC 등)에 근거하여 객관적으로 제공됩니다.</p>
+      <p><strong>성경 학습 안내</strong><br/>본문은 히브리어 원문(WLC)과 개역한글(KRV)을 제공합니다. 원어 풀이와 주해는 정통 개혁주의 해석 방향에 따라 AI가 정리한 학습 보조 자료이며, 본문 사실과 신학적 해석을 구분해 제공합니다.</p>
     </div>
+
+    <button class="cover-prog-btn" id="btnCoverProg">
+      <span>구약 39권 통독 진행률</span>
+      <span class="cover-prog-pct" id="coverProgText">0 / 929장 (0%) ›</span>
+    </button>
 
     <button class="cover-cta" id="btnEnterApp">
       <span id="coverCtaText">말씀 묵상 시작하기</span>
@@ -716,8 +1068,9 @@
      상단 2줄 고정 영역 (1줄: 성경통독·핵심원어·정통주해 / 2줄: 성경 권·장·절)
 ========================================================================= -->
 <header class="sticky-top">
+  <div class="offline-bar" id="offlineBar">오프라인 상태입니다. 저장된 통독 기록 확인은 가능하지만, 새 본문·AI 해설·음성 낭독은 인터넷 연결이 필요합니다.</div>
   <div class="sticky-inner">
-    <!-- 1줄: 다바르 홈 + 3단 탭 -->
+    <!-- 1줄: 다바르 홈 + 3단 탭 + 통독 기록 -->
     <div class="row-tabs">
       <button class="btn-home" id="btnShowCover" title="메인 화면">דָּבָר</button>
       <nav class="tabs" role="tablist">
@@ -734,6 +1087,11 @@
           정통 주해
         </button>
       </nav>
+      <button class="btn-prog" id="btnOpenProg" title="통독 기록 및 진행률">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="prog-lbl">통독</span>
+        <span id="hdrProgPct">0%</span>
+      </button>
     </div>
 
     <!-- 2줄: 현재 성경(예: 창세기 1장) + 권/장/절 선택 -->
@@ -759,11 +1117,21 @@
     <div class="card">
       <div class="card-head">
         <span class="card-title" style="color:var(--teal)" id="readTitle">창세기 1장</span>
-        <label style="font-size:.8rem;color:var(--sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
-          <input type="checkbox" id="chkHeb" /> 히브리어 함께 보기
-        </label>
+        <div class="read-tools">
+          <div class="font-ctrl" role="group" aria-label="글자 크기 조절">
+            <button class="font-btn" id="btnFontDown" title="글자 작게">가-</button>
+            <button class="font-btn" id="btnFontUp" title="글자 크게">가+</button>
+          </div>
+          <label style="font-size:.8rem;color:var(--sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" id="chkHeb" /> 히브리어 함께 보기
+          </label>
+        </div>
       </div>
       <div class="v-list" id="verseList"><div class="empty-box">성경 본문을 불러오는 중...</div></div>
+      <div class="ch-footer">
+        <button class="btn-complete" id="btnToggleComplete">✓ 이 장 읽기 완료</button>
+        <button class="btn-next-foot" id="btnFootNextCh">다음 장 ▶</button>
+      </div>
     </div>
   </section>
 
@@ -817,6 +1185,33 @@
     </div>
   </section>
 </main>
+
+<!-- 통독 기록 모달 -->
+<div class="modal-backdrop" id="progModal" role="dialog" aria-modal="true" aria-labelledby="progModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="progModalTitle">구약 39권 통독 기록</h2>
+      <button class="modal-close" id="btnCloseProg" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="prog-summary">
+        <div class="prog-sum-top">
+          <span class="prog-big" id="progPctBig">0.0%</span>
+          <span class="prog-counts" id="progCounts">읽은 장 0 / 전체 929장 · 남은 장 929장</span>
+        </div>
+        <div class="prog-bar-bg"><div class="prog-bar-fill" id="progBarFill" style="width:0%"></div></div>
+        <div class="prog-sum-actions">
+          <button class="btn-resume-mini" id="btnProgResume">마지막 위치 이어 읽기</button>
+          <button class="btn-reset-all" id="btnResetAllProg">기록 전체 초기화</button>
+        </div>
+      </div>
+      <div style="font-size:0.75rem;color:var(--sub);line-height:1.5;">
+        각 성경을 누르면 장별 기록을 직접 체크·해제할 수 있습니다. 기록은 이 기기에 자동 저장됩니다.
+      </div>
+      <div class="book-prog-list" id="bookProgList"></div>
+    </div>
+  </div>
+</div>
 
 <!-- 하단 플로팅 컨트롤 바 -->
 <div class="player-wrap">
@@ -877,24 +1272,21 @@ const BOOKS = [
 const BUILTIN_PAJA = {
   "1-1-1": {
     fullPronunciation: "베레쉬트 바라 엘로힘 에트 하샤마임 베에트 하아레츠",
-    coreMessage: "창세기 1장 1절은 BHS 마소라 본문의 어순대로 '시간의 절대적 시작(בְּרֵאשִׁית[베레쉬트])'에 오직 하나님(אֱלֹהִים[엘로힘])께서 무(無)에서 유(有)로 온 우주를 주권적으로 창조(בָּרָא[바라])하셨음을 선포합니다. 고대 근동 신화의 물질 영원성이나 다신론을 배격하고, 성경 전체의 창조 신학 대전제를 세우는 구절입니다.",
-    objectiveBasis: "BHS(Biblia Hebraica Stuttgartensia) 마소라 본문, BDB·HALOT 히브리어 원어 사전, 게세니우스 히브리어 문법(GKC) 및 Keil & Delitzsch 구약주석의 표준 원어 분석에 근거합니다.",
-    sources: ["BHS 마소라 본문", "BDB 히브리어 사전", "HALOT 원어 사전", "Gesenius 문법(GKC)"],
+    coreMessage: "창세기 1장 1절은 '시간의 시작(בְּרֵאשִׁית[베레쉬트])'에 오직 하나님(אֱלֹהִים[엘로힘])께서 온 세상을 주권적으로 창조(בָּרָא[바라])하셨음을 선포합니다. 세상이 우연히 생기거나 여러 신들의 다툼으로 만들어진 것이 아니라, 한 분 하나님의 뜻으로 시작되었음을 알리는 성경 전체의 출발점입니다.",
     keyWords: [
-      { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", root: "רֹאשׁ (H7218) · 전치사 בְּ + 여성 단수 명사", meaning: "태초에 (시간의 절대 시작)", desc: "BDB와 HALOT 사전에 따르면 '처음·으뜸'을 뜻하는 어근에서 파생되어, 하나님이 시간과 역사를 처음으로 개시하신 절대적 출발점을 가리킵니다." },
-      { hebrew: "בָּרָא", pron: "바라", root: "בָּרָא (H1254) · 칼(Qal) 완료 3인칭 남성 단수", meaning: "창조하셨다", desc: "TWOT와 HALOT가 공통적으로 확증하듯, 구약에서 칼(Qal) 어간으로 쓰일 때 오직 하나님만 주어로 취하며 인간의 제작과 구별되는 신적 창조를 뜻합니다." },
-      { hebrew: "אֱלֹהִים", pron: "엘로힘", root: "אֱלֹהִים (H430) · 남성 복수 형태 명사", meaning: "전능하신 유일신 하나님", desc: "게세니우스 문법(GKC §124g)에 따라 형태는 복수이나 단수 동사 'בָּרָא'와 결합해 '장엄 복수(Plural of Majesty)'로 쓰여 한 분 하나님의 충만한 권능을 드러냅니다." }
+      { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", root: "처음 · 시작을 뜻하는 명사", meaning: "태초에 (시간의 시작)", desc: "단순히 오래전이라는 뜻이 아니라, 하나님께서 시간과 역사를 처음으로 시작하신 출발점을 가리킵니다. 성경 전체의 이야기가 하나님으로부터 시작됨을 보여줍니다." },
+      { hebrew: "בָּרָא", pron: "바라", root: "창조하다 · 오직 하나님만 주어로 쓰이는 동사", meaning: "창조하셨다", desc: "구약 성경에서 이 동사는 오직 하나님께서 일하실 때만 사용됩니다. 사람이 기존 재료를 다듬어 만드는 것과 구별되는, 하나님만의 특별한 창조 사역을 나타냅니다." },
+      { hebrew: "אֱלֹהִים", pron: "엘로힘", root: "하나님 · 위엄을 나타내는 복수 형태", meaning: "전능하신 하나님", desc: "단어 형태는 복수이지만 단수 동사(창조하셨다)와 함께 쓰여, 한 분 하나님의 크신 위엄과 충만한 능력을 드러냅니다." }
     ]
   }
 };
 
 const BUILTIN_THEO = {
   "1-1-1": {
-    intent: "창세기 1:1은 우주가 우연이나 신들의 투쟁이 아닌, 오직 유일하시고 전능하신 하나님(אֱלֹהִים[엘로힘])의 주권적 의지로 시작되었음을 선포하는 구약 전체의 신학적 대전제입니다.",
-    grammar: "• 'בָּרָא[바라](창조하셨다)'는 구약 전체에서 오직 하나님만 주어로 쓰이는 특별한 동사로, 인간이 재료를 가공해 만드는 것과 완전히 구별되는 신적 창조를 뜻합니다.\n• 'אֱלֹהִים[엘로힘](하나님)'은 복수 형태이지만 단수 동사와 함께 쓰여, 한 분 하나님의 무한한 권능과 위엄을 드러냅니다.\n• 'הַשָּׁמַיִם וְאֵת הָאָרֶץ[하샤마임 베에트 하아레츠](하늘과 땅)'은 양극단을 나열해 전체를 가리키는 히브리어 표현으로, 보이는 우주와 보이지 않는 우주 전체를 뜻합니다.",
-    context: "고대 근동의 바벨론 창조 서사시(에누마 엘리쉬)는 물질의 영원성과 다신론적 갈등을 전제했습니다. 반면 모세오경은 유일신 하나님의 주권적 창조를 선포함으로써 고대 근동 세계관에 대한 분명한 신학적 변증을 제시합니다.",
-    objectiveBasis: "정통 개혁주의 역사적·문법적 해석법에 따라 BHS 본문 비평, BDB·HALOT·TWOT 사전학적 용례, 게세니우스 문법 및 정통 주석서(카일과 델리취, 존 칼빈, NICOT)의 학술적 합의를 근거로 정리되었습니다.",
-    scholars: ["BHS 마소라 본문", "BDB·HALOT 사전", "게세니우스 문법(GKC)", "카일 & 델리취", "존 칼빈"]
+    intent: "창세기 1장 1절은 온 우주가 우연이나 신들의 갈등이 아니라, 오직 유일하시고 전능하신 하나님(אֱלֹהִים[엘로힘])의 주권적인 뜻으로 시작되었음을 선언합니다. 이 구절은 창조 기사의 서론이자 성경 전체의 기초가 됩니다.",
+    grammar: "• 'בָּרָא[바라](창조하셨다)'는 구약에서 오직 하나님만 주어로 쓰이는 동사로, 사람의 제작과 구별되는 하나님의 창조를 보여줍니다.\n• 'אֱלֹהִים[엘로힘](하나님)'은 복수 형태이지만 단수 동사와 결합해, 한 분 하나님의 크신 위엄을 강조합니다.\n• 'הַשָּׁמַיִם וְאֵת הָאָרֶץ[하샤마임 베에트 하아레츠](하늘과 땅)'은 양극단을 함께 불러 '보이는 세상과 보이지 않는 세상 전체'를 가리키는 히브리어 표현입니다.",
+    context: "당시 고대 근동(바벨론 등)의 창조 이야기들은 여러 신들이 싸우다가 이미 있던 물질로 세상을 만들었다고 보았습니다. 반면 성경은 오직 한 분 하나님께서 모든 만물의 주인이시자 시작이심을 분명히 선포하며, 이후 전개되는 구원 역사의 토대를 놓습니다.",
+    application: "• 본문 사실: 하나님께서 태초에 하늘과 땅을 창조하셨음을 선언합니다.\n• 신학적 적용: 우리 삶과 온 세상이 우연이 아니라 하나님의 주권 아래 있음을 기억하며, 창조주 하나님을 경외하고 의지하는 믿음으로 나아가게 합니다."
   }
 };
 
@@ -943,7 +1335,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v10_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v11_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -957,6 +1349,215 @@ function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
 
 function savePos() {
   try { localStorage.setItem("davar_pos", JSON.stringify({ b: state.bookId, c: state.chapter, v: state.verse })); } catch {}
+}
+
+// --- 글자 크기 조절 (기기별 자동 저장) ---
+const FONT_STEPS = [
+  { read: "0.94rem", heb: "1.12rem", body: "0.86rem" },
+  { read: "1.04rem", heb: "1.24rem", body: "0.92rem" },
+  { read: "1.18rem", heb: "1.42rem", body: "1.02rem" },
+  { read: "1.34rem", heb: "1.62rem", body: "1.12rem" }
+];
+let fontStep = 1;
+try {
+  const sf = parseInt(localStorage.getItem("davar_font_step"), 10);
+  if (!isNaN(sf) && sf >= 0 && sf < FONT_STEPS.length) fontStep = sf;
+} catch {}
+
+function applyFontStep() {
+  const s = FONT_STEPS[fontStep] || FONT_STEPS[1];
+  document.documentElement.style.setProperty("--read-size", s.read);
+  document.documentElement.style.setProperty("--heb-size", s.heb);
+  document.documentElement.style.setProperty("--body-size", s.body);
+  if ($("btnFontDown")) $("btnFontDown").disabled = (fontStep <= 0);
+  if ($("btnFontUp")) $("btnFontUp").disabled = (fontStep >= FONT_STEPS.length - 1);
+  try { localStorage.setItem("davar_font_step", String(fontStep)); } catch {}
+}
+
+// --- localStorage AI 캐시 정리 (통독 기록과 위치는 절대 삭제하지 않음) ---
+function pruneOldCache(force = false) {
+  try {
+    const aiKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (/^davar_v([1-9]|10)_/.test(k)) {
+        localStorage.removeItem(k);
+        i--;
+      } else if (k.startsWith("davar_v11_")) {
+        aiKeys.push(k);
+      }
+    }
+    const limit = force ? 60 : 160;
+    if (aiKeys.length > limit) {
+      aiKeys.slice(0, aiKeys.length - limit).forEach(k => localStorage.removeItem(k));
+    }
+  } catch {}
+}
+pruneOldCache(false);
+
+// --- 구약 39권 통독 기록 (기기 내 자동 저장) ---
+const TOTAL_OT_CHAPTERS = BOOKS.reduce((acc, b) => acc + b.chapters, 0); // 929장
+const PROG_KEY = "davar_progress_v1";
+let readProgress = {};
+let expandedProgBook = null;
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(PROG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") readProgress = parsed;
+    }
+  } catch { readProgress = {}; }
+}
+loadProgress();
+
+function saveProgress() {
+  try { localStorage.setItem(PROG_KEY, JSON.stringify(readProgress)); } catch {}
+}
+
+function isChapterRead(bookId, chapter) {
+  const arr = readProgress[String(bookId)];
+  return Array.isArray(arr) && arr.includes(Number(chapter));
+}
+
+function setChapterRead(bookId, chapter, done) {
+  const key = String(bookId);
+  const ch = Number(chapter);
+  const set = new Set(Array.isArray(readProgress[key]) ? readProgress[key] : []);
+  if (done) set.add(ch);
+  else set.delete(ch);
+  if (set.size > 0) readProgress[key] = Array.from(set).sort((a, b) => a - b);
+  else delete readProgress[key];
+  saveProgress();
+  updateProgressUi();
+}
+
+function getProgressStats() {
+  let done = 0;
+  for (const b of BOOKS) {
+    const arr = readProgress[String(b.id)];
+    if (Array.isArray(arr)) done += arr.filter(c => c >= 1 && c <= b.chapters).length;
+  }
+  const pct = TOTAL_OT_CHAPTERS ? (done / TOTAL_OT_CHAPTERS) * 100 : 0;
+  return { done, total: TOTAL_OT_CHAPTERS, left: TOTAL_OT_CHAPTERS - done, pct };
+}
+
+function updateChapterCompleteBtn() {
+  const btn = $("btnToggleComplete");
+  if (!btn) return;
+  const done = isChapterRead(state.bookId, state.chapter);
+  btn.classList.toggle("done", done);
+  btn.textContent = done
+    ? `✓ ${getBook().name} ${state.chapter}장 읽기 완료됨 (취소)`
+    : `✓ ${getBook().name} ${state.chapter}장 읽기 완료`;
+}
+
+function updateProgressUi() {
+  const st = getProgressStats();
+  const pctStr = st.pct >= 10 || st.pct === 0 ? st.pct.toFixed(0) : st.pct.toFixed(1);
+  if ($("hdrProgPct")) $("hdrProgPct").textContent = `${pctStr}%`;
+  if ($("coverProgText")) $("coverProgText").textContent = `${st.done} / ${st.total}장 (${st.pct.toFixed(1)}%) ›`;
+  updateChapterCompleteBtn();
+  if ($("progModal")?.classList.contains("open")) renderProgressModal();
+}
+
+function renderProgressModal() {
+  const st = getProgressStats();
+  $("progPctBig").textContent = `${st.pct.toFixed(1)}%`;
+  $("progCounts").textContent = `읽은 장 ${st.done} / 전체 ${st.total}장 · 남은 장 ${st.left}장`;
+  $("progBarFill").style.width = `${Math.min(100, st.pct)}%`;
+  $("btnProgResume").textContent = `마지막 위치 이어 읽기 (${getBook().name} ${state.chapter}:${state.verse})`;
+
+  $("bookProgList").innerHTML = BOOKS.map(b => {
+    const arr = Array.isArray(readProgress[String(b.id)]) ? readProgress[String(b.id)] : [];
+    const doneCnt = arr.filter(c => c >= 1 && c <= b.chapters).length;
+    const leftCnt = b.chapters - doneCnt;
+    const pct = (doneCnt / b.chapters) * 100;
+    const isExp = expandedProgBook === b.id;
+    const cells = isExp ? Array.from({ length: b.chapters }, (_, i) => {
+      const ch = i + 1;
+      const done = arr.includes(ch);
+      return `<button class="ch-cell${done ? " done" : ""}" data-b="${b.id}" data-c="${ch}">${ch}</button>`;
+    }).join("") : "";
+
+    return `
+      <div class="bp-item${isExp ? " expanded" : ""}" data-book="${b.id}">
+        <button class="bp-head" data-toggle-book="${b.id}">
+          <div class="bp-row">
+            <span class="bp-name">${b.name}</span>
+            <span class="bp-stat${doneCnt === b.chapters ? " done" : ""}">${doneCnt} / ${b.chapters}장 (남은 ${leftCnt}장)</span>
+          </div>
+          <div class="bp-mini-bar"><div class="bp-mini-fill" style="width:${pct}%"></div></div>
+        </button>
+        <div class="bp-chapters">
+          <div class="bp-ch-tools">
+            <span class="bp-ch-hint">장 번호를 탭해 읽음 표시를 켜거나 끌 수 있습니다.</span>
+            <div class="bp-ch-btns">
+              <button class="bp-tool-btn" data-book-act="go" data-b="${b.id}">1장 보기</button>
+              <button class="bp-tool-btn" data-book-act="all" data-b="${b.id}">전체 완료</button>
+              <button class="bp-tool-btn" data-book-act="clear" data-b="${b.id}">초기화</button>
+            </div>
+          </div>
+          <div class="ch-grid">${cells}</div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function openProgressModal() {
+  renderProgressModal();
+  $("progModal").classList.add("open");
+}
+function closeProgressModal() {
+  $("progModal").classList.remove("open");
+}
+
+// --- 오프라인 상태 감지 ---
+function updateOnlineStatus() {
+  $("offlineBar")?.classList.toggle("show", !navigator.onLine);
+}
+window.addEventListener("online", updateOnlineStatus);
+window.addEventListener("offline", updateOnlineStatus);
+
+// 외부 본문·AI 응답 출력 시 HTML 특수문자 이스케이프 (XSS 및 레이아웃 깨짐 방지)
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// 성경 약어(창 1:1, 시 23:1, 요 3:16 등)를 낭독용 전체 성경 이름으로 변환
+const BOOK_ABBR_MAP = {
+  "창":"창세기","출":"출애굽기","레":"레위기","민":"민수기","신":"신명기",
+  "수":"여호수아","삿":"사사기","룻":"룻기","삼상":"사무엘상","삼하":"사무엘하",
+  "왕상":"열왕기상","왕하":"열왕기하","대상":"역대상","대하":"역대하",
+  "스":"에스라","느":"느헤미야","에":"에스더","욥":"욥기","시":"시편",
+  "잠":"잠언","전":"전도서","아":"아가","사":"이사야","렘":"예레미야",
+  "애":"예레미야애가","겔":"에스겔","단":"다니엘","호":"호세아","욜":"요엘",
+  "암":"아모스","옵":"오바댜","욘":"요나","미":"미가","나":"나훔",
+  "합":"하박국","습":"스바냐","학":"학개","슥":"스가랴","말":"말라기",
+  "마":"마태복음","막":"마가복음","눅":"누가복음","요":"요한복음","행":"사도행전",
+  "롬":"로마서","고전":"고린도전서","고후":"고린도후서","갈":"갈라디아서",
+  "엡":"에베소서","빌":"빌립보서","골":"골로새서","살전":"데살로니가전서",
+  "살후":"데살로니가후서","딤전":"디모데전서","딤후":"디모데후서","딛":"디도서",
+  "몬":"빌레몬서","히":"히브리서","약":"야고보서","벧전":"베드로전서",
+  "벧후":"베드로후서","요일":"요한일서","요이":"요한이서","요삼":"요한삼서",
+  "유":"유다서","계":"요한계시록"
+};
+const BOOK_ABBR_RE = new RegExp(
+  "(^|[\\s(\\[‘“'\"·,/])(" +
+  Object.keys(BOOK_ABBR_MAP).sort((a, b) => b.length - a.length).join("|") +
+  ")\\s*(?=\\d+\\s*(?:[:：]|장|편))",
+  "g"
+);
+function expandBookAbbr(text) {
+  if (!text) return "";
+  return String(text).replace(BOOK_ABBR_RE, (_, pre, abbr) => pre + BOOK_ABBR_MAP[abbr] + " ");
 }
 
 // "1:4는" -> "1:4은", "1:4가" -> "1:4이" 등 '절'(받침 ㄹ)에 맞게 표기 조사 보정
@@ -1110,7 +1711,11 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
         return { verse: h.verse, hebrew: clean(h.text), korean: clean(k.text) };
       });
     } catch {
-      $("verseList").innerHTML = `<div class="empty-box" style="color:#f87171">본문을 불러오지 못했습니다.</div>`;
+      const msg = !navigator.onLine
+        ? "오프라인 상태라 새 성경 본문을 불러올 수 없습니다. 인터넷 연결 후 다시 시도해 주세요."
+        : "성경 본문을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
+      $("verseList").innerHTML = `<div class="empty-box" style="color:#fca5a5">${msg}<br/><button class="btn-primary btn-teal" id="btnRetryChapter" style="margin-top:12px;">다시 시도</button></div>`;
+      $("btnRetryChapter")?.addEventListener("click", () => loadChapter(state.bookId, state.chapter, targetVerse, autoAi, keepPlay));
       return false;
     }
   }
@@ -1147,8 +1752,8 @@ function renderList() {
           <button class="v-mini" data-act="paja">원어</button>
         </div>
       </div>
-      <div class="v-kor">${v.korean}</div>
-      ${showHeb ? `<div class="v-heb" lang="he">${v.hebrew}</div>` : ""}
+      <div class="v-kor">${escapeHtml(v.korean)}</div>
+      ${showHeb ? `<div class="v-heb" lang="he">${escapeHtml(v.hebrew)}</div>` : ""}
     </div>
   `).join("");
 }
@@ -1191,6 +1796,7 @@ function selectVerse(vNum, scroll = false, skipAi = false) {
 
   renderPaja();
   renderTheo();
+  updateChapterCompleteBtn();
   if (!skipAi) scheduleAutoAi();
 }
 
@@ -1211,15 +1817,12 @@ function renderPaja() {
   const data = getSaved("paja", v);
   if (data) {
     $("pajaPron").textContent = data.fullPronunciation || "";
-    const words = data.keyWords || [];
-    const basis = data.objectiveBasis || "BHS 마소라 본문, BDB·HALOT 원어 사전 및 게세니우스 히브리어 문법의 객관적 용례에 근거합니다.";
-    const sources = (data.sources || ["BHS 마소라 본문", "BDB 히브리어 사전", "HALOT 원어 사전"])
-      .map(s => `<span class="badge">${s}</span>`).join("");
+    const words = Array.isArray(data.keyWords) ? data.keyWords : [];
 
     $("pajaBody").innerHTML = `
       <div class="msg-box">
         <h4>원어로 보는 하나님의 핵심 메시지</h4>
-        <p>${fixVerseParticles(data.coreMessage)}</p>
+        <p>${escapeHtml(fixVerseParticles(data.coreMessage))}</p>
       </div>
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">단어 카드를 탭하면 히브리어 원어 발음과 한국어 뜻·설명을 들을 수 있습니다.</div>
       <div class="w-grid">
@@ -1228,25 +1831,24 @@ function renderPaja() {
             <div class="w-head">
               <span class="w-pron">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                ${w.pron}
+                ${escapeHtml(w.pron)}
               </span>
-              <span class="w-heb" lang="he">${w.hebrew}</span>
+              <span class="w-heb" lang="he">${escapeHtml(w.hebrew)}</span>
             </div>
-            <div class="w-mean">${w.meaning}</div>
-            <div class="w-root">${w.root || ""}</div>
-            <div class="w-desc">${fixVerseParticles(w.desc)}</div>
+            <div class="w-mean">${escapeHtml(w.meaning)}</div>
+            ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
+            <div class="w-desc">${escapeHtml(fixVerseParticles(w.desc))}</div>
           </div>
         `).join("")}
       </div>
       <div class="basis-box">
-        <h4>객관적 원어 · 학술 문헌 근거</h4>
-        <p>${basis}</p>
-        <div>${sources}</div>
+        <h4>학습 안내 및 원문 대조 (WLC · KRV)</h4>
+        <p>이 원어 풀이는 히브리어 원문(WLC)과 개역한글(KRV)을 바탕으로 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다. 사전 원문이나 스트롱 번호를 직접 대조하려면 아래 링크를 참고하세요.</p>
         ${getVerifyLinks(b, state.chapter, v.verse)}
       </div>`;
   } else if (loading) {
-    $("pajaPron").innerHTML = `<span class="spin"></span>원어 문헌 근거 정리 중...`;
-    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>BHS·BDB·HALOT 원어 사전과 정통 문법에 따라 본문을 정리하고 있습니다...</div>`;
+    $("pajaPron").innerHTML = `<span class="spin"></span>핵심 원어 정리 중...`;
+    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>히브리어 원문(WLC)에서 핵심 단어를 선별해 쉽게 정리하고 있습니다...</div>`;
   } else {
     $("pajaPron").textContent = "";
     $("pajaBody").innerHTML = `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 주세요.</div>`;
@@ -1274,21 +1876,23 @@ function renderTheo() {
 
   const data = getSaved("theology", v);
   if (data) {
-    const basis = data.objectiveBasis || "정통 개혁주의 역사적·문법적 해석법에 따라 BHS·BDB·HALOT 및 공인된 학술 주석서들의 합의를 근거로 정리되었습니다.";
+    const appSec = data.application
+      ? `<div class="theo-sec" id="theo-sec-3"><h4>4. 본문 사실과 신학적 적용</h4><p>${escapeHtml(fixVerseParticles(data.application))}</p></div>`
+      : "";
     $("theoBody").innerHTML = `
       <div class="theo-list">
-        <div class="theo-sec" id="theo-sec-0"><h4>1. 히브리어 원문과 문맥에 나타난 본래 의도</h4><p>${fixVerseParticles(data.intent)}</p></div>
-        <div class="theo-sec" id="theo-sec-1"><h4>2. 원어 문법 및 사전학적(BDB·HALOT) 근거</h4><p>${fixVerseParticles(data.grammar || data.grammarAndLexicon || "")}</p></div>
-        <div class="theo-sec" id="theo-sec-2"><h4>3. 고대 근동 및 구속사적 배경</h4><p>${fixVerseParticles(data.context || data.historicalContext || "")}</p></div>
+        <div class="theo-sec" id="theo-sec-0"><h4>1. 본문의 핵심 메시지와 문맥</h4><p>${escapeHtml(fixVerseParticles(data.intent))}</p></div>
+        <div class="theo-sec" id="theo-sec-1"><h4>2. 핵심 원어가 본문 해석에 미치는 영향</h4><p>${escapeHtml(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""))}</p></div>
+        <div class="theo-sec" id="theo-sec-2"><h4>3. 역사·문화적 배경과 구속사적 의미</h4><p>${escapeHtml(fixVerseParticles(data.context || data.historicalContext || ""))}</p></div>
+        ${appSec}
         <div class="basis-box" style="margin-top:0;">
-          <h4>객관적 해석 방법론 및 참고 학술 문헌</h4>
-          <p>${basis}</p>
-          <div>${(data.scholars || []).map(s => `<span class="badge">${s}</span>`).join("")}</div>
+          <h4>학습 안내 및 주석 대조 (WLC · KRV)</h4>
+          <p>이 주해는 정통 개혁주의 해석 방향을 참고하여 AI가 일반 성도도 이해하기 쉽게 정리한 학습 보조 자료입니다. 실제 주석서 원문을 확인하려면 아래 외부 링크를 활용해 주세요.</p>
           ${getVerifyLinks(b, state.chapter, v.verse)}
         </div>
       </div>`;
   } else if (loading) {
-    $("theoBody").innerHTML = `<div class="empty-box"><span class="spin"></span>정통 개혁주의 주석서와 원어 사전을 근거로 주해를 정리하고 있습니다...</div>`;
+    $("theoBody").innerHTML = `<div class="empty-box"><span class="spin"></span>일반 성도도 이해하기 쉽게 본문 주해를 정리하고 있습니다...</div>`;
   } else {
     $("theoBody").innerHTML = `<div class="empty-box">상단의 <strong>다시 생성</strong> 버튼을 눌러 주세요.</div>`;
   }
@@ -1315,59 +1919,59 @@ async function callAi(prompt) {
 
 function makePrompt(mode, ref, v) {
   if (mode === "paja") {
-    return `당신은 주관적 의견이나 추측을 철저히 배제하고, 오직 권위 있는 성경학계와 기관(독일성서공회 BHS 마소라 본문, BDB·HALOT·TWOT 원어 사전, 게세니우스 히브리어 문법, 카일과 델리취, 존 칼빈, NICOT, WBC 등)에서 오랫동안 확립된 객관적 연구 결과만을 바탕으로 히브리어 원문을 정리하는 성경원어 학술 편찬자입니다.
+    return `당신은 히브리어를 전공하지 않은 일반 성도와 성경 입문자가 구약 말씀을 더 쉽고 깊이 이해하도록 돕는 친절하고 신중한 성경 원어 교사입니다.
 
 구절: ${ref}
-히브리어 원문(WLC/BHS): ${v.hebrew}
-개역한글: ${v.korean}
+히브리어 원문(WLC): ${v.hebrew}
+개역한글(KRV): ${v.korean}
 
 필수 작성 원칙:
-1. 자의적 영해나 근거 없는 상상을 배제하고, 실제 히브리어 어근·스트롱 번호·문법 형태·사전학적 용례에 입각해 객관적 사실만 서술하세요.
-2. 한국어 성경으로 번역되면서 원어의 깊은 뉘앙스가 약해졌거나, 독자들이 흔히 오해·오역하기 쉬운 부분이 있다면 이를 객관적 원어 근거로 정확히 짚어주고, 원문을 통해 드러나는 **하나님 말씀의 근본적인 뜻과 핵심 메시지**를 분명하게 전달하세요.
-3. 모든 설명은 영어 문장이나 어려운 영문 문법 용어만 나열하지 말고, 일반 성도도 이해하기 쉬운 자연스러운 **한국어**로 풀어 쓰세요.
-4. 설명 중에 히브리어 단어가 나올 때는 영문 로마자 표기(예: harakiya)를 절대 쓰지 말고, 반드시 **히브리어 원문, 원어에 최대한 가까운 완성도 높은 한국어 발음, 한국어 뜻**을 모두 함께 표기하세요. 형식은 **한국어 뜻(히브리어[한국어 발음])**으로 통일하세요. (예: 궁창(הָרָקִיעַ[하라키아]), 창조하셨다(בָּרָא[바라]), 하나님(אֱלֹהִים[엘로힘]))
-5. 성경 장·절 표기 뒤에 조사를 붙일 때는 '절'(받침 있음)에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은'으로 표기)
+1. 실제로 조회하지 않은 사전(BDB·HALOT·TWOT 등)이나 주석서를 직접 확인한 것처럼 꾸며 쓰지 마세요.
+2. 단어의 의미를 과장하거나 단정하지 말고, 본문에서 확인되는 객관적 의미와 신학적 해석을 구분해 차분하게 설명하세요.
+3. 모든 단어를 분석하지 말고, 이 구절을 이해하는 데 가장 중요한 **핵심 단어 2~3개**만 선별하세요.
+4. 어려운 문법·신학 전문 용어(예: 칼 완료 3인칭 남성 단수, 스트롱 번호 등)를 남발하지 말고, 쉬운 우리말로 풀어 쓰세요. 문법이나 어근 정보는 꼭 필요한 경우에만 1줄로 간단히 적으세요.
+5. 한국어 번역에서 놓치기 쉽거나 오해하기 쉬운 원어의 뉘앙스가 있다면 짚어주고, 원문을 통해 드러나는 **하나님 말씀의 근본적인 뜻과 핵심 메시지**를 분명히 전달하세요.
+6. 설명 중에 히브리어 단어가 나올 때는 영문 로마자(예: harakiya)를 쓰지 말고, 반드시 **한국어 뜻(히브리어[한국어 발음])** 형식으로 표기하세요. (예: 궁창(הָרָקִיעַ[하라키아]), 창조하셨다(בָּרָא[바라]), 하나님(אֱלֹהִים[엘로힘]))
+7. 성경 장·절 표기 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은')
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
-  "fullPronunciation": "구절 전체의 표준 히브리어 발음을 한글로 정확히 표기",
-  "coreMessage": "한국어 번역에서 놓치기 쉽거나 오해하기 쉬운 원어의 차이를 짚어주며, BHS 원문의 어순·동사 어간·핵심 어휘를 통해 드러나는 하나님 말씀의 근본적인 뜻과 메시지를 쉬운 한국어 3~4문장으로 명쾌하게 정리",
-  "objectiveBasis": "이 원어 분석이 근거한 1차 학술 문헌(BHS, BDB, HALOT, 게세니우스 문법, 표준 주석서 등)과 객관적 분석 기준을 한국어 1~2문장으로 명시",
-  "sources": ["실제 근거가 되는 원어 사전·문법서·기관 3~4개 (한국어 표기)"],
+  "fullPronunciation": "구절 전체의 표준 히브리어 발음을 한글로 자연스럽게 표기",
+  "coreMessage": "한국어 번역에서 놓치기 쉬운 원어의 뉘앙스를 짚어주며, 이 구절이 전하는 하나님 말씀의 근본적인 뜻과 메시지를 쉬운 한국어 3~4문장으로 명쾌하게 정리",
   "keyWords": [
     {
-      "hebrew": "구절에서 신학적·문법적으로 핵심인 순수 히브리어 단어 원문만 표기 (한국어 뜻·발음·괄호 포함 금지, 3~4개)",
-      "pron": "한글 발음",
-      "root": "원형 어근(스트롱 번호) · 한국어 문법 형태(예: 칼 완료, 분사 등)",
-      "meaning": "사전학적 핵심 의미 (한국어)",
-      "desc": "BDB·HALOT 사전의 용례에 근거해 한국어 번역과 원어의 뉘앙스 차이를 짚어주고, 이 단어가 드러내는 본문의 근본적인 뜻을 쉬운 한국어 2~3문장으로 정확히 설명"
+      "hebrew": "구절에서 가장 중요한 순수 히브리어 단어 원문만 표기 (한국어 뜻·발음·괄호 포함 금지, 2~3개)",
+      "pron": "완성도 높은 한글 발음",
+      "root": "꼭 필요한 경우에만 쉬운 한국어로 1줄 요약 (예: 창조하다 · 오직 하나님만 주어로 쓰이는 동사)",
+      "meaning": "단어의 기본적인 의미 (쉬운 우리말)",
+      "desc": "이 단어가 본문에서 어떤 의미로 쓰였는지, 그리고 성경 전체의 문맥에서 왜 중요한지 쉬운 한국어 2~3문장으로 설명"
     }
   ]
 }`;
   }
 
-  return `당신은 자의적 해석이나 주관적 사견을 철저히 배제하고, 정통 개혁주의 역사적·문법적 성경해석학과 권위 있는 성경학자·기관(독일성서공회 BHS, BDB·HALOT·TWOT 사전, 게세니우스 문법, 카일과 델리취, 존 칼빈, NICOT, WBC, 브루스 월키 등)의 확립된 학술 연구 결과만을 객관적으로 종합하는 구약 주석 편찬자입니다.
+  return `당신은 정통 개혁주의 해석 방향을 따르되, 히브리어를 전공하지 않은 일반 성도와 교회 소그룹 구성원도 쉽게 이해할 수 있도록 구약 본문을 풀어주는 성경 주해 교사입니다.
 
 구절: ${ref}
-히브리어 원문(WLC/BHS): ${v.hebrew}
-개역한글: ${v.korean}
+히브리어 원문(WLC): ${v.hebrew}
+개역한글(KRV): ${v.korean}
 
 필수 작성 원칙:
-1. 모든 항목을 영어 나열 없이 일반 성도도 쉽게 이해할 수 있는 자연스러운 **한국어**로 풀어서 설명하세요.
-2. **'grammar'(원어 문법 및 사전학적 근거)** 항목은 너무 딱딱한 문법 분석에 치우치지 말고, **본문의 깊은 뜻을 깨닫는 데 정말 의미 있는 핵심 단어와 문법 2~3가지에만 집중**하세요. 영문 로마자(예: harakiya)는 쓰지 말고, 반드시 **히브리어 원문을 먼저 쓰고, 바로 옆 대괄호에 원어에 최대한 가까운 완성도 높은 한국어 발음을, 그다음 소괄호에 한국어 뜻을 표기**하세요. (예: הָרָקִיעַ[하라키아](궁창), בָּרָא[바라](창조하셨다), אֱלֹהִים[엘로힘](하나님))
-3. **'intent'(본래 의도)**와 **'context'(배경)** 항목에서도 히브리어 단어를 언급할 때는 영문 로마자를 쓰지 말고, 반드시 **한국어 뜻(히브리어[한국어 발음])** 형식으로 히브리어·한국어 발음·뜻을 모두 함께 표기하세요. (예: 궁창(הָרָקִיעַ[하라키아]), 하나님(אֱלֹהִים[엘로힘]))
-4. 성경 장·절 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은'으로 표기)
+1. 실제로 조회하지 않은 사전이나 주석서를 직접 확인한 것처럼 과장하거나, 본문과 무관한 지나친 신학적 추론을 하지 마세요.
+2. 신학적 깊이는 유지하되, 학술 논문처럼 어렵고 길게 쓰지 말고 누구나 읽기 편한 쉬운 한국어로 정리하세요.
+3. **'grammar'(핵심 원어의 영향)** 항목에서는 본문 이해에 꼭 필요한 핵심 단어 2~3개만 골라, 영문 로마자 없이 **히브리어[한국어 발음](한국어 뜻)** 형식으로 표기해 쉽게 설명하세요. (예: בָּרָא[바라](창조하셨다), אֱלֹהִים[엘로힘](하나님))
+4. **'intent'**, **'context'**, **'application'** 항목에서 히브리어를 언급할 때는 영문 로마자 없이 **한국어 뜻(히브리어[한국어 발음])** 형식으로 표기하세요.
+5. **'application'** 항목에서는 반드시 **본문에서 확인되는 사실**과 **신학적 해석 및 적용**을 명확히 구분해 줄바꿈으로 정리하세요.
+6. 성경 장·절 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
-  "intent": "히브리어 원문 구조와 전후 문맥을 바탕으로 정통 주석학계가 합의하는 본문의 본래 의도를 쉬운 한국어 3~4문장으로 정리",
-  "grammar": "BDB·HALOT 원어 사전과 게세니우스 문법에 근거하되, 지나치게 문법적이지 않고 본문 이해에 꼭 필요한 의미 있는 핵심 단어·문법 2~3가지만 '히브리어[한글발음](한국어 뜻)' 형식으로 표기해 쉬운 한국어로 줄바꿈 정리",
-  "context": "검증된 고대 근동 역사·고고학 자료 및 구약 성경의 언약적·구속사적 맥락 속에서의 객관적 배경을 쉬운 한국어 3~4문장으로 정리",
-  "objectiveBasis": "이 주해가 역사적·문법적 해석법과 공인된 원어 사전·정통 주석서들의 합의에 근거함을 보여주는 한국어 1~2문장 설명",
-  "scholars": ["실제 참고 근거가 되는 공인 원어 사전·학술 기관·정통 신학자 4~5개 (한국어 표기)"]
+  "intent": "이 본문이 전달하려는 핵심 메시지와 앞뒤 문맥 속 의미를 쉬운 한국어 3~4문장으로 정리",
+  "grammar": "본문 이해에 꼭 필요한 핵심 원어 2~3가지가 해석에 어떤 영향을 미치는지 '히브리어[한글발음](한국어 뜻)' 형식으로 쉽게 줄바꿈 정리",
+  "context": "당시의 역사적·문화적 배경과 성경 전체의 구속사적 흐름 속에서의 의미를 쉬운 한국어 3~4문장으로 정리",
+  "application": "• 본문 사실: 본문에서 직접 확인되는 내용 1~2문장\n• 신학적 적용: 정통 개혁주의 관점에서 성도의 삶에 적용할 점 1~2문장"
 }`;
 }
-
 function requestAi(mode, b, c, vObj) {
   const k = `${b}-${c}-${vObj.verse}`;
   if (inFlight[mode].has(k)) return inFlight[mode].get(k);
@@ -1375,7 +1979,12 @@ function requestAi(mode, b, c, vObj) {
   const ref = `${getBook(b).name} ${c}:${vObj.verse}`;
   const p = callAi(makePrompt(mode, ref, vObj))
     .then(res => {
-      try { localStorage.setItem(cacheKey(mode, b, c, vObj.verse), JSON.stringify(res)); } catch {}
+      try {
+        localStorage.setItem(cacheKey(mode, b, c, vObj.verse), JSON.stringify(res));
+      } catch {
+        pruneOldCache(true);
+        try { localStorage.setItem(cacheKey(mode, b, c, vObj.verse), JSON.stringify(res)); } catch {}
+      }
       return res;
     })
     .finally(() => {
@@ -1547,7 +2156,13 @@ function splitTts(text, lang) {
   let t = (text || "").replace(/[•*]/g, " ").trim();
   if (lang === "ko") {
     // 괄호 안 한자 제거 및 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
-    t = fixKoreanOrdinals(fixVerseParticles(stripParenHanja(t)))
+    t = fixKoreanOrdinals(fixVerseParticles(expandBookAbbr(stripParenHanja(t))))
+      .replace(/시편\s*(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
+        `시편 ${numToSinoKo(c)}편 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
+      )
+      .replace(/시편\s*(\d+)\s*[:：]\s*(\d+)\s*절?/g, (_, c, v) =>
+        `시편 ${numToSinoKo(c)}편 ${numToSinoKo(v)}절`
+      )
       .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
         `${numToSinoKo(c)}장 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
@@ -1596,16 +2211,35 @@ function splitTts(text, lang) {
   return out;
 }
 
-function playChunk(text, lang, sid) {
+function playChunk(text, lang, sid, retry = 0) {
   return new Promise(async (resolve) => {
     await waitPaused(sid);
     if (!text || state.session !== sid) return resolve();
     let doneFlag = false;
-    const done = () => { if (!doneFlag) { doneFlag = true; audio.onended = audio.onerror = null; resolve(); } };
-    audio.onended = audio.onerror = done;
+    const finish = () => { if (!doneFlag) { doneFlag = true; audio.onended = audio.onerror = null; resolve(); } };
+    const handleErr = async () => {
+      if (doneFlag) return;
+      audio.onended = audio.onerror = null;
+      if (retry < 1 && state.session === sid && !state.paused && navigator.onLine) {
+        await sleep(350, sid);
+        if (state.session === sid) {
+          doneFlag = true;
+          await playChunk(text, lang, sid, retry + 1);
+          return resolve();
+        }
+      }
+      if (state.session === sid) {
+        $("pSub").textContent = !navigator.onLine
+          ? "오프라인 상태 · 인터넷 연결을 확인해 주세요"
+          : "음성 연결이 불안정해 다음 구간으로 이동합니다";
+      }
+      finish();
+    };
+    audio.onended = finish;
+    audio.onerror = handleErr;
     audio.src = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
     audio.playbackRate = SPEEDS[state.speedIdx] || 1.0;
-    audio.play().catch(done);
+    audio.play().catch(handleErr);
   });
 }
 
@@ -1904,7 +2538,8 @@ async function playLoop(mode, startV) {
           const sections = [
             { id: "theo-sec-0", text: data.intent, mode: "skip-he" },
             { id: "theo-sec-1", text: data.grammar || data.grammarAndLexicon, mode: "he-first" },
-            { id: "theo-sec-2", text: data.context || data.historicalContext, mode: "skip-he" }
+            { id: "theo-sec-2", text: data.context || data.historicalContext, mode: "skip-he" },
+            { id: "theo-sec-3", text: data.application, mode: "skip-he" }
           ].filter(s => s.text);
           $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
           for (const s of sections) {
@@ -1919,6 +2554,7 @@ async function playLoop(mode, startV) {
     }
 
     if (state.session !== sid) break;
+    setChapterRead(state.bookId, state.chapter, true);
     if (!(await nextChapter(sid))) break;
     curV = 1;
     announceChapter = true;
@@ -1995,7 +2631,77 @@ $("btnNextV").addEventListener("click", () => {
   }
 });
 
+// 글자 크기 조절 이벤트
+$("btnFontDown").addEventListener("click", () => { if (fontStep > 0) { fontStep--; applyFontStep(); } });
+$("btnFontUp").addEventListener("click", () => { if (fontStep < FONT_STEPS.length - 1) { fontStep++; applyFontStep(); } });
+
+// 장 하단 읽기 완료 / 다음 장 이동 이벤트
+$("btnToggleComplete").addEventListener("click", () => {
+  const nextDone = !isChapterRead(state.bookId, state.chapter);
+  setChapterRead(state.bookId, state.chapter, nextDone);
+});
+$("btnFootNextCh").addEventListener("click", () => {
+  const idx = BOOKS.findIndex(b => b.id === state.bookId);
+  if (state.chapter < getBook().chapters) {
+    loadChapter(state.bookId, state.chapter + 1, 1);
+  } else if (idx + 1 < BOOKS.length) {
+    loadChapter(BOOKS[idx + 1].id, 1, 1);
+  }
+});
+
+// 통독 기록 모달 이벤트
+$("btnOpenProg").addEventListener("click", openProgressModal);
+$("btnCoverProg").addEventListener("click", openProgressModal);
+$("btnCloseProg").addEventListener("click", closeProgressModal);
+$("progModal").addEventListener("click", (e) => { if (e.target === $("progModal")) closeProgressModal(); });
+$("btnProgResume").addEventListener("click", () => { closeProgressModal(); closeCover("read"); });
+$("btnResetAllProg").addEventListener("click", () => {
+  if (confirm("구약 39권 통독 기록을 모두 초기화할까요?")) {
+    readProgress = {};
+    saveProgress();
+    updateProgressUi();
+  }
+});
+
+$("bookProgList").addEventListener("click", (e) => {
+  const toggleBtn = e.target.closest("[data-toggle-book]");
+  if (toggleBtn) {
+    const bId = Number(toggleBtn.dataset.toggleBook);
+    expandedProgBook = (expandedProgBook === bId) ? null : bId;
+    renderProgressModal();
+    return;
+  }
+  const cell = e.target.closest(".ch-cell");
+  if (cell) {
+    const bId = Number(cell.dataset.b), ch = Number(cell.dataset.c);
+    setChapterRead(bId, ch, !isChapterRead(bId, ch));
+    return;
+  }
+  const actBtn = e.target.closest("[data-book-act]");
+  if (actBtn) {
+    const bId = Number(actBtn.dataset.b);
+    const bObj = getBook(bId);
+    const act = actBtn.dataset.bookAct;
+    if (act === "go") {
+      closeProgressModal();
+      closeCover("read");
+      loadChapter(bId, 1, 1);
+    } else if (act === "all") {
+      readProgress[String(bId)] = Array.from({ length: bObj.chapters }, (_, i) => i + 1);
+      saveProgress();
+      updateProgressUi();
+    } else if (act === "clear") {
+      delete readProgress[String(bId)];
+      saveProgress();
+      updateProgressUi();
+    }
+  }
+});
+
 // 초기화
+applyFontStep();
+updateOnlineStatus();
+updateProgressUi();
 $("selBook").innerHTML = BOOKS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
 let saved = { b: 1, c: 1, v: 1 };
 try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r) saved = r; } catch {}

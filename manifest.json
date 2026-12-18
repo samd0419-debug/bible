@@ -1,6 +1,9 @@
 {
+  "id": "./index.html",
   "name": "다바르 구약 원어 성경",
   "short_name": "다바르",
+  "description": "일반 성도를 위한 구약 히브리어 원문(WLC) · 개역한글(KRV) · 핵심 원어 · 정통 주해 · 음성 통독 앱",
+  "lang": "ko",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0a0e14",
