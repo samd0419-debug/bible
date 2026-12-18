@@ -1522,6 +1522,7 @@ function splitTts(text, lang) {
         const m = { "는": "은", "가": "이", "를": "을", "와": "과", "랑": "이랑", "으로": "로" };
         return v + (m[j] || j);
       })
+      .replace(/\s*[·ㆍ∙・]\s*/g, ", ")
       .replace(/[()\[\]]/g, " ");
   } else if (lang === "he") {
     t = t.replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "").replace(/[\u05BE\u05C3]/g, " ");
