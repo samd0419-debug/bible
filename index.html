@@ -320,17 +320,36 @@
       border-radius: 12px;
       border: 1px solid var(--border);
     }
+    .row-top-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .top-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     .tab-btn {
       background: transparent;
       color: var(--sub);
-      padding: 8px 4px;
-      font-size: .84rem;
+      padding: 7px 4px;
+      font-size: .82rem;
       font-weight: 600;
       border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
+      white-space: nowrap;
     }
     .tab-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
     .tab-btn[data-tab="read"].active { background: rgba(45,212,191,.16); color: var(--teal); }
@@ -1108,7 +1127,9 @@
     }
     .map-canvas {
       width: 100%;
-      height: 280px;
+      height: 260px;
+      min-height: 260px;
+      flex-shrink: 0;
       border-radius: 14px;
       border: 1px solid var(--border-hi);
       background: #0d131c;
@@ -1187,11 +1208,13 @@
 
     @media (max-width: 700px) {
       .hero-heb { font-size: 1.55rem; }
-      .bible-now-label { display: none; }
-      .row-bible { justify-content: space-between; }
-      select { font-size: 16px; padding: 6px 6px; min-height: 36px; }
-      .btn-ic { min-height: 36px; padding: 6px 10px; }
-      .btn-prog span.prog-lbl, .btn-hl-toggle span.hl-lbl, .btn-map span.map-lbl { display: none; }
+      .bible-now-label, #readCount { display: none; }
+      .sticky-inner { padding: 7px 12px 8px; gap: 6px; }
+      .nav-bar { width: 100%; display: grid; grid-template-columns: 1.4fr 0.85fr 0.85fr auto auto; gap: 5px; }
+      select { font-size: 15px; padding: 5px 6px; min-height: 34px; width: 100%; }
+      .btn-ic { min-height: 34px; padding: 5px 9px; }
+      .tab-btn { font-size: 0.8rem; padding: 7px 2px; gap: 4px; }
+      .tab-btn svg { width: 13px; height: 13px; }
       .player {
         grid-template-columns: 1fr auto;
         grid-template-rows: auto auto;
@@ -1300,44 +1323,47 @@
 <header class="sticky-top">
   <div class="offline-bar" id="offlineBar">오프라인 상태입니다. 저장된 통독 기록 확인은 가능하지만, 새 본문·AI 해설·음성 낭독은 인터넷 연결이 필요합니다.</div>
   <div class="sticky-inner">
-    <!-- 1줄: 다바르 홈 + 3단 탭 + 통독 기록 -->
-    <div class="row-tabs">
-      <button class="btn-home" id="btnShowCover" title="메인 화면">דָּבָר</button>
-      <nav class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="read">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          성경 통독
-        </button>
-        <button class="tab-btn" data-tab="paja">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          핵심 원어
-        </button>
-        <button class="tab-btn" data-tab="theology">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-          정통 주해
-        </button>
-      </nav>
-      <button class="btn-map" id="btnOpenMap" title="성경 지도와 역사적 배경">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
-        <span class="map-lbl">지도</span>
-      </button>
-      <button class="btn-hl-toggle" id="btnHlMode" title="형광펜 밑줄 모드">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
-        <span class="hl-lbl">형광펜</span>
-      </button>
-      <button class="btn-prog" id="btnOpenProg" title="통독 기록 및 진행률">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span class="prog-lbl">통독</span>
-        <span id="hdrProgPct">0%</span>
-      </button>
-    </div>
-
-    <!-- 2줄: 현재 성경(예: 창세기 1장) + 권/장/절 선택 -->
-    <div class="row-bible">
-      <div class="bible-current">
+    <!-- 1줄: 다바르 홈 + 지도 · 형광펜 · 통독 기록 -->
+    <div class="row-top-tools">
+      <div class="top-brand">
+        <button class="btn-home" id="btnShowCover" title="메인 화면">דָּבָר</button>
         <span class="bible-now-label" id="stickyBibleLabel">창세기 1장</span>
         <span class="pill" id="readCount"></span>
       </div>
+      <div class="top-actions">
+        <button class="btn-map" id="btnOpenMap" title="성경 지도와 역사적 배경">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span>지도</span>
+        </button>
+        <button class="btn-hl-toggle" id="btnHlMode" title="형광펜 밑줄 모드">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          <span>형광펜</span>
+        </button>
+        <button class="btn-prog" id="btnOpenProg" title="통독 기록 및 진행률">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span id="hdrProgPct">0%</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2줄: 3단 메인 탭 (가로 한 줄 고정) -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="read">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        성경 통독
+      </button>
+      <button class="tab-btn" data-tab="paja">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        핵심 원어
+      </button>
+      <button class="tab-btn" data-tab="theology">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        정통 주해
+      </button>
+    </nav>
+
+    <!-- 3줄: 성경 권/장/절 선택 -->
+    <div class="row-bible">
       <div class="nav-bar">
         <select id="selBook" aria-label="성경"></select>
         <select id="selChapter" aria-label="장"></select>
@@ -3217,13 +3243,14 @@ function ensureLeafletMap() {
   }
   if (!bibleMap) {
     bibleMap = L.map("bibleMapCanvas", { zoomControl: true, attributionControl: false }).setView([31.7767, 35.2345], 6);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       maxZoom: 14,
       minZoom: 3
     }).addTo(bibleMap);
     mapMarkersLayer = L.layerGroup().addTo(bibleMap);
   }
-  setTimeout(() => { bibleMap.invalidateSize(); }, 120);
+  setTimeout(() => { bibleMap && bibleMap.invalidateSize(true); }, 60);
+  setTimeout(() => { bibleMap && bibleMap.invalidateSize(true); }, 320);
   return bibleMap;
 }
 
@@ -3231,19 +3258,27 @@ function plotPlacesOnMap(places) {
   const map = ensureLeafletMap();
   if (!map || !mapMarkersLayer) return;
   mapMarkersLayer.clearLayers();
-  const valid = (places || []).filter(p => typeof p.lat === "number" && typeof p.lng === "number" && !isNaN(p.lat) && !isNaN(p.lng));
+  const valid = (places || []).map(p => {
+    const lat = Number(p.lat), lng = Number(p.lng);
+    if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+      p._lat = lat; p._lng = lng;
+      return p;
+    }
+    return null;
+  }).filter(Boolean);
+
   if (valid.length === 0) {
     map.setView([31.7767, 35.2345], 6);
     return;
   }
   const bounds = [];
   valid.forEach((p, idx) => {
-    const marker = L.circleMarker([p.lat, p.lng], {
-      radius: 8,
+    const marker = L.circleMarker([p._lat, p._lng], {
+      radius: 9,
       color: "#0a0e14",
-      weight: 2,
+      weight: 2.5,
       fillColor: "#e2b07a",
-      fillOpacity: 0.95
+      fillOpacity: 1
     }).addTo(mapMarkersLayer);
     marker.bindPopup(`
       <div style="font-family:'Noto Sans KR',sans-serif;min-width:160px;">
@@ -3254,14 +3289,21 @@ function plotPlacesOnMap(places) {
     `);
     marker.on("click", () => highlightPlaceCard(idx));
     p._marker = marker;
-    bounds.push([p.lat, p.lng]);
+    bounds.push([p._lat, p._lng]);
   });
-  if (bounds.length === 1) {
-    map.setView(bounds[0], 8);
-    valid[0]._marker.openPopup();
-  } else {
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 9 });
-  }
+
+  const fit = () => {
+    if (!bibleMap) return;
+    bibleMap.invalidateSize(true);
+    if (bounds.length === 1) {
+      bibleMap.setView(bounds[0], 8);
+      valid[0]._marker.openPopup();
+    } else {
+      bibleMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 9 });
+    }
+  };
+  fit();
+  setTimeout(fit, 280);
 }
 
 function highlightPlaceCard(idx) {
@@ -3377,8 +3419,12 @@ $("mapPlaceList").addEventListener("click", (e) => {
   const p = currentMapPlaces[idx];
   if (!p) return;
   highlightPlaceCard(idx);
-  if (bibleMap && typeof p.lat === "number" && typeof p.lng === "number") {
-    bibleMap.flyTo([p.lat, p.lng], 8, { duration: 0.65 });
+  const lat = Number(p._lat ?? p.lat), lng = Number(p._lng ?? p.lng);
+  const modalBody = document.querySelector("#mapModal .modal-body");
+  if (modalBody) modalBody.scrollTo({ top: 0, behavior: "smooth" });
+  if (bibleMap && !isNaN(lat) && !isNaN(lng)) {
+    bibleMap.invalidateSize(true);
+    bibleMap.flyTo([lat, lng], 8, { duration: 0.6 });
     if (p._marker) p._marker.openPopup();
   }
 });
