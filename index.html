@@ -574,6 +574,56 @@
     .w-pron { font-size: .86rem; font-weight: 700; color: var(--teal); display: inline-flex; align-items: center; gap: 5px; }
     .w-mean { font-size: .93rem; font-weight: 700; color: #fff; }
     .w-root { font-size: .78rem; color: var(--gold); }
+    .w-paja-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin: 2px 0;
+    }
+    .w-paja-lbl {
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--teal);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+    .w-parts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .w-part {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      background: rgba(226, 176, 122, 0.1);
+      border: 1px solid rgba(226, 176, 122, 0.28);
+      border-radius: 7px;
+      padding: 3px 7px;
+    }
+    .w-part-he {
+      direction: rtl;
+      unicode-bidi: isolate;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.12rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .w-part-ko {
+      font-size: .74rem;
+      color: var(--ink);
+    }
+    .w-part-role {
+      font-size: .66rem;
+      color: var(--sub);
+    }
+    .w-plus {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
     .w-desc { font-size: .84rem; color: var(--sub); line-height: 1.6; }
 
     /* 학술 근거 박스 */
@@ -637,7 +687,8 @@
       color: var(--sub);
       line-height: 1.72;
     }
-    .badge { display: inline-block; font-size: .72rem; background: rgba(96,165,250,.14); color: var(--blue); padding: 2px 8px; border-radius: 99px; margin: 6px 4px 0 0; }
+    .badge { display: inline-block; font-size: .72rem; background: rgba(96,165,250,.14); color: var(--blue); padding: 3px 9px; border-radius: 99px; margin: 6px 5px 0 0; border: 1px solid rgba(96,165,250,.28); text-decoration: none; transition: all .15s; }
+    a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var(--blue); }
 
     .empty-box { padding: 28px 14px; text-align: center; color: var(--sub); background: var(--elevated); border-radius: var(--r); font-size: .88rem; }
     .reading-now {
@@ -1168,14 +1219,102 @@
     }
     .map-canvas {
       width: 100%;
-      height: 260px;
-      min-height: 260px;
+      height: 320px;
+      min-height: 320px;
       flex-shrink: 0;
       border-radius: 14px;
-      border: 1px solid var(--border-hi);
-      background: #0d131c;
+      border: 1px solid rgba(226, 176, 122, 0.35);
+      background: #c8dced;
       overflow: hidden;
       z-index: 1;
+      position: relative;
+    }
+    .map-canvas .leaflet-tile-pane {
+      filter: sepia(0.32) saturate(1.25) contrast(1.06) brightness(0.97);
+    }
+    .bible-water-label {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #1e40af;
+      font-family: 'Noto Serif KR', serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 4px rgba(255,255,255,0.92), 0 0 2px rgba(255,255,255,0.96);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .bible-water-label::before { display: none !important; }
+    .bible-region-label {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #6b3e1b;
+      font-family: 'Noto Serif KR', serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-shadow: 0 0 5px rgba(255,248,235,0.95), 0 0 2px rgba(255,248,235,0.98);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .bible-region-label::before { display: none !important; }
+    .bible-ref-city {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #334155;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.66rem;
+      font-weight: 600;
+      text-shadow: 0 0 4px rgba(255,250,240,0.95), 0 0 2px rgba(255,250,240,0.98);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .bible-ref-city::before { display: none !important; }
+    .bible-map-legend {
+      background: rgba(18, 24, 33, 0.84);
+      backdrop-filter: blur(6px);
+      color: #e2e8f0;
+      border: 1px solid rgba(226, 176, 122, 0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.66rem;
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .bml-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 1.5px solid #0f172a;
+      vertical-align: middle;
+      margin-right: 3px;
+    }
+    .bml-line {
+      display: inline-block;
+      width: 12px;
+      height: 2.5px;
+      background: #2563eb;
+      vertical-align: middle;
+      margin-right: 3px;
+    }
+    .bml-ref {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #475569;
+      border: 1px solid #fff;
+      vertical-align: middle;
+      margin-right: 3px;
     }
     .map-overview {
       background: linear-gradient(135deg, rgba(96, 165, 250, 0.1), rgba(226, 176, 122, 0.07));
@@ -1636,9 +1775,36 @@ const BUILTIN_PAJA = {
     fullPronunciation: "베레쉬트 바라 엘로힘 에트 하샤마임 베에트 하아레츠",
     coreMessage: "창세기 1장 1절은 '시간의 시작(בְּרֵאשִׁית[베레쉬트])'에 오직 하나님(אֱלֹהִים[엘로힘])께서 온 세상을 주권적으로 창조(בָּרָא[바라])하셨음을 선포합니다. 세상이 우연히 생기거나 여러 신들의 다툼으로 만들어진 것이 아니라, 한 분 하나님의 뜻으로 시작되었음을 알리는 성경 전체의 출발점입니다.",
     keyWords: [
-      { hebrew: "בְּרֵאשִׁית", pron: "베레쉬트", root: "처음 · 시작을 뜻하는 명사", meaning: "태초에 (시간의 시작)", desc: "단순히 오래전이라는 뜻이 아니라, 하나님께서 시간과 역사를 처음으로 시작하신 출발점을 가리킵니다. 성경 전체의 이야기가 하나님으로부터 시작됨을 보여줍니다." },
-      { hebrew: "בָּרָא", pron: "바라", root: "창조하다 · 오직 하나님만 주어로 쓰이는 동사", meaning: "창조하셨다", desc: "구약 성경에서 이 동사는 오직 하나님께서 일하실 때만 사용됩니다. 사람이 기존 재료를 다듬어 만드는 것과 구별되는, 하나님만의 특별한 창조 사역을 나타냅니다." },
-      { hebrew: "אֱלֹהִים", pron: "엘로힘", root: "하나님 · 위엄을 나타내는 복수 형태", meaning: "전능하신 하나님", desc: "단어 형태는 복수이지만 단수 동사(창조하셨다)와 함께 쓰여, 한 분 하나님의 크신 위엄과 충만한 능력을 드러냅니다." }
+      {
+        hebrew: "בְּרֵאשִׁית", pron: "베레쉬트",
+        root: "어근 רֹאשׁ(로쉬 · 머리/처음)",
+        parts: [
+          { hebrew: "בְּ", role: "전치사", meaning: "~안에/때에" },
+          { hebrew: "רֹאשׁ", role: "어근", meaning: "머리·으뜸·시작" },
+          { hebrew: "ִית", role: "접미사", meaning: "명사형" }
+        ],
+        meaning: "태초에 (시간의 맨 앞머리에)",
+        desc: "전치사 '안에/때에'와 '머리·으뜸'을 뜻하는 어근이 합쳐져, 하나님께서 시간과 역사를 처음으로 시작하신 출발점을 가리킵니다."
+      },
+      {
+        hebrew: "בָּרָא", pron: "바라",
+        root: "어근 ברא(바라 · 창조하다)",
+        parts: [
+          { hebrew: "בָּרָא", role: "3자음 어근", meaning: "새롭게 창조하다" }
+        ],
+        meaning: "창조하셨다",
+        desc: "구약 성경에서 이 어근 동사는 오직 하나님만 주어로 쓰입니다. 사람이 기존 재료를 다듬어 만드는 것과 구별되는, 하나님만의 고유한 창조 사역을 나타냅니다."
+      },
+      {
+        hebrew: "אֱלֹהִים", pron: "엘로힘",
+        root: "어근 אֱלוֹהַּ(엘로아 · 하나님) + 복수 어미",
+        parts: [
+          { hebrew: "אֱלוֹהַּ", role: "어근", meaning: "하나님·전능자" },
+          { hebrew: "ִים", role: "접미사", meaning: "장엄 복수형" }
+        ],
+        meaning: "전능하신 하나님",
+        desc: "복수 어미가 붙어 있지만 본문에서 단수 동사(창조하셨다)와 결합해, 한 분 하나님의 크신 위엄과 충만한 능력을 드러냅니다."
+      }
     ]
   }
 };
@@ -1652,7 +1818,8 @@ const BUILTIN_THEO = {
       { hebrew: "הַשָּׁמַיִם וְאֵת הָאָרֶץ", pron: "하샤마임 베에트 하아레츠", meaning: "하늘과 땅", desc: "양극단을 함께 불러 온 우주 전체를 가리키는 히브리어 관용 표현입니다." }
     ],
     context: "창세기 1장의 전체 문맥 속에서 이 구절은 엿새 동안 이어지는 창조 기사의 서론이자 요약 역할을 합니다. 당시 고대 근동의 다신론적 창조 신화와 달리, 오직 한 분 하나님께서 온 세상의 시작이심을 밝히고 있습니다.",
-    application: "개혁주의 신학은 이 구절을 통해 하나님께서 만물의 주권적 창조주이심을 고백합니다. 세상이 우연의 산물이 아니라 하나님의 뜻과 섭리 아래 시작되었음을 기억하며, 창조주 하나님을 경외하고 의지하는 삶으로 나아가게 합니다."
+    application: "개혁주의 신학은 이 구절을 통해 하나님께서 만물의 주권적 창조주이심을 고백합니다. 세상이 우연의 산물이 아니라 하나님의 뜻과 섭리 아래 시작되었음을 기억하며, 창조주 하나님을 경외하고 의지하는 삶으로 나아가게 합니다.",
+    references: ["칼빈 주석 (창세기 1장)", "카일-델리취 구약 주석 (Keil & Delitzsch)"]
   }
 };
 
@@ -1701,7 +1868,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v20_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v32_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -1747,10 +1914,10 @@ function pruneOldCache(force = false) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
-      if (/^davar_v([1-9]|1[0-9])_/.test(k)) {
+      if (/^davar_v([1-9]|1[0-9]|2[0-9]|3[01])_/.test(k)) {
         localStorage.removeItem(k);
         i--;
-      } else if (k.startsWith("davar_v20_")) {
+      } else if (k.startsWith("davar_v32_")) {
         aiKeys.push(k);
       }
     }
@@ -2137,6 +2304,33 @@ function fixKoreanCounters(text) {
     );
 }
 
+function getRefUrl(refText, bObj, chapter, verse) {
+  const t = String(refText || "").toLowerCase();
+  const slug = bObj.slug;
+  if (t.includes("칼빈") || t.includes("calvin")) {
+    return `https://biblehub.com/commentaries/calvin/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("매튜") || t.includes("헨리") || t.includes("henry")) {
+    return `https://biblehub.com/commentaries/mhcw/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("카일") || t.includes("델리취") || t.includes("keil") || t.includes("delitzsch")) {
+    return `https://biblehub.com/commentaries/kad/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("길") && (t.includes("존") || t.includes("gill"))) {
+    return `https://biblehub.com/commentaries/gill/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("반즈") || t.includes("barnes")) {
+    return `https://biblehub.com/commentaries/barnes/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("제이미슨") || t.includes("포셋") || t.includes("jfb")) {
+    return `https://biblehub.com/commentaries/jfb/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("nicot") || t.includes("wbc") || t.includes("틴데일") || t.includes("tyndale") || t.includes("totc")) {
+    return `https://www.google.com/search?q=${encodeURIComponent(`${refText} ${bObj.name} ${chapter}:${verse}`)}`;
+  }
+  return `https://biblehub.com/commentaries/${slug}/${chapter}-${verse}.htm`;
+}
+
 function getVerifyLinks(bObj, chapter, verse) {
   const bhUrl = `https://biblehub.com/interlinear/${bObj.slug}/${chapter}-${verse}.htm`;
   const bhCom = `https://biblehub.com/commentaries/${bObj.slug}/${chapter}-${verse}.htm`;
@@ -2358,6 +2552,13 @@ function renderPaja() {
               <span class="w-heb" lang="he">${escapeHtml(w.hebrew)}</span>
             </div>
             <div class="w-mean">${renderHlText(w.meaning, `paja-${k}-w${i}-m`)}</div>
+            ${Array.isArray(w.parts) && w.parts.length ? `
+              <div class="w-paja-box">
+                <div class="w-paja-lbl">어근 · 형태소 분해</div>
+                <div class="w-parts">
+                  ${w.parts.map((pt, pi) => `${pi > 0 ? `<span class="w-plus">+</span>` : ""}<span class="w-part"><span class="w-part-he" lang="he" dir="rtl">${escapeHtml(pt.hebrew || "")}</span><span class="w-part-ko">${escapeHtml(pt.meaning || "")}</span>${pt.role ? `<span class="w-part-role">(${escapeHtml(pt.role)})</span>` : ""}</span>`).join("")}
+                </div>
+              </div>` : ""}
             ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
             <div class="w-desc">${renderHlText(fixVerseParticles(w.desc), `paja-${k}-w${i}-d`)}</div>
           </div>
@@ -2423,8 +2624,13 @@ function renderTheo() {
         <div class="theo-sec" id="theo-sec-2"><h4>3. 문맥에 따른 해석</h4><p>${renderHlText(fixVerseParticles(data.context || data.historicalContext || ""), `theo-${k}-s2`)}</p></div>
         ${appSec}
         <div class="basis-box" style="margin-top:0;">
-          <h4>학습 안내 및 주석 대조 (WLC · KRV)</h4>
-          <p>이 주해는 정통 개혁주의 해석 방향을 참고하여 AI가 일반 성도도 이해하기 쉽게 정리한 학습 보조 자료입니다. 실제 주석서 원문을 확인하려면 아래 외부 링크를 활용해 주세요.</p>
+          <h4>참고 주석 및 문헌 · 원문 대조 (WLC · KRV)</h4>
+          ${Array.isArray(data.references) && data.references.length
+            ? `<div style="margin:2px 0 9px;">${data.references.map(r => `<a class="badge" href="${getRefUrl(r, b, state.chapter, v.verse)}" target="_blank" rel="noopener">📚 ${escapeHtml(r)} ↗</a>`).join("")}</div>`
+            : ""}
+          <p>${Array.isArray(data._liveSources) && data._liveSources.length
+            ? `이 주해는 공개 성경 주석 DB(HelloAO)에서 실시간으로 불러온 <strong>${escapeHtml(data._liveSources.join(" · "))}</strong> 원문과 개역한글 장 전체 본문을 대조하여 일반 성도가 이해하기 쉽게 정리한 자료입니다. 각 주석 배지나 아래 링크에서 원문을 직접 확인해 보실 수 있습니다.`
+            : "위 목록은 정통 개혁주의 주석 전통을 바탕으로 정리할 때 반영한 대표 주석서입니다. 각 주석 배지나 아래 링크를 눌러 실제 원문과 대조해 보실 수 있습니다."}</p>
           ${getVerifyLinks(b, state.chapter, v.verse)}
         </div>
       </div>`;
@@ -2454,33 +2660,120 @@ async function callAi(prompt) {
   return JSON.parse(txt);
 }
 
-// 앞뒤 성경 본문 문맥 추출 (대명사 '그가', '그들이' 등의 인물·지명·사건 오기 방지용 크로스 체크 근거)
+// --- 공개 정통 주석 원문 실시간 연동 (HelloAO Free Use Bible API · 무료) ---
+const OT_USFM = [
+  "","GEN","EXO","LEV","NUM","DEU","JOS","JDG","RUT","1SA","2SA",
+  "1KI","2KI","1CH","2CH","EZR","NEH","EST","JOB","PSA","PRO",
+  "ECC","SNG","ISA","JER","LAM","EZK","DAN","HOS","JOL","AMO",
+  "OBA","JON","MIC","NAM","HAB","ZEP","HAG","ZEC","MAL"
+];
+const PUBLIC_COMMENTARIES = [
+  { id: "matthew-henry", label: "매튜 헨리 주석 (Matthew Henry)" },
+  { id: "jamieson-fausset-brown", label: "JFB 주석 (Jamieson-Fausset-Brown)" }
+];
+const commentaryCache = {};
+
+function extractHelloAoText(node) {
+  if (!node) return "";
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map(extractHelloAoText).filter(Boolean).join(" ");
+  if (typeof node === "object") {
+    if (typeof node.text === "string") return node.text;
+    if (node.content) return extractHelloAoText(node.content);
+  }
+  return "";
+}
+
+async function fetchHelloAoChapter(commId, usfm, chapter) {
+  const ck = `${commId}-${usfm}-${chapter}`;
+  if (commentaryCache[ck] !== undefined) return commentaryCache[ck];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const res = await fetch(`https://bible.helloao.org/api/c/${commId}/${usfm}/${chapter}.json`, { signal: ctrl.signal });
+    if (!res.ok) { commentaryCache[ck] = null; return null; }
+    const data = await res.json();
+    commentaryCache[ck] = data;
+    return data;
+  } catch {
+    commentaryCache[ck] = null;
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function pickVerseCommentary(chapterData, verseNum) {
+  const ch = chapterData?.chapter;
+  if (!ch) return "";
+  const items = Array.isArray(ch.content) ? ch.content : [];
+  const vNum = Number(verseNum);
+  const verseItems = items.filter(it => it && it.type === "verse" && typeof it.number === "number");
+  let matched = verseItems.find(it => it.number === vNum);
+  // 여러 절을 묶어 해설한 경우(예: 1~7절을 1절에 묶음) 바로 앞 시작 절 해설을 참고
+  if (!matched && verseItems.length > 0) {
+    const prevs = verseItems.filter(it => it.number < vNum);
+    if (prevs.length > 0) {
+      const nearest = prevs[prevs.length - 1];
+      if (vNum - nearest.number <= 8) matched = nearest;
+    }
+  }
+  let raw = matched ? extractHelloAoText(matched.content) : "";
+  if (!raw && typeof ch.introduction === "string") raw = ch.introduction;
+  return raw.replace(/\s+/g, " ").trim().slice(0, 1100);
+}
+
+async function fetchPublicCommentary(bookId, chapter, verseNum) {
+  if (!navigator.onLine) return { text: "", sources: [] };
+  const usfm = OT_USFM[Number(bookId)];
+  if (!usfm) return { text: "", sources: [] };
+  const results = await Promise.all(
+    PUBLIC_COMMENTARIES.map(async (c) => {
+      const data = await fetchHelloAoChapter(c.id, usfm, chapter);
+      const excerpt = data ? pickVerseCommentary(data, verseNum) : "";
+      return excerpt ? { label: c.label, excerpt } : null;
+    })
+  );
+  const valid = results.filter(Boolean);
+  if (!valid.length) return { text: "", sources: [] };
+  const text = valid.map(x => `[${x.label}]\n${x.excerpt}`).join("\n\n");
+  return { text, sources: valid.map(x => x.label) };
+}
+
+// 현재 장 전체 성경 본문 문맥 추출 (인물·지명·숫자·사건 순서 교차 검증 기준)
 function getChapterContext(b, c, vNum) {
   const list = chapterCache[`${b}-${c}`] || (state.bookId === Number(b) && state.chapter === Number(c) ? state.verses : []);
   if (!Array.isArray(list) || list.length === 0) return "";
   const cur = Number(vNum);
-  const start = Math.max(1, cur - 6);
-  const end = cur + 2;
-  return list
-    .filter(x => x.verse >= start && x.verse <= end)
+  let target = list;
+  // 시편 119편(176절) 등 80절을 넘는 초대형 장만 토큰 보호를 위해 앞뒤 30절 + 서두 5절로 제한
+  if (list.length > 80) {
+    const start = Math.max(1, cur - 30);
+    const end = cur + 30;
+    target = list.filter(x => x.verse <= 5 || (x.verse >= start && x.verse <= end));
+  }
+  return target
     .map(x => `${x.verse === cur ? "▶ [현재 구절] " : ""}${c}:${x.verse} ${x.korean}`)
     .join("\n");
 }
 
-function makePrompt(mode, ref, v, ctxText = "") {
+function makePrompt(mode, ref, v, ctxText = "", commText = "") {
   const ctxBlock = ctxText
-    ? `\n[앞뒤 성경 본문 문맥 (개역한글 · 인물·지명·사실 교차 검증 기준)]\n${ctxText}\n`
+    ? `\n[현재 장 전체 성경 본문 (개역한글 · 인물·지명·숫자·사건 순서 교차 검증 기준)]\n${ctxText}\n`
     : "";
   const factCheckRule = `[인물·지명 표기 통일, 역사적 사실 교차 검증 및 모호·모순 표현 금지 원칙]
 - **인물명·지명 표준 표기 통일 (개역한글 기준):** 모든 성경 인물과 지명은 반드시 **개역한글(KRV) 표준 명칭**으로 정확하고 일관되게 표기하세요. 다른 번역본(공동번역·새번역 등) 표기나 히브리어 음차를 임의로 섞어 쓰지 마세요.
 - **조사 분리 철저 (이름 오기 금지):** 성경 본문에 붙은 한국어 조사(가·이·는·은·을·를·의·에게·와·과 등)를 인물이나 지명 이름의 일부로 절대 착각하지 마세요. (예: 본문의 '입다가'에서 인물 이름은 반드시 **'입다'**이며 '가'는 조사입니다. '입다가의', '입다가가', '입다가라는'처럼 조사를 이름에 붙여 쓰는 오류를 절대 내지 마세요.)
 - **화자·청자·주어·목적어 정확성 (뒤바뀜 절대 금지):** 성경 본문을 현대어로 풀거나 요약할 때 **누가 누구에게 말하고 있는지(화자·청자)**와 **누가 누구를 대상으로 행동하는지(주어·목적어·소유격)**를 앞뒤 문맥과 개역한글(KRV) 원문에서 정확히 확인하세요. 목적어와 소유격을 반대로 뒤집는 치명적 오역을 절대 내지 마세요. (예: 사사기 12:2에서 입다가 말하는 상대는 12:1의 **'에브라임 사람들'**이며, 본문은 '너희가 **나를 그들의(암몬 자손의) 손에서** 구원하지 않았다'는 뜻입니다. 이를 '내 손에서 그들을 구원하지 못했다'처럼 반대로 뒤집거나 청자를 '이스라엘 백성'으로 뭉뚱그려 쓰지 마세요.)
-- 본문에 '그', '그가', '그들', '이 사람' 같은 대명사가 나올 때는 기억에 의존해 추측하지 말고, 반드시 위에 제공된 [앞뒤 성경 본문 문맥]에서 직접 확인한 인물명·지명·사건만 사용하세요. (예: 사사기 12:9의 '그가'는 12:8의 '베들레헴 입산'이며, 기드온 등 다른 사사와 절대 혼동하지 마세요.)
+- **이어지는 절(미완성 문장) 임의 결론 금지:** 현재 구절이 '~하면', '~할 때에'처럼 조건절이나 미완성 문장으로 끝날 때, **절대 임의로 결말을 지어내거나 추측해 덧붙이지 마세요.** 반드시 [앞뒤 성경 본문 문맥]의 바로 다음 절을 확인해 실제 성경의 사건 흐름과 100% 일치하게 설명하세요. (예: 사사기 12:5의 '그가 만일 아니라 하면' 뒤에는 즉시 죽이는 것이 아니라, 12:6에서 '쉽볼렛' 발음 시험을 거쳐 발음을 못 할 때 죽인다는 사실이 이어집니다.)
+- **대명사('그', '그들') 반복 금지 및 실명·집단명 직접 표기:** 본문에 '그', '그가', '그들', '이 사람' 같은 대명사가 나올 때는 반드시 [앞뒤 성경 본문 문맥]에서 실제 대상을 확인하고, 설명 문장에서도 **'그', '그들', '그들이', '그들의' 같은 대명사를 반복해 쓰지 마세요.** 둘 이상의 인물이나 집단이 등장할 때는 누가 누구에게 무엇을 하는지 단번에 알 수 있도록 **반드시 구체적인 이름·집단명**(예: '입다', '에브라임 사람들', '암몬 자손')으로 명확히 풀어 쓰세요. 또한 같은 내용을 말만 바꿔 되풀이하지 말고 간결하고 또렷하게 정리하세요. (나쁜 예: "그는 그들을 부르며 그들이 그들을 구원하지 못했다고..." → 좋은 예: "입다는 암몬 자손과 크게 싸울 때 에브라임 사람들에게 도움을 청했으나, 에브라임 사람들이 입다와 길르앗 백성을 암몬 자손의 손에서 구원해 주지 않았다고 따집니다." / 사사기 12:9의 '그가'도 '베들레헴 입산'으로 직접 표기)
 - '마지막 사사 중 한 명', '유일한 ~ 중 하나', '최초의 ~ 중 하나'처럼 논리적으로 모순되거나 오해를 부르는 모호한 수식어를 절대 쓰지 마세요.
 - '처음', '마지막', '유일한', '가장 ~한' 같은 최상급·순서 표현은 성경 본문과 성경 전체의 역사적 순서가 100% 확실할 때만 사용하세요. (예: 사사기에 기록된 마지막 사사는 삼손이며, 입산·엘론·압돈 등은 '사사 시대 후반부의 소사사'로 정확히 표현하세요.)
-- 최종 답변을 작성하기 전에 모든 인물명(조사 분리 여부 포함), 지명, 직분(사사·왕·선지자), 시대적 순서, 숫자(자녀 수·통치 연수 등), 사건의 주체가 제공된 성경 본문 및 앞뒤 문맥과 100% 일치하는지 내부적으로 반드시 크로스 체크하세요.
+- **인용하는 성경 선례 및 타 본문 사실관계 엄밀 교차 검증 (주객 전도 절대 금지):** 다른 성경 구절의 선례나 배경 사건을 인용할 때도, **'누가 누구에게 무엇을 했고, 누가 무엇을 항의·반박했는지'**를 성경 원문 사실과 100% 일치시켜 주체와 대상을 절대 뒤바꾸지 마세요. 특히 **A가 제기한 항의(빌미)**와 **B가 맞받아친 반박**을 뒤섞어 서술하는 오류를 엄격히 금지합니다. (예: 기드온 시대 사사기 8:1-3은 에브라임이 다른 지파를 배제한 것이 아니라, 기드온이 미디안과 싸울 때 **에브라임 지파를 부르지 않았다**고 에브라임이 항의한 사건입니다. 사사기 12:1-2 역시 에브라임은 '입다가 암몬과 싸울 때 우리를 부르지 않았다'는 것을 빌미로 공격하려 했고, 반대로 입다가 '내가 불렀는데 너희가 돕지 않았다'고 반박한 것입니다. 이 둘을 뒤섞거나 주객을 뒤집지 마세요.)
+- 최종 답변을 작성하기 전에 모든 인물명(조사 분리 여부 포함), 지명, 직분(사사·왕·선지자), 시대적 순서, 숫자(자녀 수·통치 연수 등), 사건의 주체와 인과관계, 그리고 인용한 타 성경 본문의 사실관계가 성경과 100% 일치하는지 내부적으로 반드시 크로스 체크하세요.
 - **하나님과 인간 인물의 높임법 엄격 구분:** 독자에게 설명하는 문장 끝맺음은 정중한 존댓말(~합니다, ~입니다)을 쓰되, **주체 높임법(께서, -시-, 말씀하십니다, 물으십니다, 행하십니다 등)은 오직 하나님(여호와)이 주어일 때만** 사용하세요. 사사·왕·선지자·백성 등 인간 인물(예: 입다, 기드온, 다윗 등)이 주어일 때는 절대로 '-시-'를 붙이지 말고, 반드시 **'입다가 묻습니다', '말합니다', '싸웠습니다'**처럼 일반 서술어로 정확히 구분해 작성하세요.
-- 본문과 앞뒤 문맥에서 직접 확인되지 않는 인명·지명·세부 사실은 임의로 지어내거나 단정하지 마세요.`;
+- **숫자(인원수·연수·기간·횟수) 엄밀 검증 및 임의 기재 금지:** 현재 장 전체 본문(`[현재 장 전체 성경 본문]`)에 기록된 숫자는 반드시 제공된 본문에서 직접 확인한 정확한 수치만 쓰세요. **제공된 본문에 직접 나오지 않은 타 장·타 성경의 구체적인 숫자(인원수·연수 등)는 기억에 의존해 임의로 끼워 넣지 마세요.** 다른 사건의 숫자와 뒤섞는 오류를 막기 위해, 본문에 없는 숫자는 생략하고 사건의 맥락만 정확히 설명하세요. 또한 이동 방향·퇴로 차단·승패 등 사건의 방향성도 제공된 장 전체 본문과 100% 일치시켜 작성하세요.
+- 제공된 본문 문맥에서 직접 확인되지 않는 인명·지명·숫자·세부 사실은 임의로 지어내거나 단정하지 마세요.`;
 
   if (mode === "map") {
     return `당신은 일반 성도와 성경 입문자가 구약 성경에 등장하는 지명과 사건, 역사적 배경을 지도와 함께 쉽게 이해하도록 돕는 친절한 성경 지리·역사 교사입니다.
@@ -2491,10 +2784,11 @@ ${ctxBlock}
 ${factCheckRule}
 
 필수 작성 원칙:
-1. 모든 문장은 반드시 부드럽고 정중한 존댓말(~합니다, ~입니다)로 통일해 작성하세요.
+1. 모든 설명 문장의 어미는 예외 없이 정중한 존댓말(하십시오체: ~합니다, ~입니다, ~했습니다) 한 가지로만 통일하세요. '~해요/~예요/~보세요' 같은 해요체나 '~다/~이다' 같은 평어(반말)를 절대 섞어 쓰지 마세요.
 2. 이 구절(또는 이 장의 맥락)과 직접 관련된 성경 지명·지역 1~4곳을 선별하세요. 만약 시편·잠언처럼 특정 지명이 직접 나오지 않는 본문이라면, 이 본문이 쓰인 역사적 무대(예: 예루살렘 등) 1~2곳을 안내하고 본문에 직접 지명이 나오지 않음을 솔직히 밝혀 주세요.
-3. 위도(lat)와 경도(lng)는 실제 고대 근동·이스라엘 성경 지리학의 표준 추정 좌표를 숫자로 정확히 적어 주세요.
-4. 확인되지 않은 전설을 사실처럼 단정하지 말고, 일반 성도도 이해하기 쉬운 우리말로 역사적·지리적 배경을 설명하세요.
+3. 위도(lat)와 경도(lng)는 실제 고대 근동·이스라엘 성경 지리학의 정확한 좌표를 숫자로 적어 주세요. (예: 요단강/요단 나루터는 갈릴리 호수와 사해 사이의 실제 강줄기인 위도 32.10, 경도 35.55 부근이며, 요르단 내륙 도시에 찍지 마세요.)
+4. 요단강 동편(길르앗, 암몬, 모압, 바산 등)과 서편(에브라임, 유다, 베냐민, 갈릴리 등)의 지리적 위치를 정확히 구분하세요. 길르앗과 암몬은 둘 다 요단강 동편이므로, 입다와 길르앗 백성이 암몬으로 진군할 때 '요단강을 건넜다'고 잘못 쓰지 마세요.
+5. 확인되지 않은 전설을 사실처럼 단정하지 말고, 일반 성도도 이해하기 쉬운 우리말로 역사적·지리적 배경을 설명하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
@@ -2533,33 +2827,49 @@ ${factCheckRule}
 1. 실제로 조회하지 않은 사전(BDB·HALOT·TWOT 등)이나 주석서를 직접 확인한 것처럼 꾸며 쓰지 마세요.
 2. 모든 단어를 분석하지 말고, 이 구절을 이해하는 데 가장 중요한 **핵심 단어 2~3개**만 선별하세요.
 3. 어려운 문법·신학 전문 용어(예: 칼 완료 3인칭 남성 단수, 스트롱 번호 등)를 남발하지 말고, 쉬운 우리말로 풀어 쓰세요. 문법이나 어근 정보는 꼭 필요한 경우에만 1줄로 간단히 적으세요.
-4. 한국어 번역에서 놓치기 쉬운 원어의 일반적인 의미와 문맥 속 쓰임을 정확히 짚어주고, 본문이 실제로 전하는 핵심 메시지를 분명히 전달하세요.
+4. 단어를 사전적 뜻으로만 건조하게 나열하지 말고, 한국어 옛 번역(개역한글)에서 놓치기 쉬운 **원어의 생생한 현장감과 문맥 속 뉘앙스**(예: '모여'가 단순 모임이 아니라 전쟁을 위한 군사 소집을 뜻함, '북으로'가 원어상 요단 동편 성읍 '사본'으로도 해석됨 등)를 쉽고 흥미롭게 짚어 주어 본문이 실제로 전하는 핵심 메시지를 분명히 전달하세요.
 5. 설명 중에 히브리어 단어가 나올 때는 영문 로마자(예: harakiya)를 쓰지 말고, 반드시 **한국어 뜻(히브리어[한국어 발음])** 형식으로 표기하세요. (예: 궁창(הָרָקִיעַ[하라키아]), 창조하셨다(בָּרָא[바라]), 하나님(אֱלֹהִים[엘로힘]))
 6. 성경 장·절 표기 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요. (예: '1:4는' 금지 → '1:4은' 또는 '1장 4절은')
-7. 모든 설명 문장은 반드시 부드럽고 정중한 존댓말(~합니다, ~입니다, ~해 보세요)로 통일해 작성하세요.
+7. 모든 설명 문장의 어미는 예외 없이 정중한 존댓말(하십시오체: ~합니다, ~입니다, ~했습니다) 한 가지로만 통일하세요. '~해요/~예요/~보세요' 같은 해요체나 '~다/~이다' 같은 평어(반말)를 절대 섞어 쓰지 마세요.
+
+[어근·형태소 파자 원칙 (학술적·객관적 분해)]
+- 각 핵심 단어를 **'접두사(전치사·접속사·관사 등) + 3자음 어근 + 접미사(인칭·복수·명사형 등)'**의 실제 언어학적 형태소로 정확히 분해해 'parts' 배열에 담으세요.
+- 단일 어근 단어라면 억지로 쪼개지 말고 1개 항목(3자음 어근)으로 표시하세요.
+- 고대 상형문자 그림 풀이나 언어학적 근거가 없는 자의적·억지 파자 해석은 절대 금지하며, 100% 실제 히브리어 형태소와 어근 의미만 바탕으로 설명하세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
   "fullPronunciation": "구절 전체의 표준 히브리어 발음을 한글로 자연스럽게 표기",
-  "coreMessage": "본문 자체의 사실과 문맥을 벗어나지 않는 선에서, 핵심 원어의 의미가 본문 이해에 어떻게 도움이 되는지 쉬운 한국어 3~4문장으로 명쾌하게 정리 (원어를 근거로 본문에 없는 신학적 결론 도출 금지)",
+  "coreMessage": "본문 자체의 사실과 문맥을 벗어나지 않는 선에서, 핵심 원어의 어근·형태소 분해가 본문과 하나님의 메시지를 이해하는 데 어떻게 도움이 되는지 쉬운 한국어 3~4문장으로 명쾌하게 정리 (원어를 근거로 본문에 없는 신학적 결론 도출 금지)",
   "keyWords": [
     {
       "hebrew": "구절에서 가장 중요한 순수 히브리어 단어 원문만 표기 (한국어 뜻·발음·괄호 포함 금지, 2~3개)",
       "pron": "완성도 높은 한글 발음",
-      "root": "꼭 필요한 경우에만 쉬운 한국어로 1줄 요약 (예: 창조하다 · 구약에서 하나님을 주어로 쓰이는 동사)",
-      "meaning": "원어의 일반적인 기본 의미 (쉬운 우리말)",
-      "desc": "이 단어의 일반적인 의미와 본문 문맥에서의 실제 쓰임을 쉬운 한국어 2~3문장으로 설명 (과장·억지 신학적 비약 금지)"
+      "root": "어근 요약 1줄 (예: 어근 רֹאשׁ(로쉬 · 머리/처음))",
+      "parts": [
+        {
+          "hebrew": "분해된 순수 히브리어 형태소 조각만 (예: בְּ 또는 רֹאשׁ)",
+          "role": "형태소 역할 (예: 전치사, 접속사, 3자음 어근, 접미사 등)",
+          "meaning": "해당 조각의 실제 뜻 (예: ~안에/때에, 머리·으뜸·시작)"
+        }
+      ],
+      "meaning": "각 형태소가 합쳐진 단어의 기본 의미 (쉬운 우리말)",
+      "desc": "분해된 어근과 형태소가 합쳐져 본문 문맥에서 어떤 생생한 의미를 드러내는지 쉬운 한국어 2~3문장으로 설명 (과장·억지 신학적 비약 금지)"
     }
   ]
 }`;
   }
+
+  const commBlock = commText
+    ? `\n[실시간 연동된 공개 정통 주석 원문 (영문 참고 자료 — 사실·역사·문맥 교차 검증용)]\n${commText}\n※ 위 공개 주석 원문의 핵심 역사·문맥 통찰을 우선 반영하되, 딱딱하게 직역하지 말고 일반 성도가 이해하기 쉬운 현대 한국어 존댓말(하십시오체)로 자연스럽게 소화해 정리하세요. 영문 주석의 인물명·지명은 반드시 제공된 개역한글(KRV) 표준 명칭으로 대조해 표기하세요.\n`
+    : "";
 
   return `당신은 정통 개혁주의 해석 방향을 따르되, 히브리어를 전공하지 않은 일반 성도와 교회 소그룹 구성원도 정확하고 쉽게 이해할 수 있도록 구약 본문을 풀어주는 성경 주해 교사입니다.
 
 구절: ${ref}
 히브리어 원문(WLC): ${v.hebrew}
 개역한글(KRV): ${v.korean}
-${ctxBlock}
+${ctxBlock}${commBlock}
 ${factCheckRule}
 
 [가장 중요한 안전 원칙 — 4단계 구분 및 과잉 해석 금지]
@@ -2568,7 +2878,7 @@ ${factCheckRule}
 2. 원어의 일반적인 의미 (grammar)
 3. 문맥에 따른 해석 (context)
 4. 개혁주의 신학적 관점 (application)
-특히 **원어의 의미나 어근만을 근거로 본문에 없는 신학적 결론을 만들어내지 마세요.** 실제로 조회하지 않은 사전이나 주석서를 확인한 것처럼 꾸며 쓰지 말고, 본문에서 확인되는 사실과 신학적 해석을 엄격히 분리하세요.
+특히 **원어의 의미나 어근만을 근거로 본문에 없는 신학적 결론을 만들어내지 마세요.** 성경 전체의 맥락을 바탕으로 분석하되, 해석의 신뢰도를 높이기 위해 **권위 있고 신뢰받는 정통·개혁주의 주석서(예: 칼빈 주석, 매튜 헨리 주석, 카일-델리취(Keil & Delitzsch), NICOT 등)의 널리 알려진 정통 해석**을 자연스럽게 참고·인용할 수 있습니다. 단, 확실하지 않은 인용구나 출처를 임의로 지어내지는 마세요.
 
 필수 작성 원칙:
 1. 신학적 깊이는 유지하되, 학술 논문처럼 어렵고 길게 쓰지 말고 누구나 읽기 편한 쉬운 한국어로 정리하세요.
@@ -2576,14 +2886,14 @@ ${factCheckRule}
    - "hebrew": 순수 히브리어 원문 문자만 표기 (한글·영문·괄호 절대 금지, 예: "וַיִּשְׁפֹּט")
    - "pron": 히브리어 원문을 소리 나는 대로 적은 순수 한글 발음만 표기 (히브리어·영문·괄호 절대 금지, 예: "바이쉬포트")
    - "meaning": 단어의 일반적인 한글 뜻만 표기 (예: "다스렸습니다")
-   - "desc": 이 단어의 일반적인 의미와 본문에서의 쓰임을 쉬운 존댓말 1~2문장으로 설명
+   - "desc": 사전적 뜻만 나열하지 말고, 개역한글 번역에서 놓치기 쉬운 원어의 생생한 현장감과 문맥 속 쓰임(번역상 숨겨진 지명·군사적·문화적 뉘앙스 포함)을 쉬운 존댓말 1~2문장으로 설명
 3. **'intent'**, **'context'**, **'application'** 항목은 일반 성도가 읽기 편하게 순수 한국어로 자연스럽게 작성하세요.
 4. 성경 장·절 뒤에 조사를 붙일 때는 '절'에 맞춰 받침 있는 조사를 쓰세요.
-5. 모든 설명 문장은 반드시 부드럽고 정중한 존댓말(~합니다, ~입니다, ~해 보세요)로 통일해 작성하세요.
+5. 모든 설명 문장의 어미는 예외 없이 정중한 존댓말(하십시오체: ~합니다, ~입니다, ~했습니다) 한 가지로만 통일하세요. '~해요/~예요/~보세요' 같은 해요체나 '~다/~이다' 같은 평어(반말)를 절대 섞어 쓰지 마세요.
 
 반드시 아래 순수 JSON 형식으로만 응답하세요:
 {
-  "intent": "1. 성경 본문 자체의 사실 — 개역한글의 옛 문장을 그대로 옮겨 적지 말고, 이 구절에 담긴 사건·대화·사실을 오늘날 현대인이 한눈에 이해할 수 있도록 쉽고 자연스러운 현대 한국어 2~3문장으로 풀어 정리. 반드시 앞뒤 문맥을 확인해 화자·청자·주어·목적어가 원문과 100% 일치하게 작성하고 절대 뒤바뀌지 않게 점검하세요 (본문에 없는 추론 추가 금지, 하나님과 인간 인물의 높임법 엄격 구분)",
+  "intent": "1. 성경 본문 자체의 사실 — 무리하게 짧게 줄이다가 본문 내용을 왜곡하거나 누락하지 마세요. 분량이 다소 길어져도 좋으니, 개역한글 본문에 담긴 사건·대화·요청·거절 등의 사실을 하나도 빠뜨리지 않고 오늘날 현대인이 정확히 이해할 수 있도록 쉽고 자연스러운 현대 한국어 2~4문장으로 충실히 풀어 정리하세요. 특히 '누가 누구에게 무엇을 요청했고, 누가 누구를 돕지 않았는지' 등 행위의 주체(주어)와 대상(목적어)을 원문과 100% 일치시켜 절대 뒤바뀌지 않게 점검하고, '그', '그들' 대신 구체적인 인물명·지파명으로 명확히 표기하세요 (본문에 없는 추론 추가 금지, 하나님과 인간 인물의 높임법 엄격 구분)",
   "grammarWords": [
     {
       "hebrew": "순수 히브리어 원문만 (예: בָּרָא)",
@@ -2592,8 +2902,11 @@ ${factCheckRule}
       "desc": "이 단어의 일반적인 의미와 쓰임을 쉬운 존댓말 1~2문장으로 설명"
     }
   ],
-  "context": "3. 문맥에 따른 해석 — 앞뒤 구절과 해당 장의 흐름 속에서 본문이 가지는 의미를 쉬운 한국어 3~4문장으로 정리. 사건이나 인물이 등장하는 본문이라면 100% 성경과 역사적 사실에 입각해 사건·인물과 그 일이 발생한 이유(인과관계)를 간단하고 명확하게 설명 (추측이나 확인되지 않은 배경 지어내기 절대 금지)",
-  "application": "4. 개혁주의 신학적 관점 — 앞선 본문 사실과 문맥에 근거하여 정통 개혁주의 관점에서 바라본 신학적 의미와 성도의 적용을 쉬운 한국어 2~3문장으로 정리 (본문에 없는 억지 결론 금지)"
+  "context": "3. 문맥에 따른 해석 — 앞뒤 구절과 성경 전체의 흐름 속에서 본문이 가지는 의미를 일반 성도가 이야기를 듣듯 쉽고 입체적으로 이해할 수 있게 4~6문장으로 충실히 정리하세요. [장르별 유연 적용] (A) 역사·서사 본문이라면 100% 성경과 역사적 사실에 입각해 ① 사건이 발생한 구체적인 이유와 인과관계, ② 등장하는 지파·인물·민족 간의 역사적·성경적 배경 관계와 **이전 성경 속 선례**(구체적 장·절과 시대적 간격까지 명확히 구분, 예: 수십 년 전 기드온 시대 사사기 8:1-3의 에브라임 갈등과의 연결), ③ 개역한글 번역에서 숨겨진 **지명·지리적 배경**(예: '북으로'가 요단 동편 성읍 '사본'으로도 해석되어 길르앗 인근까지 진군했음을 보여 주는 점 등)을 자연스럽게 풀어 주세요. (B) 시편·잠언 같은 시가·지혜 본문이라면 억지로 지명을 끼워 넣지 말고, 당시 예배·생활 배경과 시적 대조·강조 표현을 중심으로 이해하기 쉽게 설명하세요 (추측이나 확인되지 않은 배경 지어내기 절대 금지)",
+  "application": "4. 개혁주의 신학적 관점 — 앞선 본문 사실과 문맥에 근거하여 정통 개혁주의 관점에서 바라본 신학적 의미와 성도의 적용을 쉬운 한국어 2~3문장으로 정리 (본문에 없는 억지 결론 금지)",
+  "references": [
+    "이 구절의 해석에 실제로 참고·반영한 정통 주석서나 신학 문헌 1~3개만 정확히 표기 (예: '칼빈 주석 (사사기)', '매튜 헨리 주석', '카일-델리취 구약 주석 (Keil & Delitzsch)', 'NICOT 구약 주석'). 참고하지 않았거나 불확실한 출처·쪽수는 절대 지어내지 마세요."
+  ]
 }`;
 }
 function requestAi(mode, b, c, vObj) {
@@ -2602,7 +2915,14 @@ function requestAi(mode, b, c, vObj) {
 
   const ref = `${getBook(b).name} ${c}:${vObj.verse}`;
   const ctxText = getChapterContext(b, c, vObj.verse);
-  const p = callAi(makePrompt(mode, ref, vObj, ctxText))
+  const p = (async () => {
+    const comm = mode === "theology"
+      ? await fetchPublicCommentary(b, c, vObj.verse).catch(() => ({ text: "", sources: [] }))
+      : { text: "", sources: [] };
+    const res = await callAi(makePrompt(mode, ref, vObj, ctxText, comm.text));
+    if (comm.sources.length) res._liveSources = comm.sources;
+    return res;
+  })()
     .then(res => {
       try {
         localStorage.setItem(cacheKey(mode, b, c, vObj.verse), JSON.stringify(res));
@@ -3496,12 +3816,130 @@ function ensureLeafletMap() {
     return null;
   }
   if (!bibleMap) {
-    bibleMap = L.map("bibleMapCanvas", { zoomControl: true, attributionControl: false }).setView([31.7767, 35.2345], 6);
-    L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&hl=ko&x={x}&y={y}&z={z}", {
-      subdomains: ["0", "1", "2", "3"],
-      maxZoom: 16,
+    bibleMap = L.map("bibleMapCanvas", { zoomControl: true, attributionControl: false }).setView([31.95, 35.35], 7);
+
+    // 산맥·계곡·바다가 입체적으로 드러나는 무라벨 지형 지도 (Esri World Shaded Relief + 고지도 톤)
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 13,
+      maxZoom: 15,
       minZoom: 3
     }).addTo(bibleMap);
+
+    // 1) 성경 주요 강줄기 (요단강 · 야복강 · 아르논강 · 야르묵강 · 기손강)
+    const rivers = [
+      { name: "요단강", weight: 3.2, coords: [
+        [33.24, 35.62], [33.05, 35.62], [32.89, 35.61],
+        [32.71, 35.57], [32.62, 35.56], [32.49, 35.56],
+        [32.35, 35.56], [32.22, 35.55], [32.10, 35.53],
+        [31.98, 35.54], [31.86, 35.55], [31.76, 35.55]
+      ]},
+      { name: "야복강", weight: 2, coords: [[32.11, 35.55], [32.19, 35.68], [32.20, 35.85], [32.15, 36.02]] },
+      { name: "아르논강", weight: 2, coords: [[31.46, 35.56], [31.46, 35.72], [31.44, 35.90]] },
+      { name: "야르묵강", weight: 1.8, coords: [[32.64, 35.57], [32.70, 35.72], [32.74, 35.88]] },
+      { name: "기손강", weight: 1.8, coords: [[32.81, 35.03], [32.73, 35.12], [32.63, 35.22]] }
+    ];
+    rivers.forEach(r => {
+      L.polyline(r.coords, { color: "#2563eb", weight: r.weight, opacity: 0.85, smoothFactor: 1.2 }).addTo(bibleMap);
+    });
+
+    // 2) 주요 수역 라벨
+    const waterRefs = [
+      ["지중해", 32.15, 34.25],
+      ["갈릴리 호수", 32.82, 35.59],
+      ["요단강", 32.33, 35.55],
+      ["사해", 31.52, 35.48]
+    ];
+    waterRefs.forEach(([label, lat, lng]) => {
+      L.marker([lat, lng], { interactive: false, opacity: 0 })
+        .bindTooltip(label, { permanent: true, direction: "center", className: "bible-water-label" })
+        .addTo(bibleMap);
+    });
+
+    // 3) 구약 권역·지파 레이어 (가나안 확대 시 표시)
+    const localAtlasLayer = L.layerGroup();
+    const canaanRegions = [
+      ["갈릴리", 32.92, 35.34],
+      ["바 산", 32.92, 36.05],
+      ["므낫세", 32.42, 35.22],
+      ["길르앗", 32.34, 35.82],
+      ["에브라임", 32.04, 35.16],
+      ["암 몬", 31.96, 36.04],
+      ["유 다", 31.56, 35.08],
+      ["블레셋", 31.66, 34.62],
+      ["모 압", 31.26, 35.76],
+      ["네게브", 31.02, 34.88],
+      ["에 돔", 30.52, 35.58]
+    ];
+    canaanRegions.forEach(([label, lat, lng]) => {
+      L.marker([lat, lng], { interactive: false, opacity: 0 })
+        .bindTooltip(label, { permanent: true, direction: "center", className: "bible-region-label" })
+        .addTo(localAtlasLayer);
+    });
+
+    // 주요 기준 성읍 (일반 성도가 위치를 가늠하는 나침반 역할)
+    const refCities = [
+      ["예루살렘", 31.7781, 35.2354],
+      ["여리고", 31.8711, 35.4444],
+      ["세겜", 32.2136, 35.2817],
+      ["헤브론", 31.5247, 35.1107],
+      ["브엘세바", 31.2448, 34.8407],
+      ["다메섹", 33.5138, 36.2765]
+    ];
+    refCities.forEach(([label, lat, lng]) => {
+      L.circleMarker([lat, lng], {
+        radius: 3.5,
+        color: "#ffffff",
+        weight: 1.2,
+        fillColor: "#475569",
+        fillOpacity: 0.9,
+        interactive: false
+      }).bindTooltip(label, {
+        permanent: true,
+        direction: "right",
+        offset: [5, 0],
+        className: "bible-ref-city"
+      }).addTo(localAtlasLayer);
+    });
+
+    // 4) 고대 근동 대권역 레이어 (구약 전체 성지 축소 시 표시)
+    const wideAtlasLayer = L.layerGroup();
+    const wideRegions = [
+      ["애 굽", 29.8, 31.2],
+      ["가나안", 31.9, 35.2],
+      ["아 람", 34.2, 37.5],
+      ["앗수르", 36.2, 43.2],
+      ["바벨론", 32.4, 44.5],
+      ["페르시아", 32.2, 49.0]
+    ];
+    wideRegions.forEach(([label, lat, lng]) => {
+      L.marker([lat, lng], { interactive: false, opacity: 0 })
+        .bindTooltip(label, { permanent: true, direction: "center", className: "bible-region-label" })
+        .addTo(wideAtlasLayer);
+    });
+
+    const syncAtlasLabels = () => {
+      if (!bibleMap) return;
+      const z = bibleMap.getZoom();
+      if (z >= 7) {
+        if (!bibleMap.hasLayer(localAtlasLayer)) bibleMap.addLayer(localAtlasLayer);
+        if (bibleMap.hasLayer(wideAtlasLayer)) bibleMap.removeLayer(wideAtlasLayer);
+      } else {
+        if (bibleMap.hasLayer(localAtlasLayer)) bibleMap.removeLayer(localAtlasLayer);
+        if (!bibleMap.hasLayer(wideAtlasLayer)) bibleMap.addLayer(wideAtlasLayer);
+      }
+    };
+    bibleMap.on("zoomend", syncAtlasLabels);
+    syncAtlasLabels();
+
+    // 5) 우측 하단 성경 지도 범례
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = () => {
+      const div = L.DomUtil.create("div", "bible-map-legend");
+      div.innerHTML = `<span><i class="bml-dot"></i>본문 위치</span><span><i class="bml-line"></i>주요 강</span><span><i class="bml-ref"></i>기준 성읍</span>`;
+      return div;
+    };
+    legend.addTo(bibleMap);
+
     mapMarkersLayer = L.layerGroup().addTo(bibleMap);
   }
   setTimeout(() => { bibleMap && bibleMap.invalidateSize(true); }, 60);
@@ -3509,30 +3947,98 @@ function ensureLeafletMap() {
   return bibleMap;
 }
 
+// 검증된 구약 주요 지명·강·산 표준 좌표 (exact: true는 정확히 일치할 때만 매칭해 오탐 방지)
+const BIBLICAL_COORDS = [
+  { keys: ["요단 나루터","요단강 나루터","요단 건널목"], lat: 32.1028, lng: 35.5345 },
+  { keys: ["요단강","요단 강","요단 계곡","요단"], lat: 32.1028, lng: 35.5345 },
+  { keys: ["길르앗 미스바","라못 길르앗"], lat: 32.5560, lng: 35.9900 },
+  { keys: ["길르앗","길르앗 산지"], lat: 32.2800, lng: 35.8200 },
+  { keys: ["사본"], lat: 32.2010, lng: 35.5950 },
+  { keys: ["에브라임","에브라임 산지","에브라임 지파"], lat: 32.0500, lng: 35.2200 },
+  { keys: ["암몬","암몬 땅","암몬 자손","랍바"], lat: 31.9544, lng: 35.9344 },
+  { keys: ["므낫세","므낫세 지파"], lat: 32.3500, lng: 35.2200 },
+  { keys: ["예루살렘","시온","예루살렘 성"], lat: 31.7781, lng: 35.2354 },
+  { keys: ["여리고","예리코"], lat: 31.8711, lng: 35.4444 },
+  { keys: ["벧엘"], lat: 31.9419, lng: 35.2219 },
+  { keys: ["헤브론"], lat: 31.5247, lng: 35.1107 },
+  { keys: ["세겜"], lat: 32.2136, lng: 35.2817 },
+  { keys: ["실로"], lat: 32.0558, lng: 35.2897 },
+  { keys: ["베들레헴"], lat: 31.7054, lng: 35.2024 },
+  { keys: ["브엘세바"], lat: 31.2448, lng: 34.8407 },
+  { keys: ["갈릴리","갈릴리 호수","긴네렛"], lat: 32.8231, lng: 35.5831 },
+  { keys: ["사해","염해"], lat: 31.5590, lng: 35.4732 },
+  { keys: ["갈멜산","갈멜"], lat: 32.7350, lng: 35.0444 },
+  { keys: ["사마리아"], lat: 32.2764, lng: 35.1903 },
+  { keys: ["시내산","호렙산"], lat: 28.5392, lng: 33.9750 },
+  { keys: ["애굽","고센"], lat: 30.7865, lng: 31.8300 },
+  { keys: ["바벨론","바빌론"], lat: 32.5364, lng: 44.4208 },
+  { keys: ["니느웨","앗수르"], lat: 36.3594, lng: 43.1528 },
+  { keys: ["갈대아 우르"], lat: 30.9628, lng: 46.1031 },
+  { keys: ["우르"], lat: 30.9628, lng: 46.1031, exact: true },
+  { keys: ["하란"], lat: 36.8667, lng: 39.0333 },
+  { keys: ["다메섹","아람"], lat: 33.5138, lng: 36.2765 },
+  { keys: ["두로"], lat: 33.2705, lng: 35.2038 },
+  { keys: ["시돈"], lat: 33.5606, lng: 35.3758 },
+  { keys: ["블레셋","가사"], lat: 31.5017, lng: 34.4668 },
+  { keys: ["아스돗"], lat: 31.7580, lng: 34.6570 },
+  { keys: ["아스글론"], lat: 31.6628, lng: 34.5478 },
+  { keys: ["모압","모압 평지"], lat: 31.4980, lng: 35.7830 },
+  { keys: ["에돔","세일산"], lat: 30.7375, lng: 35.6033 },
+  { keys: ["바산"], lat: 32.8500, lng: 36.1000 },
+  { keys: ["텔 단","단 지파"], lat: 33.2490, lng: 35.6522 },
+  { keys: ["단"], lat: 33.2490, lng: 35.6522, exact: true },
+  { keys: ["기브온"], lat: 31.8475, lng: 35.1856 },
+  { keys: ["길갈"], lat: 31.8750, lng: 35.4750 },
+  { keys: ["엔게디"], lat: 31.4628, lng: 35.3886 },
+  { keys: ["므깃도"], lat: 32.5852, lng: 35.1844 },
+  { keys: ["하솔"], lat: 33.0167, lng: 35.5681 },
+  { keys: ["야복강","야복"], lat: 32.1950, lng: 35.6500 },
+  { keys: ["아르논강","아르논"], lat: 31.4660, lng: 35.7500 },
+  { keys: ["기손강","기손"], lat: 32.7200, lng: 35.1200 },
+  { keys: ["수산 성","수산"], lat: 32.1892, lng: 48.2436 },
+  { keys: ["아라랏 산","아라랏"], lat: 39.7024, lng: 44.2991 }
+];
+
+function resolvePlaceCoords(p) {
+  const name = String(p?.name || "").trim();
+  if (name) {
+    for (const entry of BIBLICAL_COORDS) {
+      if (entry.exact) {
+        if (entry.keys.some(k => name === k)) return [entry.lat, entry.lng];
+      } else {
+        if (entry.keys.some(k => name.includes(k))) return [entry.lat, entry.lng];
+      }
+    }
+  }
+  const lat = Number(p?.lat), lng = Number(p?.lng);
+  if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) return [lat, lng];
+  return null;
+}
+
 function plotPlacesOnMap(places) {
   const map = ensureLeafletMap();
   if (!map || !mapMarkersLayer) return;
   mapMarkersLayer.clearLayers();
   const valid = (places || []).map(p => {
-    const lat = Number(p.lat), lng = Number(p.lng);
-    if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
-      p._lat = lat; p._lng = lng;
+    const coords = resolvePlaceCoords(p);
+    if (coords) {
+      p._lat = coords[0]; p._lng = coords[1];
       return p;
     }
     return null;
   }).filter(Boolean);
 
   if (valid.length === 0) {
-    map.setView([31.7767, 35.2345], 6);
+    map.setView([31.95, 35.35], 7);
     return;
   }
   const bounds = [];
   valid.forEach((p, idx) => {
     const marker = L.circleMarker([p._lat, p._lng], {
-      radius: 9,
-      color: "#0a0e14",
+      radius: 8,
+      color: "#0f172a",
       weight: 2.5,
-      fillColor: "#e2b07a",
+      fillColor: "#f59e0b",
       fillOpacity: 1
     }).addTo(mapMarkersLayer);
     marker.bindPopup(`
@@ -3545,7 +4051,7 @@ function plotPlacesOnMap(places) {
     marker.bindTooltip(escapeHtml(p.name), {
       permanent: true,
       direction: "top",
-      offset: [0, -8],
+      offset: [0, -9],
       className: "bible-map-label"
     });
     marker.on("click", () => highlightPlaceCard(idx));
@@ -3560,7 +4066,7 @@ function plotPlacesOnMap(places) {
       bibleMap.setView(bounds[0], 8);
       valid[0]._marker.openPopup();
     } else {
-      bibleMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 9 });
+      bibleMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 9 });
     }
   };
   fit();
