@@ -1507,6 +1507,10 @@
         </div>
       </div>
 
+      <div class="hero" id="theoVerseBox" style="padding:13px 16px;text-align:left;">
+        <div class="hero-kor" id="theoKor" style="border-bottom:none;padding-bottom:0;margin-bottom:0;font-size:1.02rem;line-height:1.72;"></div>
+      </div>
+
       <div class="actions">
         <button class="btn-primary btn-blue" id="btnPlayTheo">정통 주해 연속 듣기</button>
         <button class="btn-primary btn-gold" id="btnReTheo">다시 생성</button>
@@ -2388,6 +2392,7 @@ function renderTheo() {
   if (!v) return;
   const b = getBook(), k = `${state.bookId}-${state.chapter}-${v.verse}`;
   $("theoTitle").textContent = `${b.name} ${state.chapter}:${v.verse} 정통 주해`;
+  $("theoKor").innerHTML = renderHlText(v.korean, `theo-${k}-kor`);
 
   const loading = inFlight.theology.has(k);
   $("btnReTheo").disabled = loading;
@@ -3160,7 +3165,7 @@ async function playLoop(mode, startV) {
           await speak(data.coreMessage, "ko", sid, "ko-pron");
         }
       } else if (mode === "theology") {
-        markReading(document.querySelector("#panel-theology .card-head"));
+        markReading($("theoVerseBox"));
         $("pSub").textContent = `${v.verse}절 성경 본문 낭독 중`;
         await speak(v.korean, "ko", sid);
         if (state.session !== sid) break;
