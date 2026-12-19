@@ -2,7 +2,7 @@ const CACHE_VERSION = "davar-v1";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
   "./icon-192.png"
 ];
 
