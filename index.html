@@ -4188,7 +4188,7 @@ $("selBook").innerHTML = BOOKS.map(b => `<option value="${b.id}">${b.name}</opti
 let saved = { b: 1, c: 1, v: 1 };
 try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r) saved = r; } catch {}
 loadChapter(saved.b, saved.c, saved.v, true, false);
-</script>
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
@@ -4196,5 +4196,6 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+</script>
 </body>
 </html>
