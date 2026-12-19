@@ -1420,6 +1420,34 @@
       .p-center { grid-column: 1 / 3; grid-row: 2 / 3; padding-top: 2px; border-top: 1px solid rgba(255,255,255,0.06); }
       .mode-pill-wrap { display: none; }
     }
+    /* ===== 음성 설정 (기기 음성 / 무료 기계음) ===== */
+    .voice-intro { font-size: .86rem; color: var(--sub); line-height: 1.6; word-break: keep-all; }
+    .voice-opt {
+      border: 1px solid var(--border-hi); border-radius: 14px; padding: 13px 14px;
+      background: rgba(255,255,255,0.03); cursor: pointer;
+      display: flex; flex-direction: column; gap: 8px; transition: border-color .16s ease, background .16s ease;
+    }
+    .voice-opt.sel { border-color: var(--teal); background: rgba(45,212,191,0.08); }
+    .voice-opt-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .95rem; color: var(--ink); }
+    .voice-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; }
+    .voice-opt.sel .voice-dot { border-color: var(--teal); background: radial-gradient(circle, var(--teal) 45%, transparent 50%); }
+    .voice-desc { font-size: .8rem; color: var(--sub); line-height: 1.55; word-break: keep-all; }
+    .voice-row { display: flex; gap: 8px; align-items: center; }
+    .voice-select {
+      flex: 1; min-width: 0; background: var(--elevated); color: var(--ink);
+      border: 1px solid var(--border-hi); border-radius: 8px; padding: 8px 10px; font-size: .84rem;
+    }
+    .voice-prev {
+      background: rgba(255,255,255,0.08); color: var(--ink); border: 1px solid var(--border-hi);
+      font-size: .8rem; font-weight: 600; padding: 8px 12px; border-radius: 8px; white-space: nowrap;
+    }
+    .voice-prev:hover { border-color: var(--teal); color: var(--teal); }
+    .voice-hint { font-size: .74rem; color: var(--muted); line-height: 1.5; word-break: keep-all; }
+    .voice-save {
+      width: 100%; padding: 13px 16px; border-radius: 12px; font-weight: 700; font-size: .95rem;
+      background: linear-gradient(135deg, #e2b07a, #c99258); color: #0a0e14;
+    }
+    .voice-chip { min-width: 0; padding: 5px 8px; }
   </style>
 </head>
 <body class="cover-open">
@@ -1687,6 +1715,41 @@
   </div>
 </div>
 
+<!-- 음성 설정 모달 -->
+<div class="modal-backdrop" id="voiceModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+  <div class="modal-card" style="max-width:480px;">
+    <div class="modal-head">
+      <h2 class="modal-title" id="voiceModalTitle">낭독 음성 설정</h2>
+      <button class="modal-close" id="btnCloseVoice" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="voice-intro">낭독에 사용할 음성을 골라 주세요. 하단 🔊 버튼에서 언제든 바꿀 수 있습니다.</p>
+
+      <div class="voice-opt" id="optDevice" data-engine="device">
+        <div class="voice-opt-title"><span class="voice-dot"></span>기기 음성</div>
+        <div class="voice-desc">내 휴대폰·PC에 설치된 음성으로 읽습니다. 무료이고 횟수 제한이 없습니다.</div>
+        <div class="voice-row">
+          <select class="voice-select" id="selVoiceKo" aria-label="한국어 음성 선택"></select>
+          <button type="button" class="voice-prev" id="btnPrevDevice">미리듣기</button>
+        </div>
+        <div class="voice-hint" id="voiceDeviceHint"></div>
+      </div>
+
+      <div class="voice-opt" id="optFree" data-engine="free">
+        <div class="voice-opt-title"><span class="voice-dot"></span>무료 기계음</div>
+        <div class="voice-desc">인터넷을 통해 구글 번역 음성으로 읽습니다. 모든 기기에서 동작하고 화면을 꺼도 이어서 들을 수 있지만, 음질은 평범합니다.</div>
+        <div class="voice-row">
+          <button type="button" class="voice-prev" id="btnPrevFree">미리듣기</button>
+        </div>
+        <div class="voice-hint" id="voiceFreeHint"></div>
+      </div>
+
+      <div class="voice-hint">※ 기기 음성은 기기와 브라우저에 따라 화면을 끄면 낭독이 멈출 수 있습니다. 화면을 끄고 들으시려면 무료 기계음을 선택해 주세요.</div>
+      <button type="button" class="voice-save" id="btnSaveVoice">저장하고 닫기</button>
+    </div>
+  </div>
+</div>
+
 <!-- 성경 지도 · 역사 배경 모달 -->
 <div class="modal-backdrop" id="mapModal" role="dialog" aria-modal="true" aria-labelledby="mapModalTitle">
   <div class="modal-card map-modal-card">
@@ -1746,6 +1809,7 @@
         <button class="mp-btn" data-mode="paja">원어</button>
         <button class="mp-btn" data-mode="theology">주해</button>
       </div>
+      <button class="speed-chip voice-chip" id="btnVoice" title="음성 설정" aria-label="음성 설정">🔊</button>
       <button class="speed-chip" id="btnSpeed" title="재생 속도 변경">1.0x</button>
     </div>
   </footer>
@@ -2989,13 +3053,13 @@ function initMediaSessionHandlers() {
     if (!state.playing) playLoop(state.playMode, state.verse);
     else if (state.paused) {
       setPlayerUi("playing", "이어서 낭독하고 있습니다");
-      if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
+      resumeVoiceElement();
       resumeQueue.splice(0).forEach(fn => fn());
     }
   });
   set("pause", () => {
     if (state.playing && !state.paused) {
-      audio.pause();
+      pauseVoice();
       setPlayerUi("paused", "일시정지되었습니다");
     }
   });
@@ -3055,6 +3119,7 @@ function stopAudio() {
   state.session++;
   audio.onended = audio.onerror = null;
   audio.pause();
+  try { if (hasTTS) speechSynthesis.cancel(); } catch {}
   resumeQueue.splice(0).forEach(fn => fn());
   setPlayerUi("idle", "재생이 정지되었습니다");
   document.querySelectorAll(".v-item.playing").forEach(el => el.classList.remove("playing"));
@@ -3151,7 +3216,184 @@ function splitTts(text, lang) {
   return out;
 }
 
-function playChunk(text, lang, sid, retry = 0) {
+// =========================================================================
+// 음성 엔진 선택: 기기 음성(speechSynthesis) / 무료 기계음(프록시 경유 구글 번역 음성)
+// =========================================================================
+const VOICE_KEY = "davar_voice_v1";
+const VOICE_SAMPLE = "태초에 하나님이 천지를 창조하시니라";
+const hasTTS = typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
+let voicePrefs = null;
+try { voicePrefs = JSON.parse(localStorage.getItem(VOICE_KEY)) || null; } catch {}
+let lastChunkEngine = "server";
+let pendingDeviceResume = false;
+let voicePendingPlay = null;
+let voiceDraft = { engine: "free", ko: "" };
+let voicePreviewAudio = null;
+
+const voiceKey = (v) => `${v.name}|${v.lang}`;
+function allVoices() { try { return hasTTS ? speechSynthesis.getVoices() : []; } catch { return []; } }
+function voiceScore(v) {
+  const n = (v.name || "").toLowerCase();
+  let s = 0;
+  if (/natural|neural|enhanced|premium|고급|프리미엄/.test(n)) s += 10;
+  if (/google|구글/.test(n)) s += 3;
+  return s;
+}
+function sortedVoices(lang) {
+  const re = lang === "he" ? /^(he|iw)([-_]|$)/i : /^ko([-_]|$)/i;
+  return allVoices().filter(v => re.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+}
+function pickDeviceVoice(lang) {
+  const list = sortedVoices(lang);
+  if (!list.length) return null;
+  if (lang === "ko" && voicePrefs && voicePrefs.ko) {
+    const m = list.find(v => voiceKey(v) === voicePrefs.ko);
+    if (m) return m;
+  }
+  return list[0];
+}
+const voiceEngine = () => (voicePrefs && voicePrefs.engine === "device" ? "device" : "free");
+const useDevice = (lang) => hasTTS && voiceEngine() === "device" && !!pickDeviceVoice(lang);
+
+function speakDeviceChunk(text, lang) {
+  return new Promise((resolve) => {
+    const voice = pickDeviceVoice(lang);
+    if (!voice) return resolve("error");
+    const rate = SPEEDS[state.speedIdx] || 1.0;
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice; u.lang = voice.lang; u.rate = rate;
+    let settled = false, timer = null;
+    const done = (r) => { if (settled) return; settled = true; clearTimeout(timer); resolve(r); };
+    u.onend = () => done("done");
+    u.onerror = (e) => done(e && (e.error === "interrupted" || e.error === "canceled") ? "interrupted" : "error");
+    // 일부 모바일 브라우저에서 onend가 오지 않는 경우를 대비한 안전장치
+    timer = setTimeout(() => { try { speechSynthesis.cancel(); } catch {} done("done"); },
+      (text.length / 4 / rate + 6) * 1000);
+    try { speechSynthesis.speak(u); } catch { done("error"); }
+  });
+}
+
+async function playChunkDevice(text, lang, sid) {
+  let tries = 0;
+  while (true) {
+    await waitPaused(sid);
+    if (!text || state.session !== sid) return "ok";
+    lastChunkEngine = "device";
+    const r = await speakDeviceChunk(text, lang);
+    if (state.session !== sid) return "ok";
+    // 일시정지로 끊긴 경우: 재개 후 같은 구간을 처음부터 다시 읽기
+    if (pendingDeviceResume || state.paused) { pendingDeviceResume = false; continue; }
+    if (r === "error") {
+      if (++tries < 2) { await sleep(200, sid); continue; }
+      return "fallback";
+    }
+    return "ok";
+  }
+}
+
+function pauseVoice() {
+  audio.pause();
+  if (lastChunkEngine === "device" && hasTTS) {
+    pendingDeviceResume = true;
+    try { speechSynthesis.cancel(); } catch {}
+  }
+}
+function resumeVoiceElement() {
+  if (lastChunkEngine === "server" && audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
+}
+
+// --- 음성 설정 모달 ---
+function saveVoicePrefs(prefs) {
+  voicePrefs = prefs;
+  try { localStorage.setItem(VOICE_KEY, JSON.stringify(prefs)); } catch {}
+}
+function renderVoiceModal() {
+  const list = sortedVoices("ko");
+  const sel = $("selVoiceKo");
+  const q = (v) => /natural|neural|enhanced|premium|고급|프리미엄/i.test(v.name) ? " ★" : "";
+  sel.innerHTML = list.map(v => `<option value="${escapeHtml(voiceKey(v))}">${escapeHtml(v.name)}${q(v)}</option>`).join("");
+  const cur = voiceDraft.ko && list.find(v => voiceKey(v) === voiceDraft.ko) ? voiceDraft.ko : (list[0] ? voiceKey(list[0]) : "");
+  if (cur) { sel.value = cur; voiceDraft.ko = cur; }
+  sel.disabled = !list.length;
+  $("btnPrevDevice").disabled = !list.length;
+
+  let hint;
+  if (!hasTTS) hint = "이 브라우저는 기기 음성을 지원하지 않습니다. 무료 기계음을 선택해 주세요.";
+  else if (!list.length) hint = "이 기기에서 한국어 음성을 찾지 못했습니다. 기기 설정에서 한국어 음성을 설치하거나 무료 기계음을 선택해 주세요.";
+  else hint = "★ 표시는 자연스러운 고품질 음성일 가능성이 높습니다. 아이폰은 설정 → 손쉬운 사용 → 말하기 콘텐츠 → 음성에서 한국어 '고급' 음성을 내려받으면 더 좋아집니다.";
+  if (hasTTS && list.length && !sortedVoices("he").length) hint += " 이 기기에는 히브리어 음성이 없어 히브리어 부분만 무료 기계음으로 읽습니다.";
+  $("voiceDeviceHint").textContent = hint;
+  $("voiceFreeHint").textContent = "";
+  $("optDevice").classList.toggle("sel", voiceDraft.engine === "device");
+  $("optFree").classList.toggle("sel", voiceDraft.engine === "free");
+}
+function openVoiceModal(playArgs) {
+  voicePendingPlay = playArgs || null;
+  const list = sortedVoices("ko");
+  voiceDraft = {
+    engine: voicePrefs ? voiceEngine() : (list.length ? "device" : "free"),
+    ko: (voicePrefs && voicePrefs.ko) || ""
+  };
+  renderVoiceModal();
+  $("voiceModal").classList.add("open");
+}
+function closeVoiceModal(save) {
+  try { if (hasTTS) speechSynthesis.cancel(); } catch {}
+  if (voicePreviewAudio) { try { voicePreviewAudio.pause(); } catch {} }
+  if (save || (!voicePrefs && voicePendingPlay)) {
+    saveVoicePrefs({ engine: voiceDraft.engine, ko: voiceDraft.ko });
+  }
+  $("voiceModal").classList.remove("open");
+  const args = voicePendingPlay; voicePendingPlay = null;
+  if (args && voicePrefs) playLoop(args[0], args[1]);
+}
+function previewDeviceVoice() {
+  const key = $("selVoiceKo").value;
+  const v = sortedVoices("ko").find(x => voiceKey(x) === key) || sortedVoices("ko")[0];
+  if (!v) return;
+  voiceDraft.ko = voiceKey(v);
+  if (state.playing) stopAudio();
+  try { speechSynthesis.cancel(); } catch {}
+  const u = new SpeechSynthesisUtterance(VOICE_SAMPLE);
+  u.voice = v; u.lang = v.lang; u.rate = 1.0;
+  try { speechSynthesis.speak(u); } catch {}
+}
+function previewFreeVoice() {
+  if (state.playing) stopAudio();
+  try { if (hasTTS) speechSynthesis.cancel(); } catch {}
+  if (voicePreviewAudio) { try { voicePreviewAudio.pause(); } catch {} }
+  voicePreviewAudio = new Audio(`${PROXY_URL}?lang=ko&q=${encodeURIComponent(VOICE_SAMPLE)}`);
+  voicePreviewAudio.play().catch(() => {
+    $("voiceFreeHint").textContent = "미리듣기에 실패했습니다. 인터넷 연결을 확인해 주세요.";
+  });
+}
+$("optDevice").addEventListener("click", () => {
+  if (!hasTTS || !sortedVoices("ko").length) return;
+  voiceDraft.engine = "device"; renderVoiceModal();
+});
+$("optFree").addEventListener("click", () => { voiceDraft.engine = "free"; renderVoiceModal(); });
+$("selVoiceKo").addEventListener("click", (e) => e.stopPropagation());
+$("selVoiceKo").addEventListener("change", (e) => { voiceDraft.ko = e.target.value; voiceDraft.engine = "device"; renderVoiceModal(); });
+$("btnPrevDevice").addEventListener("click", (e) => { e.stopPropagation(); previewDeviceVoice(); });
+$("btnPrevFree").addEventListener("click", (e) => { e.stopPropagation(); previewFreeVoice(); });
+$("btnSaveVoice").addEventListener("click", () => closeVoiceModal(true));
+$("btnCloseVoice").addEventListener("click", () => closeVoiceModal(false));
+$("voiceModal").addEventListener("click", (e) => { if (e.target === $("voiceModal")) closeVoiceModal(false); });
+$("btnVoice").addEventListener("click", () => openVoiceModal(null));
+if (hasTTS) {
+  try { speechSynthesis.addEventListener("voiceschanged", () => { if ($("voiceModal").classList.contains("open")) renderVoiceModal(); }); } catch {}
+}
+
+async function playChunk(text, lang, sid, retry = 0) {
+  if (useDevice(lang)) {
+    const r = await playChunkDevice(text, lang, sid);
+    if (r === "ok") return;
+  }
+  lastChunkEngine = "server";
+  return playChunkServer(text, lang, sid, retry);
+}
+
+function playChunkServer(text, lang, sid, retry = 0) {
   return new Promise(async (resolve) => {
     await waitPaused(sid);
     if (!text || state.session !== sid) return resolve();
@@ -3164,7 +3406,7 @@ function playChunk(text, lang, sid, retry = 0) {
         await sleep(350, sid);
         if (state.session === sid) {
           doneFlag = true;
-          await playChunk(text, lang, sid, retry + 1);
+          await playChunkServer(text, lang, sid, retry + 1);
           return resolve();
         }
       }
@@ -3406,6 +3648,7 @@ async function speakWord(w, cardEl = null) {
 }
 
 async function playLoop(mode, startV) {
+  if (!voicePrefs) { openVoiceModal([mode, startV]); return; }
   stopAudio();
   const sid = state.session;
   setPlayerUi("playing", "낭독을 준비하고 있습니다...");
@@ -3567,10 +3810,10 @@ $("btnPlay").addEventListener("click", () => {
   if (!state.playing) playLoop(state.playMode, state.verse);
   else if (state.paused) {
     setPlayerUi("playing", "이어서 낭독하고 있습니다");
-    if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
+    resumeVoiceElement();
     resumeQueue.splice(0).forEach(fn => fn());
   } else {
-    audio.pause();
+    pauseVoice();
     setPlayerUi("paused", "일시정지되었습니다");
   }
 });

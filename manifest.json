@@ -4,17 +4,17 @@
   "short_name": "다바르",
   "description": "일반 성도를 위한 구약 히브리어 원문(WLC) · 개역한글(KRV) · 핵심 원어 · 정통 주해 · 음성 통독 앱",
   "lang": "ko",
-  "start_url": "./index.html",
+  "dir": "ltr",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0a0e14",
   "theme_color": "#0a0e14",
+  "categories": ["education", "books"],
   "icons": [
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
