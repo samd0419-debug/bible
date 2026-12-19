@@ -2,7 +2,7 @@ const CACHE_VERSION = "davar-v1";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.json"
 ];
 
 self.addEventListener("install", (event) => {
