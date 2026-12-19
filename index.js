@@ -14,16 +14,55 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
-  // 1. 음성 중계 (GET · 무료 구글 번역 음성만 사용. 유료 Cloud TTS는 호출하지 않음)
+  // 1. 음성 중계 (GET · 기존 Google Cloud TTS Chirp3-HD / Neural2 그대로 유지)
   if (req.method === "GET") {
-    if (referer && !referer.startsWith(ALLOWED_ORIGIN + "/")) {
+    if (referer && !referer.startsWith(ALLOWED_ORIGIN)) {
       return res.status(403).send("Forbidden");
     }
 
-    const lang = req.query.lang === "he" ? "he" : "ko";
-    const q = String(req.query.q || "").trim();
+    const lang = req.query.lang || "ko";
+    const q = (req.query.q || "").trim();
     if (!q) return res.status(400).send("Missing text");
-    if (q.length > 300) return res.status(400).send("Text too long");
+
+    const ttsApiKey = process.env.GOOGLE_TTS_API_KEY || process.env.GEMINI_API_KEY;
+    if (lang === "ko" && ttsApiKey) {
+      const voices = [
+        {
+          voice: { languageCode: "ko-KR", name: "ko-KR-Chirp3-HD-Aoede" },
+          audioConfig: { audioEncoding: "MP3" },
+        },
+        {
+          voice: { languageCode: "ko-KR", name: "ko-KR-Neural2-B" },
+          audioConfig: { audioEncoding: "MP3", speakingRate: 0.96, pitch: -1.0 },
+        },
+      ];
+
+      for (const cfg of voices) {
+        try {
+          const r = await fetch(
+            `https://texttospeech.googleapis.com/v1/text:synthesize?key=${ttsApiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: AbortSignal.timeout(8000),
+              body: JSON.stringify({
+                input: { text: q },
+                voice: cfg.voice,
+                audioConfig: cfg.audioConfig,
+              }),
+            }
+          );
+          if (r.ok) {
+            const d = await r.json();
+            if (d.audioContent) {
+              res.setHeader("Content-Type", "audio/mpeg");
+              res.setHeader("Cache-Control", "public, max-age=86400");
+              return res.status(200).send(Buffer.from(d.audioContent, "base64"));
+            }
+          }
+        } catch {}
+      }
+    }
 
     const langs = lang === "he" ? ["he", "iw"] : [lang];
     for (const tl of langs) {
