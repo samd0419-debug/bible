@@ -3,6 +3,7 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json"
+  "./icon-192.png"
 ];
 
 self.addEventListener("install", (event) => {
