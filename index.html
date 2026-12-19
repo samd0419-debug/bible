@@ -1697,7 +1697,7 @@ document.querySelectorAll("[data-enter-tab]").forEach(btn => {
 // --- 유틸 & 저장 ---
 const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
-const cacheKey = (mode, b, c, v) => `davar_v17_${mode}_${b}-${c}-${v}`;
+const cacheKey = (mode, b, c, v) => `davar_v18_${mode}_${b}-${c}-${v}`;
 
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
@@ -1743,10 +1743,10 @@ function pruneOldCache(force = false) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
-      if (/^davar_v([1-9]|1[0-6])_/.test(k)) {
+      if (/^davar_v([1-9]|1[0-7])_/.test(k)) {
         localStorage.removeItem(k);
         i--;
-      } else if (k.startsWith("davar_v17_")) {
+      } else if (k.startsWith("davar_v18_")) {
         aiKeys.push(k);
       }
     }
@@ -2585,7 +2585,7 @@ ${factCheckRule}
       "desc": "이 단어의 일반적인 의미와 쓰임을 쉬운 존댓말 1~2문장으로 설명"
     }
   ],
-  "context": "3. 문맥에 따른 해석 — 앞뒤 구절과 해당 장의 흐름, 당시의 역사적·문화적 배경 속에서 본문이 가지는 의미를 쉬운 한국어 3~4문장으로 정리",
+  "context": "3. 문맥에 따른 해석 — 앞뒤 구절과 해당 장의 흐름 속에서 본문이 가지는 의미를 쉬운 한국어 3~4문장으로 정리. 사건이나 인물이 등장하는 본문이라면 100% 성경과 역사적 사실에 입각해 사건·인물과 그 일이 발생한 이유(인과관계)를 간단하고 명확하게 설명 (추측이나 확인되지 않은 배경 지어내기 절대 금지)",
   "application": "4. 개혁주의 신학적 관점 — 앞선 본문 사실과 문맥에 근거하여 정통 개혁주의 관점에서 바라본 신학적 의미와 성도의 적용을 쉬운 한국어 2~3문장으로 정리 (본문에 없는 억지 결론 금지)"
 }`;
 }
@@ -2777,17 +2777,23 @@ function splitTts(text, lang) {
   if (lang === "ko") {
     // 괄호 안 한자 제거 및 "1:4는" -> "1:4은" 등 '절'(받침 ㄹ)에 맞게 조사 보정 후 "백십구장 백오절" 형태로 변환
     t = fixKoreanCounters(fixKoreanOrdinals(fixVerseParticles(expandBookAbbr(stripParenHanja(t)))))
-      .replace(/시편\s*(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
+      .replace(/시편\s*(\d+)\s*[:：]\s*(\d+)\s*[-~～–—−]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
         `시편 ${numToSinoKo(c)}편 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
       .replace(/시편\s*(\d+)\s*[:：]\s*(\d+)\s*절?/g, (_, c, v) =>
         `시편 ${numToSinoKo(c)}편 ${numToSinoKo(v)}절`
       )
-      .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~–]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
+      .replace(/(\d+)\s*[:：]\s*(\d+)\s*[-~～–—−]\s*(\d+)\s*절?/g, (_, c, v1, v2) =>
         `${numToSinoKo(c)}장 ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
       .replace(/(\d+)\s*[:：]\s*(\d+)\s*절?/g, (_, c, v) =>
         `${numToSinoKo(c)}장 ${numToSinoKo(v)}절`
+      )
+      .replace(/(\d+)\s*(장|편)\s*(\d+)\s*[-~～–—−]\s*(\d+)\s*절/g, (_, c, unit, v1, v2) =>
+        `${numToSinoKo(c)}${unit} ${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
+      )
+      .replace(/(\d+)\s*[-~～–—−]\s*(\d+)\s*절/g, (_, v1, v2) =>
+        `${numToSinoKo(v1)}절에서 ${numToSinoKo(v2)}절`
       )
       .replace(/(\d+)\s*(장|편|절)/g, (_, n, unit) => `${numToSinoKo(n)}${unit}`)
       .replace(/([가-힣]+절)(으로|는|가|를|와|랑)(?=\s|[.,?!)'"”’]|$)/g, (_, v, j) => {
