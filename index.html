@@ -3362,7 +3362,7 @@ function previewFreeVoice() {
   if (state.playing) stopAudio();
   try { if (hasTTS) speechSynthesis.cancel(); } catch {}
   if (voicePreviewAudio) { try { voicePreviewAudio.pause(); } catch {} }
-  voicePreviewAudio = new Audio(`${PROXY_URL}?lang=ko&q=${encodeURIComponent(VOICE_SAMPLE)}`);
+  voicePreviewAudio = new Audio(`${PROXY_URL}?v=free2&lang=ko&q=${encodeURIComponent(VOICE_SAMPLE)}`);
   voicePreviewAudio.play().catch(() => {
     $("voiceFreeHint").textContent = "미리듣기에 실패했습니다. 인터넷 연결을 확인해 주세요.";
   });
@@ -3419,7 +3419,7 @@ function playChunkServer(text, lang, sid, retry = 0) {
     };
     audio.onended = finish;
     audio.onerror = handleErr;
-    audio.src = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+    audio.src = `${PROXY_URL}?v=free2&lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
     audio.playbackRate = SPEEDS[state.speedIdx] || 1.0;
     audio.play().catch(handleErr);
   });
