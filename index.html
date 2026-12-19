@@ -27,9 +27,10 @@
       --border: rgba(255, 255, 255, 0.08);
       --border-hi: rgba(255, 255, 255, 0.14);
       --r: 12px;
+      --fs: 1;
       --read-size: 1.04rem;
       --heb-size: 1.24rem;
-      --body-size: 0.92rem;
+      --body-size: 0.94rem;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -550,9 +551,18 @@
       background: var(--elevated); border: 1px solid var(--border);
       border-radius: var(--r); padding: 16px; text-align: center; margin-bottom: 14px;
     }
-    .hero-kor { font-family: 'Noto Serif KR', serif; font-size: 1.08rem; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--border); }
-    .hero-heb { direction: rtl; unicode-bidi: isolate; font-family: 'Frank Ruhl Libre', serif; font-size: 1.85rem; color: var(--gold); line-height: 1.75; margin-bottom: 6px; }
-    .hero-pron { font-size: .88rem; color: var(--teal); font-weight: 600; }
+    .hero-kor { font-family: 'Noto Serif KR', serif; font-size: calc(1.08rem * var(--fs)); line-height: 1.74; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--border); }
+    .hero-heb { direction: rtl; unicode-bidi: isolate; font-family: 'Frank Ruhl Libre', serif; font-size: calc(1.85rem * var(--fs)); color: var(--gold); line-height: 1.75; margin-bottom: 6px; }
+    .hero-pron { font-size: calc(.88rem * var(--fs)); color: var(--teal); font-weight: 600; }
+    .hero-tap-hint {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.85;
+    }
 
     .actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
     .msg-box {
@@ -560,8 +570,8 @@
       border: 1px solid rgba(226,176,122,.32); border-radius: var(--r);
       padding: 15px 17px; margin-bottom: 14px;
     }
-    .msg-box h4 { font-size: .9rem; color: var(--gold); margin-bottom: 7px; }
-    .msg-box p { font-family: 'Noto Serif KR', serif; font-size: .98rem; line-height: 1.76; white-space: pre-line; }
+    .msg-box h4 { font-size: calc(.9rem * var(--fs)); color: var(--gold); margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .msg-box p { font-family: 'Noto Serif KR', serif; font-size: calc(.98rem * var(--fs)); line-height: 1.78; white-space: pre-line; }
 
     .w-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     .w-card {
@@ -570,10 +580,10 @@
     }
     .w-card:hover { border-color: var(--teal); background: rgba(45,212,191,.04); }
     .w-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    .w-heb { font-family: 'Frank Ruhl Libre', serif; font-size: 1.65rem; color: var(--gold); }
-    .w-pron { font-size: .86rem; font-weight: 700; color: var(--teal); display: inline-flex; align-items: center; gap: 5px; }
-    .w-mean { font-size: .93rem; font-weight: 700; color: #fff; }
-    .w-root { font-size: .78rem; color: var(--gold); }
+    .w-heb { font-family: 'Frank Ruhl Libre', serif; font-size: calc(1.65rem * var(--fs)); color: var(--gold); }
+    .w-pron { font-size: calc(.86rem * var(--fs)); font-weight: 700; color: var(--teal); display: inline-flex; align-items: center; gap: 5px; }
+    .w-mean { font-size: calc(.93rem * var(--fs)); font-weight: 700; color: #fff; }
+    .w-root { font-size: calc(.78rem * var(--fs)); color: var(--gold); }
     .w-paja-box {
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
@@ -607,24 +617,24 @@
       direction: rtl;
       unicode-bidi: isolate;
       font-family: 'Frank Ruhl Libre', serif;
-      font-size: 1.12rem;
+      font-size: calc(1.12rem * var(--fs));
       color: var(--gold);
       font-weight: 700;
     }
     .w-part-ko {
-      font-size: .74rem;
+      font-size: calc(.74rem * var(--fs));
       color: var(--ink);
     }
     .w-part-role {
-      font-size: .66rem;
+      font-size: calc(.66rem * var(--fs));
       color: var(--sub);
     }
     .w-plus {
-      font-size: .78rem;
+      font-size: calc(.78rem * var(--fs));
       font-weight: 700;
       color: var(--muted);
     }
-    .w-desc { font-size: .84rem; color: var(--sub); line-height: 1.6; }
+    .w-desc { font-size: calc(.84rem * var(--fs)); color: var(--sub); line-height: 1.64; }
 
     /* 학술 근거 박스 */
     .basis-box {
@@ -647,8 +657,8 @@
 
     /* 탭 3: 주해 */
     .theo-list { display: flex; flex-direction: column; gap: 10px; }
-    .theo-sec { background: var(--elevated); border-left: 3px solid var(--blue); border-radius: 8px; padding: 14px 16px; }
-    .theo-sec h4 { font-size: .9rem; color: var(--blue); margin-bottom: 6px; }
+    .theo-sec { background: var(--elevated); border: 1px solid var(--border); border-left: 3px solid var(--blue); border-radius: 10px; padding: 14px 16px; }
+    .theo-sec h4 { font-size: calc(.9rem * var(--fs)); color: var(--blue); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .theo-sec p { font-size: var(--body-size); line-height: 1.8; white-space: pre-line; }
     .g-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
     .g-item {
@@ -668,17 +678,17 @@
       direction: rtl;
       unicode-bidi: isolate;
       font-family: 'Frank Ruhl Libre', serif;
-      font-size: 1.38rem;
+      font-size: calc(1.38rem * var(--fs));
       color: var(--gold);
       font-weight: 700;
     }
     .g-pron {
-      font-size: 0.84rem;
+      font-size: calc(0.84rem * var(--fs));
       color: var(--teal);
       font-weight: 600;
     }
     .g-mean {
-      font-size: 0.9rem;
+      font-size: calc(0.9rem * var(--fs));
       color: #fff;
       font-weight: 700;
     }
@@ -686,6 +696,185 @@
       font-size: var(--body-size);
       color: var(--sub);
       line-height: 1.72;
+    }
+    #theoVerseBox .hero-kor {
+      border-bottom: none;
+      padding-bottom: 0;
+      margin-bottom: 0;
+      font-size: calc(1.02rem * var(--fs));
+      line-height: 1.74;
+    }
+
+    /* 탭해서 바로 듣기 카드 인터랙션 */
+    .tap-speak {
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+    }
+    .tap-speak:hover { border-color: rgba(45, 212, 191, 0.55); }
+    .hero.tap-speak:hover { background: rgba(45, 212, 191, 0.06); }
+    .msg-box.tap-speak:hover { border-color: var(--teal); }
+    .theo-sec.tap-speak:hover { background: rgba(96, 165, 250, 0.08); }
+    .g-item.tap-speak:hover { border-color: var(--teal); background: rgba(45, 212, 191, 0.06); }
+    .tap-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--sub);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+    .tap-speak:hover .tap-badge {
+      color: var(--teal);
+      border-color: rgba(45, 212, 191, 0.4);
+    }
+
+    /* 관리자 전용 요소 제어 */
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: inline-flex !important; }
+    .btn-admin-badge {
+      display: none;
+      background: rgba(226, 176, 122, 0.16);
+      border: 1px solid rgba(226, 176, 122, 0.45);
+      color: var(--gold);
+      padding: 5px 8px;
+      border-radius: 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    body.is-admin .btn-admin-badge { display: inline-flex; }
+    .btn-admin-badge:hover { background: rgba(226, 176, 122, 0.28); }
+
+    /* 재생 속도 조절 팝오버 (0.85x ~ 4.0x) */
+    .speed-popover {
+      pointer-events: auto;
+      max-width: 340px;
+      width: calc(100% - 8px);
+      margin: 0 0 8px auto;
+      background: linear-gradient(145deg, rgba(22, 30, 42, 0.96), rgba(12, 17, 24, 0.98));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(45, 212, 191, 0.34);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .speed-popover.open { display: flex; }
+    .speed-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .speed-pop-title { font-size: 0.78rem; font-weight: 700; color: var(--ink); }
+    .speed-pop-val { font-size: 0.9rem; font-weight: 700; color: var(--teal); }
+    .speed-pop-reset {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--sub);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+    .speed-pop-reset:hover { color: var(--ink); background: rgba(255, 255, 255, 0.16); }
+    .speed-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: var(--sub);
+    }
+    .speed-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+    .speed-presets {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .sp-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 5px 2px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .sp-btn:hover { color: var(--ink); border-color: var(--border-hi); }
+    .sp-btn.active {
+      background: rgba(45, 212, 191, 0.2);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+    .speed-pop-wrap {
+      max-width: 876px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    /* 알림·관리자 모달 전용 소형 카드 */
+    .small-modal-card { max-width: 400px; }
+    .alert-modal-msg {
+      font-size: 0.9rem;
+      color: var(--ink);
+      line-height: 1.65;
+      white-space: pre-line;
+      word-break: keep-all;
+    }
+    .alert-modal-sub {
+      font-size: 0.78rem;
+      color: var(--sub);
+      line-height: 1.5;
+    }
+    .alert-modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .alert-modal-actions button {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .btn-modal-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-hi);
+      color: var(--ink);
+    }
+    .btn-modal-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+    .admin-input {
+      width: 100%;
+      background: var(--elevated);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--ink);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .admin-input:focus { border-color: var(--gold); }
+    .admin-err {
+      font-size: 0.78rem;
+      color: #fca5a5;
+      min-height: 1.1em;
     }
     .badge { display: inline-block; font-size: .72rem; background: rgba(96,165,250,.14); color: var(--blue); padding: 3px 9px; border-radius: 99px; margin: 6px 5px 0 0; border: 1px solid rgba(96,165,250,.28); text-decoration: none; transition: all .15s; }
     a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var(--blue); }
@@ -1400,7 +1589,7 @@
     .bible-map-label::before { border-top-color: rgba(226, 176, 122, 0.55); }
 
     @media (max-width: 700px) {
-      .hero-heb { font-size: 1.55rem; }
+      .hero-heb { font-size: calc(1.55rem * var(--fs)); }
       .bible-now-label, #readCount { display: none; }
       .sticky-inner { padding: 7px 12px 8px; gap: 6px; }
       .nav-bar { width: 100%; display: grid; grid-template-columns: 1.4fr 0.85fr 0.85fr auto auto; gap: 5px; }
@@ -1524,6 +1713,7 @@
         <span class="pill" id="readCount"></span>
       </div>
       <div class="top-actions">
+        <button class="btn-admin-badge" id="btnAdminBadge" title="관리자 모드 해제">관리자</button>
         <button class="btn-map" id="btnOpenMap" title="성경 지도와 역사적 배경">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
           <span>지도</span>
@@ -1589,8 +1779,8 @@
         <span class="card-title" style="color:var(--teal)" id="readTitle">창세기 1장</span>
         <div class="read-tools">
           <div class="font-ctrl" role="group" aria-label="글자 크기 조절">
-            <button class="font-btn" id="btnFontDown" title="글자 작게">가-</button>
-            <button class="font-btn" id="btnFontUp" title="글자 크게">가+</button>
+            <button class="font-btn" id="btnFontDown" data-font-act="down" title="글자 작게">가-</button>
+            <button class="font-btn" id="btnFontUp" data-font-act="up" title="글자 크게">가+</button>
           </div>
           <label style="font-size:.8rem;color:var(--sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
             <input type="checkbox" id="chkHeb" /> 히브리어 함께 보기
@@ -1612,21 +1802,29 @@
         <div>
           <span class="card-title" style="color:var(--gold)" id="pajaTitle">창세기 1:1</span>
         </div>
-        <div style="display:flex;gap:6px;">
+        <div class="read-tools" style="gap:6px;">
+          <div class="font-ctrl" role="group" aria-label="글자 크기 조절">
+            <button class="font-btn" data-font-act="down" title="글자 작게">가-</button>
+            <button class="font-btn" data-font-act="up" title="글자 크게">가+</button>
+          </div>
           <button class="btn-ic" id="btnPajaPrev">◀ 이전 절</button>
           <button class="btn-ic" id="btnPajaNext">다음 절 ▶</button>
         </div>
       </div>
 
-      <div class="hero">
+      <div class="hero tap-speak" id="pajaVerseBox" title="탭하면 본문과 히브리어 원문을 바로 들을 수 있습니다">
         <div class="hero-kor" id="pajaKor"></div>
         <div class="hero-heb" id="pajaHeb" lang="he"></div>
         <div class="hero-pron" id="pajaPron"></div>
+        <div class="hero-tap-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span>탭하면 본문과 원문을 바로 듣습니다</span>
+        </div>
       </div>
 
       <div class="actions">
         <button class="btn-primary btn-teal" id="btnPlayPaja">원어·핵심 풀이 연속 듣기</button>
-        <button class="btn-primary btn-gold" id="btnRePaja">다시 분석</button>
+        <button class="btn-primary btn-gold admin-only" id="btnRePaja">다시 분석</button>
       </div>
 
       <div id="pajaBody"></div>
@@ -1640,19 +1838,27 @@
         <div>
           <span class="card-title" style="color:var(--blue)" id="theoTitle">창세기 1:1</span>
         </div>
-        <div style="display:flex;gap:6px;">
+        <div class="read-tools" style="gap:6px;">
+          <div class="font-ctrl" role="group" aria-label="글자 크기 조절">
+            <button class="font-btn" data-font-act="down" title="글자 작게">가-</button>
+            <button class="font-btn" data-font-act="up" title="글자 크게">가+</button>
+          </div>
           <button class="btn-ic" id="btnTheoPrev">◀ 이전 절</button>
           <button class="btn-ic" id="btnTheoNext">다음 절 ▶</button>
         </div>
       </div>
 
-      <div class="hero" id="theoVerseBox" style="padding:13px 16px;text-align:left;">
-        <div class="hero-kor" id="theoKor" style="border-bottom:none;padding-bottom:0;margin-bottom:0;font-size:1.02rem;line-height:1.72;"></div>
+      <div class="hero tap-speak" id="theoVerseBox" style="padding:13px 16px;text-align:left;" title="탭하면 성경 본문을 바로 들을 수 있습니다">
+        <div class="hero-kor" id="theoKor"></div>
+        <div class="hero-tap-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span>탭하면 본문을 바로 듣습니다</span>
+        </div>
       </div>
 
       <div class="actions">
         <button class="btn-primary btn-blue" id="btnPlayTheo">정통 주해 연속 듣기</button>
-        <button class="btn-primary btn-gold" id="btnReTheo">다시 생성</button>
+        <button class="btn-primary btn-gold admin-only" id="btnReTheo">다시 생성</button>
       </div>
 
       <div id="theoBody"></div>
@@ -1700,7 +1906,7 @@
           <button class="map-tab-btn active" id="btnMapPassage" data-map-view="passage">현재 본문 지역·사건</button>
           <button class="map-tab-btn" id="btnMapAtlas" data-map-view="atlas">구약 주요 성지 전체</button>
         </div>
-        <button class="btn-primary btn-gold" id="btnReMap" style="padding:5px 10px;font-size:.76rem;">다시 분석</button>
+        <button class="btn-primary btn-gold admin-only" id="btnReMap" style="padding:5px 10px;font-size:.76rem;">다시 분석</button>
       </div>
 
       <div id="bibleMapCanvas" class="map-canvas" aria-label="성경 지도"></div>
@@ -1714,8 +1920,72 @@
   </div>
 </div>
 
+<!-- 1장 낭독 완료 · 다음 장 이동 알림 모달 (일반 사용자용) -->
+<div class="modal-backdrop" id="chapterAlertModal" role="dialog" aria-modal="true" aria-labelledby="chAlertTitle">
+  <div class="modal-card small-modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="chAlertTitle">1장 낭독 완료</h2>
+      <button class="modal-close" id="btnCloseChAlert" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-modal-msg" id="chAlertMsg"></div>
+      <div class="alert-modal-sub">다음 장으로 넘어가 이어서 들으시려면 아래 버튼을 눌러 주세요.</div>
+      <div class="alert-modal-actions">
+        <button class="btn-modal-secondary" id="btnChAlertStop">여기서 멈추기</button>
+        <button class="btn-primary btn-teal" id="btnChAlertNext" style="justify-content:center;">다음 장으로 넘어가기 ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 관리자 인증 모달 -->
+<div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+  <div class="modal-card small-modal-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="adminModalTitle">관리자 모드 인증</h2>
+      <button class="modal-close" id="btnCloseAdmin" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-modal-sub">관리자 비밀번호를 입력하면 다시 생성 기능과 장 자동 연속 재생이 활성화됩니다.</div>
+      <input type="password" class="admin-input" id="adminPassInput" placeholder="관리자 비밀번호 입력" autocomplete="off" />
+      <div class="admin-err" id="adminErrMsg"></div>
+      <div class="alert-modal-actions">
+        <button class="btn-modal-secondary" id="btnAdminCancel">취소</button>
+        <button class="btn-primary btn-gold" id="btnAdminConfirm" style="justify-content:center;">인증하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 하단 플로팅 컨트롤 바 -->
 <div class="player-wrap">
+  <div class="speed-pop-wrap">
+    <div class="speed-popover" id="speedPopover" role="dialog" aria-label="재생 속도 조절">
+      <div class="speed-pop-head">
+        <span class="speed-pop-title">재생 속도 조절</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="speed-pop-val" id="speedValLabel">1.0x</span>
+          <button class="speed-pop-reset" id="btnSpeedReset">기본 1.0x</button>
+        </div>
+      </div>
+      <div class="speed-slider-row">
+        <span>0.85x</span>
+        <input type="range" id="speedRange" min="0.85" max="4.0" step="0.05" value="1.0" aria-label="재생 속도 슬라이더" />
+        <span>4.0x</span>
+      </div>
+      <div class="speed-presets" id="speedPresets">
+        <button class="sp-btn" data-spd="0.85">0.85x</button>
+        <button class="sp-btn active" data-spd="1.0">1.0x</button>
+        <button class="sp-btn" data-spd="1.25">1.25x</button>
+        <button class="sp-btn" data-spd="1.5">1.5x</button>
+        <button class="sp-btn" data-spd="2.0">2.0x</button>
+        <button class="sp-btn" data-spd="2.5">2.5x</button>
+        <button class="sp-btn" data-spd="3.0">3.0x</button>
+        <button class="sp-btn" data-spd="3.5">3.5x</button>
+        <button class="sp-btn" data-spd="4.0">4.0x</button>
+      </div>
+    </div>
+  </div>
   <footer class="player">
     <div class="p-left">
       <div class="eq" id="pEq"><span></span><span></span><span></span></div>
@@ -1823,13 +2093,21 @@ const BUILTIN_THEO = {
   }
 };
 
-const SPEEDS = [0.85, 1.0, 1.15, 1.3, 1.5];
+const SPEED_MIN = 0.85;
+const SPEED_MAX = 4.0;
+const ADMIN_PASSCODE = "davar0419";
+const ADMIN_KEY = "davar_admin_v1";
+const SPEED_KEY = "davar_speed_v1";
+
 const ICON_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>`;
 const ICON_PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>`;
+const ICON_SPK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
 
 const $ = (id) => document.getElementById(id);
 const audio = new Audio();
 audio.preload = "auto";
+audio.preservesPitch = true;
+audio.webkitPreservesPitch = true;
 audio.setAttribute("playsinline", "");
 
 // 백그라운드 재생 유지용 무음 오디오 (절 사이 공백/네트워크 대기 중 OS 절전 차단 방지)
@@ -1843,11 +2121,115 @@ const inFlight = { paja: new Map(), theology: new Map(), map: new Map() };
 const chapterCache = {};
 let wakeLock = null, audioUnlocked = false, resumeQueue = [], autoTimer = null;
 
+let isAdmin = false;
+let chapterAlertResolver = null;
+
 const state = {
   bookId: 1, chapter: 1, verse: 1, verses: [],
-  tab: "read", playMode: "korean", speedIdx: 1,
+  tab: "read", playMode: "korean", speed: 1.0,
   playing: false, paused: false, session: 0
 };
+
+// --- 관리자 모드 (URL ?admin=비밀번호 또는 커버 배지 5회 탭 / 로고 길게 누르기) ---
+function applyAdminUi() {
+  document.body.classList.toggle("is-admin", isAdmin);
+  if (state.verses.length) {
+    renderPaja();
+    renderTheo();
+    if ($("mapModal")?.classList.contains("open")) renderMapModal();
+  }
+}
+
+function setAdminMode(on) {
+  isAdmin = Boolean(on);
+  try {
+    if (isAdmin) localStorage.setItem(ADMIN_KEY, "1");
+    else localStorage.removeItem(ADMIN_KEY);
+  } catch {}
+  applyAdminUi();
+}
+
+function initAdminMode() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const paramAdmin = params.get("admin");
+    if (paramAdmin !== null) {
+      if (paramAdmin === ADMIN_PASSCODE) setAdminMode(true);
+      else if (paramAdmin === "off" || paramAdmin === "0" || paramAdmin === "false") setAdminMode(false);
+      params.delete("admin");
+      const cleanUrl = window.location.pathname + (params.toString() ? `?${params.toString()}` : "") + window.location.hash;
+      history.replaceState(null, "", cleanUrl);
+      return;
+    }
+    isAdmin = localStorage.getItem(ADMIN_KEY) === "1";
+  } catch { isAdmin = false; }
+  applyAdminUi();
+}
+
+function openAdminModal() {
+  $("adminPassInput").value = "";
+  $("adminErrMsg").textContent = "";
+  $("adminModal").classList.add("open");
+  setTimeout(() => $("adminPassInput").focus(), 60);
+}
+
+function closeAdminModal() {
+  $("adminModal").classList.remove("open");
+}
+
+function submitAdminLogin() {
+  const val = ($("adminPassInput").value || "").trim();
+  if (val === ADMIN_PASSCODE) {
+    setAdminMode(true);
+    closeAdminModal();
+    $("pSub").textContent = "관리자 모드가 활성화되었습니다";
+  } else {
+    $("adminErrMsg").textContent = "비밀번호가 일치하지 않습니다.";
+    $("adminPassInput").select();
+  }
+}
+
+// --- 재생 속도 제어 (0.85x ~ 4.0x) ---
+function formatSpeed(spd) {
+  const rounded = Math.round(Number(spd) * 100) / 100;
+  if (Math.abs(rounded - Math.round(rounded * 10) / 10) < 0.001) {
+    return rounded.toFixed(1) + "x";
+  }
+  return rounded.toFixed(2) + "x";
+}
+
+function applyAudioPlaybackRate() {
+  try { audio.playbackRate = state.speed || 1.0; } catch {}
+}
+audio.addEventListener("loadedmetadata", applyAudioPlaybackRate);
+audio.addEventListener("play", applyAudioPlaybackRate);
+
+function setPlaybackSpeed(val, save = true) {
+  let s = Math.round(Number(val) * 20) / 20;
+  if (isNaN(s)) s = 1.0;
+  s = Math.min(SPEED_MAX, Math.max(SPEED_MIN, s));
+  state.speed = s;
+  applyAudioPlaybackRate();
+  const label = formatSpeed(s);
+  if ($("btnSpeed")) $("btnSpeed").textContent = label;
+  if ($("speedValLabel")) $("speedValLabel").textContent = label;
+  if ($("speedRange")) $("speedRange").value = String(s);
+  document.querySelectorAll("#speedPresets .sp-btn").forEach(btn => {
+    btn.classList.toggle("active", Math.abs(Number(btn.dataset.spd) - s) < 0.01);
+  });
+  if (save) {
+    try { localStorage.setItem(SPEED_KEY, String(s)); } catch {}
+  }
+}
+
+function initPlaybackSpeed() {
+  let savedSpd = 1.0;
+  try {
+    const raw = parseFloat(localStorage.getItem(SPEED_KEY));
+    if (!isNaN(raw) && raw >= SPEED_MIN && raw <= SPEED_MAX) savedSpd = raw;
+  } catch {}
+  setPlaybackSpeed(savedSpd, false);
+}
 
 // --- 커버 화면 제어 ---
 function closeCover(targetTab = null) {
@@ -1860,7 +2242,60 @@ function openCover() {
   document.body.classList.add("cover-open");
 }
 $("btnEnterApp").addEventListener("click", () => closeCover());
-$("btnShowCover").addEventListener("click", openCover);
+
+// 상단 다바르 로고: 짧게 탭하면 커버 화면, 1.2초 길게 누르면 관리자 인증
+let homePressTimer = null;
+let homeLongPressed = false;
+const startHomePress = () => {
+  homeLongPressed = false;
+  clearTimeout(homePressTimer);
+  homePressTimer = setTimeout(() => {
+    homeLongPressed = true;
+    if (isAdmin) {
+      if (confirm("관리자 모드를 해제할까요?")) setAdminMode(false);
+    } else {
+      openAdminModal();
+    }
+  }, 1200);
+};
+const cancelHomePress = () => clearTimeout(homePressTimer);
+$("btnShowCover").addEventListener("pointerdown", startHomePress);
+$("btnShowCover").addEventListener("pointerup", cancelHomePress);
+$("btnShowCover").addEventListener("pointerleave", cancelHomePress);
+$("btnShowCover").addEventListener("pointercancel", cancelHomePress);
+$("btnShowCover").addEventListener("click", () => {
+  if (homeLongPressed) { homeLongPressed = false; return; }
+  openCover();
+});
+
+// 커버 화면 상단 배지 5회 연속 탭으로 관리자 인증
+let badgeTapCount = 0;
+let badgeTapTimer = null;
+document.querySelector(".cover-badge")?.addEventListener("click", () => {
+  badgeTapCount++;
+  clearTimeout(badgeTapTimer);
+  badgeTapTimer = setTimeout(() => { badgeTapCount = 0; }, 2200);
+  if (badgeTapCount >= 5) {
+    badgeTapCount = 0;
+    if (isAdmin) {
+      if (confirm("관리자 모드를 해제할까요?")) setAdminMode(false);
+    } else {
+      openAdminModal();
+    }
+  }
+});
+
+$("btnAdminBadge").addEventListener("click", () => {
+  if (confirm("관리자 모드를 해제하고 일반 사용자 모드로 전환할까요?")) {
+    setAdminMode(false);
+    $("pSub").textContent = "일반 사용자 모드로 전환되었습니다";
+  }
+});
+$("btnCloseAdmin").addEventListener("click", closeAdminModal);
+$("btnAdminCancel").addEventListener("click", closeAdminModal);
+$("adminModal").addEventListener("click", (e) => { if (e.target === $("adminModal")) closeAdminModal(); });
+$("btnAdminConfirm").addEventListener("click", submitAdminLogin);
+$("adminPassInput").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAdminLogin(); });
 document.querySelectorAll("[data-enter-tab]").forEach(btn => {
   btn.addEventListener("click", () => closeCover(btn.dataset.enterTab));
 });
@@ -1884,12 +2319,13 @@ function savePos() {
   try { localStorage.setItem("davar_pos", JSON.stringify({ b: state.bookId, c: state.chapter, v: state.verse })); } catch {}
 }
 
-// --- 글자 크기 조절 (기기별 자동 저장) ---
+// --- 글자 크기 조절 (통독 · 핵심원어 · 정통주해 통합 적용 및 자동 저장) ---
 const FONT_STEPS = [
-  { read: "0.94rem", heb: "1.12rem", body: "0.86rem" },
-  { read: "1.04rem", heb: "1.24rem", body: "0.92rem" },
-  { read: "1.18rem", heb: "1.42rem", body: "1.02rem" },
-  { read: "1.34rem", heb: "1.62rem", body: "1.12rem" }
+  { scale: 0.90, read: "0.94rem", heb: "1.12rem", body: "0.86rem" },
+  { scale: 1.00, read: "1.04rem", heb: "1.24rem", body: "0.94rem" },
+  { scale: 1.14, read: "1.18rem", heb: "1.42rem", body: "1.06rem" },
+  { scale: 1.28, read: "1.34rem", heb: "1.62rem", body: "1.18rem" },
+  { scale: 1.44, read: "1.50rem", heb: "1.82rem", body: "1.30rem" }
 ];
 let fontStep = 1;
 try {
@@ -1899,11 +2335,12 @@ try {
 
 function applyFontStep() {
   const s = FONT_STEPS[fontStep] || FONT_STEPS[1];
+  document.documentElement.style.setProperty("--fs", String(s.scale));
   document.documentElement.style.setProperty("--read-size", s.read);
   document.documentElement.style.setProperty("--heb-size", s.heb);
   document.documentElement.style.setProperty("--body-size", s.body);
-  if ($("btnFontDown")) $("btnFontDown").disabled = (fontStep <= 0);
-  if ($("btnFontUp")) $("btnFontUp").disabled = (fontStep >= FONT_STEPS.length - 1);
+  document.querySelectorAll('[data-font-act="down"]').forEach(btn => { btn.disabled = (fontStep <= 0); });
+  document.querySelectorAll('[data-font-act="up"]').forEach(btn => { btn.disabled = (fontStep >= FONT_STEPS.length - 1); });
   try { localStorage.setItem("davar_font_step", String(fontStep)); } catch {}
 }
 
@@ -2439,15 +2876,23 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
   return true;
 }
 
-async function nextChapter(sid) {
-  const idx = BOOKS.findIndex(b => b.id === state.bookId);
-  let nb = state.bookId, nc = state.chapter + 1;
+function getNextChapterInfo(bookId = state.bookId, chapter = state.chapter) {
+  const idx = BOOKS.findIndex(b => b.id === Number(bookId));
+  if (idx < 0) return null;
+  let nb = BOOKS[idx].id, nc = Number(chapter) + 1;
   if (nc > BOOKS[idx].chapters) {
-    if (idx + 1 >= BOOKS.length) return false;
-    nb = BOOKS[idx + 1].id; nc = 1;
+    if (idx + 1 >= BOOKS.length) return null;
+    nb = BOOKS[idx + 1].id;
+    nc = 1;
   }
+  return { book: getBook(nb), chapter: nc };
+}
+
+async function nextChapter(sid) {
+  const next = getNextChapterInfo(state.bookId, state.chapter);
+  if (!next) return false;
   if (state.session !== sid) return false;
-  return (await loadChapter(nb, nc, 1, false, true)) && state.session === sid;
+  return (await loadChapter(next.book.id, next.chapter, 1, false, true)) && state.session === sid;
 }
 
 // --- 렌더링 ---
@@ -2492,7 +2937,12 @@ $("verseList").addEventListener("click", (e) => {
     }
     return;
   }
-  if (!hlMode) selectVerse(vNum, false, false);
+  if (!hlMode) {
+    unlockAudio();
+    setPlayMode("korean");
+    selectVerse(vNum, false, true);
+    playLoop("korean", vNum);
+  }
 });
 function selectVerse(vNum, scroll = false, skipAi = false) {
   state.verse = Number(vNum);
@@ -2536,11 +2986,14 @@ function renderPaja() {
     const words = Array.isArray(data.keyWords) ? data.keyWords : [];
 
     $("pajaBody").innerHTML = `
-      <div class="msg-box">
-        <h4>원어로 보는 하나님의 핵심 메시지</h4>
+      <div class="msg-box tap-speak" id="pajaMsgBox" title="탭하면 핵심 메시지를 바로 들을 수 있습니다">
+        <h4>
+          <span>원어로 보는 하나님의 핵심 메시지</span>
+          <span class="tap-badge">${ICON_SPK} 바로 듣기</span>
+        </h4>
         <p>${renderHlText(fixVerseParticles(data.coreMessage), `paja-${k}-msg`)}</p>
       </div>
-      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">단어 카드를 탭하면 히브리어 원어 발음과 한국어 뜻·설명을 들을 수 있습니다.</div>
+      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">구절·핵심 메시지·단어 카드를 탭하면 해당 내용을 바로 들을 수 있습니다.</div>
       <div class="w-grid">
         ${words.map((w, i) => `
           <div class="w-card" data-w="${i}">
@@ -2574,13 +3027,49 @@ function renderPaja() {
     $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>히브리어 원문(WLC)에서 핵심 단어를 선별해 쉽게 정리하고 있습니다...</div>`;
   } else {
     $("pajaPron").textContent = "";
-    $("pajaBody").innerHTML = `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 주세요.</div>`;
+    $("pajaBody").innerHTML = isAdmin
+      ? `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 주세요.</div>`
+      : `<div class="empty-box">아직 불러오지 않은 구절입니다.<br/><button class="btn-primary btn-teal" data-load-once="paja" style="margin-top:10px;">핵심 원어 불러오기</button></div>`;
   }
   updateBadges();
 }
 
-$("pajaBody").addEventListener("click", (e) => {
+$("pajaVerseBox").addEventListener("click", (e) => {
+  if (hlMode && e.target.closest(".hl-w")) return;
   if (hlMode) return;
+  const v = getVerse();
+  if (!v) return;
+  unlockAudio();
+  speakCardItems(
+    `${v.verse}절 본문 · 히브리어 원문 낭독 중`,
+    [
+      { text: v.korean, lang: "ko", pauseMs: 200 },
+      { text: v.hebrew, lang: "he" }
+    ],
+    $("pajaVerseBox")
+  );
+});
+
+$("pajaBody").addEventListener("click", (e) => {
+  if (e.target.closest("a")) return;
+  const loadBtn = e.target.closest('[data-load-once="paja"]');
+  if (loadBtn) { runAi("paja", false); return; }
+  if (hlMode) return;
+
+  const msgBox = e.target.closest("#pajaMsgBox");
+  if (msgBox) {
+    const data = getSaved("paja", getVerse());
+    if (data?.coreMessage) {
+      unlockAudio();
+      speakCardItems(
+        "원어 핵심 메시지를 낭독하고 있습니다",
+        [{ text: data.coreMessage, lang: "ko", hebMode: "ko-pron" }],
+        msgBox
+      );
+    }
+    return;
+  }
+
   const card = e.target.closest(".w-card");
   if (!card) return;
   const data = getSaved("paja", getVerse());
@@ -2602,26 +3091,34 @@ function renderTheo() {
   const data = getSaved("theology", v);
   if (data) {
     const appSec = data.application
-      ? `<div class="theo-sec" id="theo-sec-3"><h4>4. 개혁주의 신학적 관점</h4><p>${renderHlText(fixVerseParticles(data.application), `theo-${k}-s3`)}</p></div>`
+      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목을 바로 들을 수 있습니다"><h4><span>4. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 듣기</span></h4><p>${renderHlText(fixVerseParticles(data.application), `theo-${k}-s3`)}</p></div>`
       : "";
     $("theoBody").innerHTML = `
+      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">본문이나 주해 카드를 탭하면 해당 부분만 바로 들을 수 있습니다.</div>
       <div class="theo-list">
-        <div class="theo-sec" id="theo-sec-0"><h4>1. 성경 본문 자체의 사실</h4><p>${renderHlText(fixVerseParticles(data.intent), `theo-${k}-s0`)}</p></div>
-        <div class="theo-sec" id="theo-sec-1">
-          <h4>2. 원어의 일반적인 의미</h4>
+        <div class="theo-sec tap-speak" id="theo-sec-0" data-tsec="0" title="탭하면 이 항목을 바로 들을 수 있습니다">
+          <h4><span>1. 성경 본문 자체의 사실</span><span class="tap-badge">${ICON_SPK} 듣기</span></h4>
+          <p>${renderHlText(fixVerseParticles(data.intent), `theo-${k}-s0`)}</p>
+        </div>
+        <div class="theo-sec tap-speak" id="theo-sec-1" data-tsec="1" title="탭하면 원어 의미 전체를 바로 들을 수 있습니다">
+          <h4><span>2. 원어의 일반적인 의미</span><span class="tap-badge">${ICON_SPK} 전체 듣기</span></h4>
           ${Array.isArray(data.grammarWords) && data.grammarWords.length
             ? `<div class="g-list">${data.grammarWords.map((w, i) => `
-                <div class="g-item" id="theo-g-${i}">
+                <div class="g-item tap-speak" id="theo-g-${i}" data-gidx="${i}" title="탭하면 이 단어 해설을 바로 들을 수 있습니다">
                   <div class="g-head">
                     <span class="g-heb" lang="he" dir="rtl">${escapeHtml(w.hebrew || "")}</span>
                     ${w.pron ? `<span class="g-pron">[${escapeHtml(w.pron)}]</span>` : ""}
                     ${w.meaning ? `<span class="g-mean">(${escapeHtml(w.meaning)})</span>` : ""}
+                    <span class="tap-badge" style="margin-left:auto;">${ICON_SPK}</span>
                   </div>
                   ${w.desc ? `<div class="g-desc">${renderHlText(fixVerseParticles(w.desc), `theo-${k}-g${i}`)}</div>` : ""}
                 </div>`).join("")}</div>`
             : `<p>${renderHlText(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""), `theo-${k}-s1`)}</p>`}
         </div>
-        <div class="theo-sec" id="theo-sec-2"><h4>3. 문맥에 따른 해석</h4><p>${renderHlText(fixVerseParticles(data.context || data.historicalContext || ""), `theo-${k}-s2`)}</p></div>
+        <div class="theo-sec tap-speak" id="theo-sec-2" data-tsec="2" title="탭하면 이 항목을 바로 들을 수 있습니다">
+          <h4><span>3. 문맥에 따른 해석</span><span class="tap-badge">${ICON_SPK} 듣기</span></h4>
+          <p>${renderHlText(fixVerseParticles(data.context || data.historicalContext || ""), `theo-${k}-s2`)}</p>
+        </div>
         ${appSec}
         <div class="basis-box" style="margin-top:0;">
           <h4>참고 주석 및 문헌 · 원문 대조 (WLC · KRV)</h4>
@@ -2637,10 +3134,76 @@ function renderTheo() {
   } else if (loading) {
     $("theoBody").innerHTML = `<div class="empty-box"><span class="spin"></span>공개 주석 원문 대조 및 2단계 사실 검증을 거쳐 주해를 정리하고 있습니다...</div>`;
   } else {
-    $("theoBody").innerHTML = `<div class="empty-box">상단의 <strong>다시 생성</strong> 버튼을 눌러 주세요.</div>`;
+    $("theoBody").innerHTML = isAdmin
+      ? `<div class="empty-box">상단의 <strong>다시 생성</strong> 버튼을 눌러 주세요.</div>`
+      : `<div class="empty-box">아직 불러오지 않은 구절입니다.<br/><button class="btn-primary btn-blue" data-load-once="theology" style="margin-top:10px;">정통 주해 불러오기</button></div>`;
   }
   updateBadges();
 }
+
+$("theoVerseBox").addEventListener("click", (e) => {
+  if (hlMode && e.target.closest(".hl-w")) return;
+  if (hlMode) return;
+  const v = getVerse();
+  if (!v) return;
+  unlockAudio();
+  speakCardItems(
+    `${v.verse}절 성경 본문을 낭독하고 있습니다`,
+    [{ text: v.korean, lang: "ko" }],
+    $("theoVerseBox")
+  );
+});
+
+$("theoBody").addEventListener("click", (e) => {
+  if (e.target.closest("a")) return;
+  const loadBtn = e.target.closest('[data-load-once="theology"]');
+  if (loadBtn) { runAi("theology", false); return; }
+  if (hlMode) return;
+
+  const data = getSaved("theology", getVerse());
+  if (!data) return;
+
+  const gItem = e.target.closest(".g-item");
+  if (gItem) {
+    const idx = Number(gItem.dataset.gidx);
+    const w = data.grammarWords?.[idx];
+    if (w) {
+      unlockAudio();
+      const items = [];
+      if (w.hebrew) items.push({ text: w.hebrew, lang: "he", pauseMs: 140 });
+      const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
+      if (koPart) items.push({ text: koPart, lang: "ko", hebMode: "skip-he" });
+      speakCardItems(`원어 '${w.pron || w.meaning || ""}' 해설을 낭독하고 있습니다`, items, gItem);
+    }
+    return;
+  }
+
+  const sec = e.target.closest(".theo-sec[data-tsec]");
+  if (!sec) return;
+  const secId = sec.dataset.tsec;
+  unlockAudio();
+
+  if (secId === "0" && data.intent) {
+    speakCardItems("1. 성경 본문 자체의 사실을 낭독하고 있습니다", [{ text: data.intent, lang: "ko", hebMode: "skip-he" }], sec);
+  } else if (secId === "1") {
+    if (Array.isArray(data.grammarWords) && data.grammarWords.length) {
+      const items = [];
+      data.grammarWords.forEach((w, gi) => {
+        const el = $(`theo-g-${gi}`) || sec;
+        if (w.hebrew) items.push({ text: w.hebrew, lang: "he", pauseMs: 140, el });
+        const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
+        if (koPart) items.push({ text: koPart, lang: "ko", hebMode: "skip-he", pauseMs: 180, el });
+      });
+      speakCardItems("2. 원어의 일반적인 의미를 낭독하고 있습니다", items, sec);
+    } else if (data.grammar || data.grammarAndLexicon) {
+      speakCardItems("2. 원어의 일반적인 의미를 낭독하고 있습니다", [{ text: data.grammar || data.grammarAndLexicon, lang: "ko", hebMode: "he-first" }], sec);
+    }
+  } else if (secId === "2" && (data.context || data.historicalContext)) {
+    speakCardItems("3. 문맥에 따른 해석을 낭독하고 있습니다", [{ text: data.context || data.historicalContext, lang: "ko", hebMode: "skip-he" }], sec);
+  } else if (secId === "3" && data.application) {
+    speakCardItems("4. 개혁주의 신학적 관점을 낭독하고 있습니다", [{ text: data.application, lang: "ko", hebMode: "skip-he" }], sec);
+  }
+});
 
 // --- 학술 근거 중심 프롬프트 & 프리페칭 ---
 async function callAi(prompt) {
@@ -2937,7 +3500,12 @@ function prefetchNext(mode, vNum = state.verse) {
 async function runAi(mode, isAuto = false) {
   const v = getVerse();
   if (!v) return;
-  if (isAuto && getSaved(mode, v)) { prefetchNext(mode, v.verse); return; }
+  const existing = getSaved(mode, v);
+  if (existing && (isAuto || !isAdmin)) {
+    if (isAuto) prefetchNext(mode, v.verse);
+    else alert("다시 생성 기능은 관리자만 사용할 수 있습니다.");
+    return;
+  }
   const b = state.bookId, c = state.chapter;
   try {
     const p = requestAi(mode, b, c, v);
@@ -3051,8 +3619,31 @@ function setPlayerUi(mode, sub) {
   if (sub) $("pSub").textContent = sub;
 }
 
+function closeChapterAlert(result = false) {
+  $("chapterAlertModal")?.classList.remove("open");
+  if (chapterAlertResolver) {
+    const fn = chapterAlertResolver;
+    chapterAlertResolver = null;
+    fn(Boolean(result));
+  }
+}
+
+function askNextChapterConfirm(curBookName, curChNum, nextInfo) {
+  return new Promise((resolve) => {
+    closeChapterAlert(false);
+    chapterAlertResolver = resolve;
+    $("chAlertTitle").textContent = `${curBookName} ${curChNum}장 낭독 완료`;
+    $("chAlertMsg").textContent = `${curBookName} ${curChNum}장 말씀을 모두 들으셨습니다.
+다음 장인 ${nextInfo.book.name} ${nextInfo.chapter}장으로 넘어가 이어서 들으시겠습니까?`;
+    $("btnChAlertNext").textContent = `${nextInfo.book.name} ${nextInfo.chapter}장 이어 듣기 ▶`;
+    setPlayerUi("paused", `${curBookName} ${curChNum}장 완료 · 다음 장 이동 대기 중`);
+    $("chapterAlertModal").classList.add("open");
+  });
+}
+
 function stopAudio() {
   state.session++;
+  closeChapterAlert(false);
   audio.onended = audio.onerror = null;
   audio.pause();
   resumeQueue.splice(0).forEach(fn => fn());
@@ -3178,8 +3769,8 @@ function playChunk(text, lang, sid, retry = 0) {
     audio.onended = finish;
     audio.onerror = handleErr;
     audio.src = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
-    audio.playbackRate = SPEEDS[state.speedIdx] || 1.0;
-    audio.play().catch(handleErr);
+    applyAudioPlaybackRate();
+    audio.play().then(applyAudioPlaybackRate).catch(handleErr);
   });
 }
 
@@ -3393,16 +3984,34 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
   }
 }
 
-async function speakWord(w, cardEl = null) {
+async function speakCardItems(subLabel, items, cardEl = null) {
   stopAudio();
   const sid = state.session;
   if (cardEl) markReading(cardEl);
-  setPlayerUi("playing", `원어 '${w.pron}' 발음을 낭독하고 있습니다`);
-  await speak(w.hebrew, "he", sid);
-  if (state.session !== sid) return;
-  await sleep(180, sid);
-  await speak(`${w.meaning}. ${w.desc}`, "ko", sid, "skip-he");
-  if (state.session === sid) stopAudio();
+  setPlayerUi("playing", subLabel || "선택한 카드를 낭독하고 있습니다");
+  for (const item of items) {
+    if (state.session !== sid) return;
+    if (!item || !item.text) continue;
+    if (item.el) markReading(item.el);
+    await speak(item.text, item.lang || "ko", sid, item.hebMode || "ko-first");
+    if (state.session !== sid) return;
+    if (item.pauseMs) await sleep(item.pauseMs, sid);
+  }
+  if (state.session === sid) {
+    stopAudio();
+    $("pSub").textContent = "선택 구간 낭독을 마쳤습니다";
+  }
+}
+
+async function speakWord(w, cardEl = null) {
+  await speakCardItems(
+    `원어 '${w.pron}' 발음을 낭독하고 있습니다`,
+    [
+      { text: w.hebrew, lang: "he", pauseMs: 180 },
+      { text: `${w.meaning}. ${w.desc}`, lang: "ko", hebMode: "skip-he" }
+    ],
+    cardEl
+  );
 }
 
 async function playLoop(mode, startV) {
@@ -3522,6 +4131,29 @@ async function playLoop(mode, startV) {
 
     if (state.session !== sid) break;
     setChapterRead(state.bookId, state.chapter, true);
+    const curBookName = getBook().name;
+    const curChNum = state.chapter;
+    const nextInfo = getNextChapterInfo(state.bookId, state.chapter);
+    if (!nextInfo) {
+      if (!isAdmin) {
+        await speak(`${curBookName} ${curChNum}장 낭독을 마쳤습니다.`, "ko", sid);
+      }
+      break;
+    }
+    if (!isAdmin) {
+      $("pSub").textContent = `${curBookName} ${curChNum}장 낭독을 마쳤습니다`;
+      await speak(`${curBookName} ${curChNum}장 낭독을 마쳤습니다.`, "ko", sid);
+      if (state.session !== sid) break;
+      const goNext = await askNextChapterConfirm(curBookName, curChNum, nextInfo);
+      if (!goNext || state.session !== sid) {
+        if (state.session === sid) {
+          stopAudio();
+          $("pSub").textContent = `${curBookName} ${curChNum}장 낭독을 마쳤습니다`;
+        }
+        return;
+      }
+      setPlayerUi("playing", `${nextInfo.book.name} ${nextInfo.chapter}장 준비 중...`);
+    }
     if (!(await nextChapter(sid))) break;
     curV = 1;
     announceChapter = true;
@@ -3576,11 +4208,43 @@ $("btnPlay").addEventListener("click", () => {
 });
 $("btnStop").addEventListener("click", stopAudio);
 
-$("btnSpeed").addEventListener("click", () => {
-  state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
-  const spd = SPEEDS[state.speedIdx];
-  $("btnSpeed").textContent = spd.toFixed(spd === 1 ? 1 : (String(spd).split(".")[1]?.length || 1)) + "x";
-  audio.playbackRate = spd;
+$("btnSpeed").addEventListener("click", (e) => {
+  e.stopPropagation();
+  $("speedPopover").classList.toggle("open");
+});
+$("speedRange").addEventListener("input", (e) => {
+  setPlaybackSpeed(e.target.value);
+});
+$("btnSpeedReset").addEventListener("click", () => {
+  setPlaybackSpeed(1.0);
+});
+$("speedPresets").addEventListener("click", (e) => {
+  const btn = e.target.closest(".sp-btn");
+  if (!btn) return;
+  setPlaybackSpeed(btn.dataset.spd);
+});
+document.addEventListener("click", (e) => {
+  const pop = $("speedPopover");
+  if (pop?.classList.contains("open") && !pop.contains(e.target) && e.target !== $("btnSpeed")) {
+    pop.classList.remove("open");
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    $("speedPopover")?.classList.remove("open");
+    if ($("adminModal")?.classList.contains("open")) closeAdminModal();
+  }
+});
+
+// 1장 완료 알림 모달 버튼 이벤트
+$("btnChAlertNext").addEventListener("click", () => {
+  unlockAudio();
+  closeChapterAlert(true);
+});
+$("btnChAlertStop").addEventListener("click", () => closeChapterAlert(false));
+$("btnCloseChAlert").addEventListener("click", () => closeChapterAlert(false));
+$("chapterAlertModal").addEventListener("click", (e) => {
+  if (e.target === $("chapterAlertModal")) closeChapterAlert(false);
 });
 
 $("btnPrevV").addEventListener("click", () => {
@@ -3700,9 +4364,18 @@ mainEl.addEventListener("pointermove", (e) => {
 });
 window.addEventListener("pointerup", () => { isMousePainting = false; lastSwipedKey = ""; });
 
-// 글자 크기 조절 이벤트
-$("btnFontDown").addEventListener("click", () => { if (fontStep > 0) { fontStep--; applyFontStep(); } });
-$("btnFontUp").addEventListener("click", () => { if (fontStep < FONT_STEPS.length - 1) { fontStep++; applyFontStep(); } });
+// 글자 크기 조절 이벤트 (통독 · 핵심원어 · 정통주해 통합 동기화)
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-font-act]");
+  if (!btn) return;
+  if (btn.dataset.fontAct === "down" && fontStep > 0) {
+    fontStep--;
+    applyFontStep();
+  } else if (btn.dataset.fontAct === "up" && fontStep < FONT_STEPS.length - 1) {
+    fontStep++;
+    applyFontStep();
+  }
+});
 
 // 장 하단 읽기 완료 / 다음 장 이동 이벤트
 $("btnToggleComplete").addEventListener("click", () => {
@@ -4090,7 +4763,7 @@ function renderMapModal() {
 
   $("btnMapPassage").classList.toggle("active", mapViewMode === "passage");
   $("btnMapAtlas").classList.toggle("active", mapViewMode === "atlas");
-  $("btnReMap").style.display = mapViewMode === "passage" ? "inline-flex" : "none";
+  $("btnReMap").style.visibility = mapViewMode === "passage" ? "visible" : "hidden";
 
   if (mapViewMode === "atlas") {
     $("mapOverviewBox").innerHTML = `
@@ -4124,8 +4797,19 @@ function renderMapModal() {
     $("mapPlaceList").innerHTML = "";
     ensureLeafletMap();
   } else {
-    $("mapOverviewBox").innerHTML = `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 현재 본문의 지리·역사 배경을 확인해 보세요.</div>`;
+    $("mapOverviewBox").innerHTML = isAdmin
+      ? `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 현재 본문의 지리·역사 배경을 확인해 보세요.</div>`
+      : `<div class="empty-box">현재 본문의 지리·역사 배경을 아직 불러오지 않았습니다.<br/><button class="btn-primary btn-blue" id="btnLoadMapOnce" style="margin-top:10px;">지리·역사 불러오기</button></div>`;
     $("mapPlaceList").innerHTML = "";
+    $("btnLoadMapOnce")?.addEventListener("click", async () => {
+      const curV = getVerse();
+      if (!curV || getSaved("map", curV)) return;
+      try {
+        const p = requestAi("map", state.bookId, state.chapter, curV);
+        renderMapModal();
+        await p;
+      } catch (err) { alert(err.message); }
+    });
     ensureLeafletMap();
   }
 }
@@ -4155,6 +4839,10 @@ $("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; render
 $("btnReMap").addEventListener("click", async () => {
   const v = getVerse();
   if (!v) return;
+  if (!isAdmin && getSaved("map", v)) {
+    alert("다시 분석 기능은 관리자만 사용할 수 있습니다.");
+    return;
+  }
   try {
     const p = requestAi("map", state.bookId, state.chapter, v);
     renderMapModal();
@@ -4181,6 +4869,8 @@ $("mapPlaceList").addEventListener("click", (e) => {
 });
 
 // 초기화
+initAdminMode();
+initPlaybackSpeed();
 applyFontStep();
 updateOnlineStatus();
 updateProgressUi();
