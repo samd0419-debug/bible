@@ -4189,5 +4189,12 @@ let saved = { b: 1, c: 1, v: 1 };
 try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r) saved = r; } catch {}
 loadChapter(saved.b, saved.c, saved.v, true, false);
 </script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("SW 등록 실패:", err);
+    });
+  });
+}
 </body>
 </html>
