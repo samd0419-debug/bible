@@ -333,7 +333,7 @@ function initMapEvents() {
       return;
     }
     try {
-      const p = requestAi("map", state.bookId, state.chapter, v);
+      const p = requestAi("map", state.bookId, state.chapter, v, { force: isAdmin });
       renderMapModal();
       await p;
     } catch (err) {

@@ -2111,3 +2111,149 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   font-weight: 700;
   justify-content: center;
 }
+
+/* =========================================================================
+   관리자 직접 수정 모달 & 검수 완료 배지
+========================================================================= */
+.btn-outline-gold {
+  background: rgba(226, 176, 122, 0.12);
+  border: 1px solid rgba(226, 176, 122, 0.45);
+  color: var(--gold);
+}
+.btn-outline-gold:hover {
+  background: rgba(226, 176, 122, 0.22);
+  color: #fff;
+}
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--teal);
+  background: rgba(45, 212, 191, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  padding: 2px 8px;
+  border-radius: 99px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.admin-edit-card {
+  max-width: 600px;
+}
+.admin-edit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ae-ai-box {
+  background: rgba(226, 176, 122, 0.08);
+  border: 1px solid rgba(226, 176, 122, 0.28);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ae-instr-row {
+  display: flex;
+  gap: 8px;
+}
+.ae-re-btn {
+  flex-shrink: 0;
+  padding: 8px 13px;
+  font-size: 0.8rem;
+  border-radius: 9px;
+}
+.ae-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.74rem;
+  color: var(--sub);
+}
+.ae-divider::before, .ae-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.ae-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.ae-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ae-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+.ae-input, .ae-textarea {
+  width: 100%;
+  background: rgba(9, 13, 20, 0.85);
+  border: 1px solid var(--border-hi);
+  border-radius: 9px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  padding: 8px 10px;
+  outline: none;
+}
+.ae-input:focus, .ae-textarea:focus {
+  border-color: var(--teal);
+}
+.ae-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+.ae-word-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ae-word-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 6px;
+}
+.ae-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.79rem;
+  color: var(--sub);
+  cursor: pointer;
+}
+.ae-status {
+  font-size: 0.78rem;
+  color: var(--teal);
+  min-height: 18px;
+}
+.ae-status.err { color: #f87171; }
+.ae-foot-btns {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.ae-foot-btns button {
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .ae-instr-row { flex-direction: column; }
+  .ae-word-row { grid-template-columns: 1fr; }
+}

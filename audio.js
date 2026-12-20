@@ -15,6 +15,8 @@ bgAudio.setAttribute("playsinline", "");
 
 let wakeLock = null, audioUnlocked = false, resumeQueue = [];
 let chapterAlertResolver = null;
+let activeChunk = null;
+let isReloadingChunk = false;
 
 // --- 재생 속도 제어 (0.85x ~ 2.0x) ---
 function formatSpeed(spd) {
@@ -225,17 +227,10 @@ function initMediaSessionHandlers() {
   const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch {} };
   set("play", () => {
     if (!state.playing) playLoop(state.playMode, state.verse);
-    else if (state.paused) {
-      setPlayerUi("playing", "이어서 낭독하고 있습니다");
-      if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
-      resumeQueue.splice(0).forEach(fn => fn());
-    }
+    else if (state.paused) resumePlayback();
   });
   set("pause", () => {
-    if (state.playing && !state.paused) {
-      audio.pause();
-      setPlayerUi("paused", "일시정지되었습니다");
-    }
+    if (state.playing && !state.paused) pausePlayback();
   });
   set("stop", () => stopAudio());
   set("previoustrack", () => {
@@ -311,11 +306,53 @@ function askNextChapterConfirm(curBookName, curChNum, nextInfo) {
   });
 }
 
+function pausePlayback(reason = "일시정지되었습니다") {
+  if (!state.playing || state.paused) return;
+  // state.paused를 먼저 true로 올려 진행 중인 audio.play()의 AbortError가 청크를 건너뛰지 않게 보호
+  setPlayerUi("paused", reason);
+  if (activeChunk && activeChunk.sid === state.session) {
+    const curT = Number(audio.currentTime);
+    if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
+  }
+  try { audio.pause(); } catch {}
+}
+
+function resumePlayback() {
+  if (!state.playing) {
+    playLoop(state.playMode, state.verse);
+    return;
+  }
+  if (!state.paused) return;
+  unlockAudio();
+  setPlayerUi("playing", "이어서 낭독하고 있습니다");
+  const hadQueue = resumeQueue.length > 0;
+  resumeQueue.splice(0).forEach(fn => fn());
+  if (activeChunk && activeChunk.sid === state.session) {
+    activeChunk.resume();
+  } else if (!hadQueue) {
+    // 대기 중인 루프나 활성 청크가 모두 사라진 예외 상태라면 현재 절부터 즉시 재시작
+    playLoop(state.playMode, state.verse);
+  }
+}
+
+// 전화 수신·블루투스 해제 등 OS 외부 요인으로 오디오가 멈췄을 때 UI 상태 동기화
+audio.addEventListener("pause", () => {
+  if (isReloadingChunk || audio.ended) return;
+  if (state.playing && !state.paused && activeChunk && activeChunk.sid === state.session) {
+    const curT = Number(audio.currentTime);
+    if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
+    setPlayerUi("paused", "일시정지되었습니다");
+  }
+});
+
 function stopAudio() {
   state.session++;
   closeChapterAlert(false);
+  if (activeChunk?.clearWatch) activeChunk.clearWatch();
+  activeChunk = null;
+  isReloadingChunk = false;
   audio.onended = audio.onerror = null;
-  audio.pause();
+  try { audio.pause(); } catch {}
   resumeQueue.splice(0).forEach(fn => fn());
   setPlayerUi("idle", "재생이 정지되었습니다");
   document.querySelectorAll(".v-item.playing").forEach(el => el.classList.remove("playing"));
@@ -416,15 +453,78 @@ function playChunk(text, lang, sid, retry = 0) {
   return new Promise(async (resolve) => {
     await waitPaused(sid);
     if (!text || state.session !== sid) return resolve();
+
+    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
     let doneFlag = false;
-    const finish = () => { if (!doneFlag) { doneFlag = true; audio.onended = audio.onerror = null; resolve(); } };
-    const handleErr = async () => {
+    let watchTimer = null;
+
+    const clearWatch = () => {
+      if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+    };
+
+    const finish = () => {
       if (doneFlag) return;
+      doneFlag = true;
+      clearWatch();
+      if (activeChunk && activeChunk.sid === sid && activeChunk.url === url) {
+        activeChunk = null;
+      }
+      audio.onended = audio.onerror = null;
+      resolve();
+    };
+
+    const reloadAndPlay = (seekSec = 0) => {
+      if (doneFlag || state.session !== sid || state.paused) return;
+      clearWatch();
+      isReloadingChunk = true;
+      audio.onended = finish;
+      audio.onerror = handleErr;
+      try { audio.pause(); } catch {}
+      audio.src = url;
+      audio.load();
+      isReloadingChunk = false;
+
+      const startAfterSeek = () => {
+        if (doneFlag || state.session !== sid || state.paused) return;
+        if (seekSec > 0.35 && isFinite(audio.duration) && seekSec < audio.duration - 0.35) {
+          try { audio.currentTime = seekSec; } catch {}
+        }
+        applyAudioPlaybackRate();
+        audio.play().then(applyAudioPlaybackRate).catch(handleErr);
+      };
+
+      if (seekSec > 0.35) {
+        let started = false;
+        const onMeta = () => {
+          if (started) return;
+          started = true;
+          audio.removeEventListener("loadedmetadata", onMeta);
+          startAfterSeek();
+        };
+        audio.addEventListener("loadedmetadata", onMeta, { once: true });
+        setTimeout(onMeta, 700);
+      } else {
+        startAfterSeek();
+      }
+    };
+
+    const handleErr = async (err) => {
+      if (doneFlag) return;
+      clearWatch();
+      // 사용자가 일시정지해서 play()가 중단된 경우(AbortError 등): 청크를 건너뛰지 않고 재개 시 이어서 재생
+      if (state.paused && state.session === sid) {
+        await waitPaused(sid);
+        if (!doneFlag && state.session === sid) {
+          reloadAndPlay(chunkCtrl.savedTime || 0);
+        }
+        return;
+      }
       audio.onended = audio.onerror = null;
       if (retry < 1 && state.session === sid && !state.paused && navigator.onLine) {
         await sleep(350, sid);
-        if (state.session === sid) {
+        if (!doneFlag && state.session === sid) {
           doneFlag = true;
+          if (activeChunk === chunkCtrl) activeChunk = null;
           await playChunk(text, lang, sid, retry + 1);
           return resolve();
         }
@@ -436,11 +536,52 @@ function playChunk(text, lang, sid, retry = 0) {
       }
       finish();
     };
-    audio.onended = finish;
-    audio.onerror = handleErr;
-    audio.src = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
-    applyAudioPlaybackRate();
-    audio.play().then(applyAudioPlaybackRate).catch(handleErr);
+
+    const chunkCtrl = {
+      sid,
+      url,
+      savedTime: 0,
+      clearWatch,
+      resume: () => {
+        if (doneFlag || state.session !== sid || state.paused) return;
+        clearWatch();
+        if (audio.ended) {
+          finish();
+          return;
+        }
+        audio.onended = finish;
+        audio.onerror = handleErr;
+        const targetPos = chunkCtrl.savedTime || audio.currentTime || 0;
+
+        // 일시정지 사이 버퍼가 비워졌거나 스트림이 끊긴 경우 즉시 재로드
+        if (!audio.src || audio.error || audio.readyState < 2 || audio.networkState === 3) {
+          reloadAndPlay(targetPos);
+          return;
+        }
+
+        const beforeTime = audio.currentTime || 0;
+        applyAudioPlaybackRate();
+        audio.play().then(() => {
+          applyAudioPlaybackRate();
+          // play()가 성공한 것처럼 보여도 실제 재생 위치가 멈춰 있으면(모바일/크롬 장시간 일시정지 버그) 900ms 뒤 자동 재로드
+          watchTimer = setTimeout(() => {
+            if (doneFlag || state.session !== sid || state.paused) return;
+            if (audio.ended) { finish(); return; }
+            const moved = Math.abs((audio.currentTime || 0) - beforeTime);
+            if (audio.paused || moved < 0.02) {
+              reloadAndPlay(targetPos);
+            }
+          }, 900);
+        }).catch(() => {
+          if (!doneFlag && state.session === sid && !state.paused) {
+            reloadAndPlay(targetPos);
+          }
+        });
+      }
+    };
+
+    activeChunk = chunkCtrl;
+    reloadAndPlay(0);
   });
 }
 
@@ -684,12 +825,14 @@ async function speakWord(w, cardEl = null) {
   );
 }
 
-async function playLoop(mode, startV) {
+async function playLoop(mode, startV, startStep = null) {
   stopAudio();
   const sid = state.session;
+  setPlayMode(mode);
   setPlayerUi("playing", "낭독을 준비하고 있습니다...");
   let curV = startV;
-  let announceChapter = (curV === 1);
+  let pendingStep = startStep;
+  let announceChapter = (curV === 1 && !pendingStep);
 
   while (state.session === sid) {
     const idx = Math.max(0, state.verses.findIndex(v => v.verse === curV));
@@ -697,7 +840,9 @@ async function playLoop(mode, startV) {
       await waitPaused(sid);
       if (state.session !== sid) break;
       const v = state.verses[i];
-      selectVerse(v.verse, true, true);
+      const step = pendingStep;
+      pendingStep = null;
+      selectVerse(v.verse, !step, true);
 
       if (mode === "korean") {
         document.querySelectorAll(".v-item").forEach(el => el.classList.toggle("playing", Number(el.dataset.v) === v.verse));
@@ -727,45 +872,98 @@ async function playLoop(mode, startV) {
       }
       prefetchNext(mode, v.verse);
 
-      const label = announceChapter ? `${getBook().name} ${state.chapter}장 ${v.verse}절.` : `${v.verse}절.`;
-      announceChapter = false;
-      await speak(label, "ko", sid);
-      if (state.session !== sid) break;
-      await sleep(120, sid);
+      // 특정 카드를 직접 탭해 시작한 경우에는 첫 구절 번호 안내를 생략하고 해당 카드부터 즉시 낭독
+      if (!step) {
+        const label = announceChapter ? `${getBook().name} ${state.chapter}장 ${v.verse}절.` : `${v.verse}절.`;
+        announceChapter = false;
+        await speak(label, "ko", sid);
+        if (state.session !== sid) break;
+        await sleep(120, sid);
+      } else {
+        announceChapter = false;
+      }
 
       if (mode === "paja") {
-        markReading(document.querySelector("#panel-paja .hero"));
-        $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
-        await speak(v.korean, "ko", sid);
-        if (state.session !== sid) break;
-        await sleep(200, sid);
-        await speak(v.hebrew, "he", sid);
-        if (state.session !== sid) break;
-        if (data?.coreMessage) {
+        const playVerse = !step || step.type === "verse";
+        const playMsg = !step || step.type === "verse" || step.type === "msg";
+        const startWordIdx = (step && step.type === "word") ? Math.max(0, Number(step.idx) || 0) : 0;
+
+        if (playVerse) {
+          markReading($("pajaVerseBox") || document.querySelector("#panel-paja .hero"));
+          $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
+          await speak(v.korean, "ko", sid);
+          if (state.session !== sid) break;
           await sleep(200, sid);
-          markReading(document.querySelector("#panel-paja .msg-box"));
+          await speak(v.hebrew, "he", sid);
+          if (state.session !== sid) break;
+          await sleep(200, sid);
+        }
+        if (playMsg && data?.coreMessage && state.session === sid) {
+          markReading($("pajaMsgBox") || document.querySelector("#panel-paja .msg-box"));
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
           await speak(data.coreMessage, "ko", sid, "ko-pron");
+          if (state.session !== sid) break;
+          await sleep(200, sid);
+        }
+        const words = Array.isArray(data?.keyWords) ? data.keyWords : [];
+        if (words.length && state.session === sid) {
+          for (let wi = startWordIdx; wi < words.length; wi++) {
+            if (state.session !== sid) break;
+            const w = words[wi];
+            const cardEl = document.querySelector(`#pajaBody .w-card[data-w="${wi}"]`);
+            markReading(cardEl);
+            const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
+            $("pSub").textContent = `${v.verse}절 원어 '${koPron || w.meaning || ""}' 풀이 중`;
+            if (w.hebrew) {
+              await speak(w.hebrew, "he", sid);
+              if (state.session !== sid) break;
+              await sleep(160, sid);
+            }
+            const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
+            if (koPart) {
+              await speak(koPart, "ko", sid, "skip-he");
+              if (state.session !== sid) break;
+            }
+            await sleep(200, sid);
+          }
         }
       } else if (mode === "theology") {
-        markReading($("theoVerseBox"));
-        $("pSub").textContent = `${v.verse}절 성경 본문 낭독 중`;
-        await speak(v.korean, "ko", sid);
-        if (state.session !== sid) break;
-        await sleep(220, sid);
-        if (data) {
-          $("pSub").textContent = `${v.verse}절 정통 주해 낭독 중`;
-          if (data.intent && state.session === sid) {
+        // 순서: verse(0) -> sec 0(1) -> sec 1 / grammar(2) -> sec 2(3) -> sec 3(4)
+        let startOrder = 0;
+        let startGramIdx = 0;
+        if (step) {
+          if (step.type === "verse") startOrder = 0;
+          else if (step.type === "sec" && step.sec === 0) startOrder = 1;
+          else if (step.type === "grammar" || (step.type === "sec" && step.sec === 1)) {
+            startOrder = 2;
+            startGramIdx = Math.max(0, Number(step.idx) || 0);
+          } else if (step.type === "sec" && step.sec === 2) startOrder = 3;
+          else if (step.type === "sec" && step.sec === 3) startOrder = 4;
+        }
+
+        if (startOrder <= 0) {
+          markReading($("theoVerseBox"));
+          $("pSub").textContent = `${v.verse}절 성경 본문 낭독 중`;
+          await speak(v.korean, "ko", sid);
+          if (state.session !== sid) break;
+          await sleep(220, sid);
+        }
+        if (data && state.session === sid) {
+          if (startOrder <= 1 && data.intent && state.session === sid) {
             markReading($("theo-sec-0"));
+            $("pSub").textContent = `${v.verse}절 1. 쉬운 말로 풀어 보기`;
             await speak(data.intent, "ko", sid, "skip-he");
+            if (state.session !== sid) break;
             await sleep(180, sid);
           }
-          if (state.session === sid) {
+          if (startOrder <= 2 && state.session === sid) {
             if (Array.isArray(data.grammarWords) && data.grammarWords.length) {
-              for (let gi = 0; gi < data.grammarWords.length; gi++) {
+              for (let gi = startGramIdx; gi < data.grammarWords.length; gi++) {
                 if (state.session !== sid) break;
                 const w = data.grammarWords[gi];
                 markReading($(`theo-g-${gi}`) || $("theo-sec-1"));
+                const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
+                $("pSub").textContent = `${v.verse}절 2. 원어 '${koPron || w.meaning || ""}'`;
                 if (w.hebrew) {
                   await speak(w.hebrew, "he", sid);
                   if (state.session !== sid) break;
@@ -780,18 +978,24 @@ async function playLoop(mode, startV) {
               }
             } else if (data.grammar || data.grammarAndLexicon) {
               markReading($("theo-sec-1"));
+              $("pSub").textContent = `${v.verse}절 2. 원어의 일반적인 의미`;
               await speak(data.grammar || data.grammarAndLexicon, "ko", sid, "he-first");
+              if (state.session !== sid) break;
               await sleep(180, sid);
             }
           }
-          if ((data.context || data.historicalContext) && state.session === sid) {
+          if (startOrder <= 3 && (data.context || data.historicalContext) && state.session === sid) {
             markReading($("theo-sec-2"));
+            $("pSub").textContent = `${v.verse}절 3. 문맥에 따른 해석`;
             await speak(data.context || data.historicalContext, "ko", sid, "skip-he");
+            if (state.session !== sid) break;
             await sleep(180, sid);
           }
-          if (data.application && state.session === sid) {
+          if (startOrder <= 4 && data.application && state.session === sid) {
             markReading($("theo-sec-3"));
+            $("pSub").textContent = `${v.verse}절 4. 개혁주의 신학적 관점`;
             await speak(data.application, "ko", sid, "skip-he");
+            if (state.session !== sid) break;
             await sleep(180, sid);
           }
         }

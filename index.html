@@ -223,18 +223,19 @@
         </div>
       </div>
 
-      <div class="hero tap-speak" id="pajaVerseBox" title="탭하면 본문과 히브리어 원문을 바로 들을 수 있습니다">
+      <div class="hero tap-speak" id="pajaVerseBox" title="탭하면 본문과 원문부터 이어서 자동으로 들을 수 있습니다">
         <div class="hero-kor" id="pajaKor"></div>
         <div class="hero-heb" id="pajaHeb" lang="he"></div>
         <div class="hero-pron" id="pajaPron"></div>
         <div class="hero-tap-hint">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          <span>탭하면 본문과 원문을 바로 듣습니다</span>
+          <span>탭하면 여기서부터 이어서 자동으로 듣습니다</span>
         </div>
       </div>
 
       <div class="actions">
         <button class="btn-primary btn-teal" id="btnPlayPaja">원어·핵심 풀이 연속 듣기</button>
+        <button class="btn-primary btn-outline-gold admin-only" id="btnEditPaja">직접 수정</button>
         <button class="btn-primary btn-gold admin-only" id="btnRePaja">다시 분석</button>
       </div>
 
@@ -259,16 +260,17 @@
         </div>
       </div>
 
-      <div class="hero tap-speak" id="theoVerseBox" style="padding:13px 16px;text-align:left;" title="탭하면 성경 본문을 바로 들을 수 있습니다">
+      <div class="hero tap-speak" id="theoVerseBox" style="padding:13px 16px;text-align:left;" title="탭하면 본문부터 주해까지 이어서 자동으로 들을 수 있습니다">
         <div class="hero-kor" id="theoKor"></div>
         <div class="hero-tap-hint">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          <span>탭하면 본문을 바로 듣습니다</span>
+          <span>탭하면 여기서부터 이어서 자동으로 듣습니다</span>
         </div>
       </div>
 
       <div class="actions">
         <button class="btn-primary btn-blue" id="btnPlayTheo">정통 주해 연속 듣기</button>
+        <button class="btn-primary btn-outline-gold admin-only" id="btnEditTheo">직접 수정</button>
         <button class="btn-primary btn-gold admin-only" id="btnReTheo">다시 생성</button>
       </div>
 
@@ -468,6 +470,41 @@
       <div class="guide-nav">
         <button class="btn-modal-secondary guide-prev-btn" id="btnGuidePrev">◀ 이전</button>
         <button class="btn-primary btn-teal guide-next-btn" id="btnGuideNext">다음 ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 관리자 전용 해설 직접 수정 & 수정 지시 재분석 모달 -->
+<div class="modal-backdrop" id="adminEditModal" role="dialog" aria-modal="true" aria-labelledby="adminEditTitle">
+  <div class="modal-card admin-edit-card">
+    <div class="modal-head">
+      <h2 class="modal-title" id="adminEditTitle">해설 직접 수정 (R2 공유 저장)</h2>
+      <button class="modal-close" id="btnCloseAdminEdit" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body admin-edit-body">
+      <div class="ae-ai-box">
+        <label class="ae-label" for="aeInstrInput">방법 1 · AI에게 한 줄 수정 지시 후 다시 생성</label>
+        <div class="ae-instr-row">
+          <input type="text" id="aeInstrInput" class="ae-input" placeholder="예: 여기서 주어는 입다가 아니라 길르앗 장로들이야" />
+          <button class="btn-primary btn-gold ae-re-btn" id="btnAeReanalyze">지시 재분석</button>
+        </div>
+      </div>
+
+      <div class="ae-divider"><span>또는 방법 2 · 문장 직접 수정 후 R2 저장</span></div>
+
+      <div id="aeFormFields" class="ae-fields"></div>
+
+      <label class="ae-check-row">
+        <input type="checkbox" id="chkAeVerified" checked />
+        <span>관리자 검수 완료 배지 표시 (모든 기기에 공유 저장)</span>
+      </label>
+
+      <div class="ae-status" id="aeStatus"></div>
+
+      <div class="ae-foot-btns">
+        <button class="btn-modal-secondary" id="btnAeCancel">취소</button>
+        <button class="btn-primary btn-teal" id="btnAeSave">R2에 저장하기</button>
       </div>
     </div>
   </div>
