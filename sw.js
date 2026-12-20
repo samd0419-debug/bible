@@ -1,9 +1,16 @@
-const CACHE_VERSION = "davar-v1";
+const CACHE_VERSION = "davar-v34";
 const SHELL_ASSETS = [
+ const ASSETS = [
   "./",
   "./index.html",
+  "./style.css",
+  "./data.js",
+  "./prompts.js",
+  "./audio.js",
+  "./map.js",
+  "./app.js",
   "./manifest.json",
-  "./icon-192.png"
+  "./icon.png"
 ];
 
 self.addEventListener("install", (event) => {
