@@ -1,4 +1,4 @@
-const CACHE_VERSION = "davar-v34";
+const CACHE_VERSION = "davar-v35";
 const SHELL_ASSETS = [
  const ASSETS = [
   "./",
