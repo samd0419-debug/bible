@@ -18,6 +18,13 @@ let chapterAlertResolver = null;
 let activeChunk = null;
 let ignorePauseUntil = 0;
 
+function isNtBook(bookId = state.bookId) {
+  return Number(bookId) >= 40;
+}
+function getOrigLang(bookId = state.bookId) {
+  return isNtBook(bookId) ? "el" : "he";
+}
+
 // --- 재생 속도 제어 (0.85x ~ 2.0x) ---
 function formatSpeed(spd) {
   const rounded = Math.round(Number(spd) * 100) / 100;
@@ -213,7 +220,7 @@ function updateMediaSession() {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: refLabel,
-      artist: "다바르 구약 원어 성경",
+      artist: "다바르 · 로고스 원어 성경",
       album: modeNames[state.playMode] || "성경 통독",
       artwork: [
         { src: "./icon.png", sizes: "512x512", type: "image/png" }
@@ -437,10 +444,13 @@ function splitTts(text, lang) {
     t = t.replace(/[^\u0590-\u05FF\s]/g, " ")
       .replace(/[\u0591-\u05AF\u05C0\u05C6]/g, "")
       .replace(/[\u05BE\u05C3]/g, " ");
+  } else if (lang === "el") {
+    // 헬라어 음성에는 순수 그리스어 문자만 전달
+    t = t.replace(/[^\u0370-\u03FF\u1F00-\u1FFF\s]/g, " ");
   }
   t = t.replace(/\s+/g, " ").trim();
   if (!t) return [];
-  const max = lang === "he" ? 90 : 140, out = [];
+  const max = (lang === "he" || lang === "el") ? 95 : 140, out = [];
   for (const s of t.split(/(?<=[.?!。])\s+/)) {
     let r = s.trim();
     while (r.length > max) {
@@ -459,7 +469,9 @@ function playChunk(text, lang, sid, retry = 0) {
     await waitPaused(sid);
     if (!text || state.session !== sid) return resolve();
 
-    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+    // 구약 한국어는 기존 R2 캐시(Aoede 여성) 100% 적중 유지, 신약 한국어만 ?voice=male(Charon 남성) 적용
+    const voiceQs = (lang === "ko" && isNtBook(state.bookId)) ? "&voice=male" : "";
+    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&q=${encodeURIComponent(text)}`;
     let doneFlag = false;
     let watchTimer = null;
 
@@ -592,11 +604,11 @@ function playChunk(text, lang, sid, retry = 0) {
   });
 }
 
-// 문장 내 '한국어 단어(히브리어)' 쌍을 추출하고, 한국어만 매끄럽게 이어지도록 정리
+// 문장 내 '한국어 단어(히브리어/헬라어)' 쌍을 추출하고, 한국어만 매끄럽게 이어지도록 정리
 function extractSentenceHebrewPairs(sentence) {
   const pairs = [];
-  const seenHeb = new Set();
-  const hebRe = /[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF]/g;
+  const seenOrig = new Set();
+  const origRe = /[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]|[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/g;
 
   const pickKoBefore = (prefix) => {
     const mCurly = prefix.match(/[‘“]([^‘“’”]{1,28})\s*$/);
@@ -620,29 +632,28 @@ function extractSentenceHebrewPairs(sentence) {
     return last;
   };
 
-  // "히브리어(한국어)" 순서가 있으면 "한국어(히브리어)"로 정규화
+  // "원어(한국어)" 순서가 있으면 "한국어(원어)"로 정규화
   const norm = sentence.replace(
-    /(['"‘“]?)([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)\s*\(([^()]*[가-힣][^()]*)\)(['"’”]?)/g,
-    (_, q1, heb, ko, q2) => `${q1}${ko}(${heb})${q2}`
+    /(['"‘“]?)([\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*)\s*\(([^()]*[가-힣][^()]*)\)(['"’”]?)/g,
+    (_, q1, orig, ko, q2) => `${q1}${ko}(${orig})${q2}`
   );
 
-  const parenRe = /\(([^()]*[\u0590-\u05FF][^()]*)\)/g;
+  const parenRe = /\(([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*)\)/g;
   let m;
   while ((m = parenRe.exec(norm)) !== null) {
     const inner = m[1];
-    const hebList = inner.match(hebRe) || [];
-    const heb = hebList.map(h => h.trim()).filter(Boolean).join(" ").trim();
-    if (!heb || seenHeb.has(heb)) continue;
-    const koInParen = inner.replace(/[\u0590-\u05FF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
+    const list = inner.match(origRe) || [];
+    const orig = list.map(h => h.trim()).filter(Boolean).join(" ").trim();
+    if (!orig || seenOrig.has(orig)) continue;
+    const koInParen = inner.replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
     const koBefore = pickKoBefore(norm.slice(0, m.index));
     const koLabel = koBefore || koInParen;
-    seenHeb.add(heb);
-    pairs.push({ ko: koLabel, heb });
+    seenOrig.add(orig);
+    pairs.push({ ko: koLabel, heb: orig, lang: /[\u0370-\u03FF\u1F00-\u1FFF]/.test(orig) ? "el" : "he" });
   }
 
-  // 괄호 안의 히브리어만 제거하고, 괄호 밖에 문장 성분으로 직접 쓰인 히브리어(예: ‘תֹהוּ וָבֹהוּ’는)는 묵음 방지용으로 유지
   const clean = norm
-    .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+    .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
     .replace(/['"‘“]\s*['"’”]/g, "")
     .replace(/\(\s*\)/g, "")
     .replace(/\s+/g, " ")
@@ -651,10 +662,10 @@ function extractSentenceHebrewPairs(sentence) {
   return { clean, pairs };
 }
 
-// 본문에 직접 포함된 히브리어와 한국어가 섞여 있을 때 묵음 없이 교차 낭독
+// 본문에 직접 포함된 히브리어·헬라어와 한국어가 섞여 있을 때 묵음 없이 교차 낭독
 async function speakMixedKoHe(text, sid) {
   if (!text) return;
-  if (!/[\u0590-\u05FF]/.test(text)) {
+  if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(text)) {
     for (const c of splitTts(text, "ko")) {
       await waitPaused(sid);
       if (state.session !== sid) break;
@@ -662,7 +673,7 @@ async function speakMixedKoHe(text, sid) {
     }
     return;
   }
-  const parts = text.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF])/g);
+  const parts = text.split(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*[\u0590-\u05FF]|[\u0590-\u05FF]|[\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\s]*[\u0370-\u03FF\u1F00-\u1FFF]|[\u0370-\u03FF\u1F00-\u1FFF])/g);
   for (const part of parts) {
     if (state.session !== sid) break;
     const trimmed = part.trim();
@@ -672,6 +683,12 @@ async function speakMixedKoHe(text, sid) {
         await waitPaused(sid);
         if (state.session !== sid) break;
         await playChunk(c, "he", sid);
+      }
+    } else if (/[\u0370-\u03FF\u1F00-\u1FFF]/.test(trimmed)) {
+      for (const c of splitTts(trimmed, "el")) {
+        await waitPaused(sid);
+        if (state.session !== sid) break;
+        await playChunk(c, "el", sid);
       }
     } else {
       const cleaned = trimmed.replace(/^[()\[\]'"‘“’”.,:;\s]+|[()\[\]'"‘“’”\s]+$/g, "").trim();
@@ -689,27 +706,22 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
   if (!text) return;
   if (lang === "ko") text = stripParenHanja(text);
 
-  // ko-pron 모드 (핵심 원어 '하나님의 핵심 메시지'): 한국어 음성으로 완성도 높은 히브리어 발음과 한국어 뜻을 자연스럽게 함께 낭독
+  // ko-pron 모드 (핵심 원어 '하나님의 핵심 메시지'): 한국어 음성으로 원어 발음과 한국어 뜻을 자연스럽게 함께 낭독
   if (lang === "ko" && hebMode === "ko-pron") {
     let spoken = text
-      // 1) 따옴표 안 '한국어 뜻(히브리어[한국어 발음])' -> '한국어 발음, 한국어 뜻'
-      .replace(/([‘“'"])([^‘“'"()]{1,28}?)\s*\([^()]*[\u0590-\u05FF][^()]*\[([^\]]+)\][^()]*\)([’”'"])/g,
+      .replace(/([‘“'"])([^‘“'"()]{1,28}?)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)([’”'"])/g,
         (_, q1, ko, pron, q2) => `${q1}${pron.trim()}, ${ko.trim()}${q2}`
       )
-      // 2) 일반 '한국어(히브리어[한국어 발음])' -> '한국어 발음, 한국어' (뒤의 조사 유지)
-      .replace(/([가-힣]+)\s*\([^()]*[\u0590-\u05FF][^()]*\[([^\]]+)\][^()]*\)/g,
+      .replace(/([가-힣]+)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)/g,
         (_, ko, pron) => `${pron.trim()}, ${ko.trim()}`
       )
-      // 3) '히브리어[한국어 발음](한국어 뜻)' -> '한국어 발음, 한국어 뜻'
-      .replace(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*\s*\[([^\]]+)\]\s*\(([^()]+)\)/g,
+      .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]\s*\(([^()]+)\)/g,
         (_, pron, ko) => `${pron.trim()}, ${ko.trim()}`
       )
-      // 4) 단독 '히브리어[한국어 발음]' -> '한국어 발음'
-      .replace(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*\s*\[([^\]]+)\]/g,
+      .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]/g,
         (_, pron) => pron.trim()
       )
-      // 5) 혹시 발음 표기가 없는 괄호 히브리어만 남은 경우 정리
-      .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+      .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
       .replace(/\(\s*\)/g, "")
       .replace(/\s+/g, " ")
       .trim();
@@ -717,10 +729,10 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
     return;
   }
 
-  // skip-he 모드: 괄호 안 히브리어만 건너뛰고, 괄호 밖에 문장 성분으로 직접 나온 히브리어는 원어민 음성으로 낭독
+  // skip-he 모드: 괄호 안 원어만 건너뛰고, 괄호 밖에 문장 성분으로 직접 나온 원어는 원어민 음성으로 낭독
   if (lang === "ko" && hebMode === "skip-he") {
     const cleanedText = text
-      .replace(/\([^()]*[\u0590-\u05FF][^()]*\)/g, "")
+      .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
       .replace(/\(\s*\)/g, "")
       .replace(/\s+/g, " ")
       .trim();
@@ -728,33 +740,30 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
     return;
   }
 
-  // he-first 모드 (정통 주해 '2. 원어의 일반적인 의미'): 히브리어 원어민이 히브리어만 읽고, [한글 발음 표기]는 건너뛴 뒤 한국어 뜻만 낭독
-  if (lang === "ko" && hebMode === "he-first" && /[\u0590-\u05FF]/.test(text)) {
+  // he-first 모드 (정통 주해 '2. 원어의 일반적인 의미')
+  if (lang === "ko" && hebMode === "he-first" && /[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(text)) {
     let normalized = text
-      // 1) 모든 대괄호 한글 발음 표기 제거 (예: בָּרָא[바라](창조하셨다) -> בָּרָא (창조하셨다))
       .replace(/\s*\[[^\]]*\]/g, "")
-      // 2) 혹시 '히브리어(한글발음, 한국어 뜻)' 또는 '히브리어(한글발음 · 한국어 뜻)' 형태여도 앞의 한글발음 생략
-      .replace(/([\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*)\s*\(\s*[가-힣\s-]{1,18}\s*[,·ㆍ:/-]\s*([^()]+)\)/g, "$1 ($2)")
-      // 3) '한국어(히브리어)' 순서로 섞여 있으면 '히브리어 한국어' 순서로 재배치
+      .replace(/([\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*)\s*\(\s*[가-힣\s-]{1,18}\s*[,·ㆍ:/-]\s*([^()]+)\)/g, "$1 ($2)")
       .replace(
-        /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF][^()]*)\)/g,
+        /([가-힣]+(?:\s+[가-힣]+){0,2})\s*\(([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*)\)/g,
         (m, ko, inner) => {
-          const heb = (inner.match(/[\u0590-\u05FF][\u0590-\u05FF\s\u05BE\u05C3]*/g) || []).join(" ").trim();
-          const rest = inner.replace(/[\u0590-\u05FF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
-          if (!heb) return m;
-          return rest ? `${heb} ${ko} (${rest})` : `${heb} ${ko}`;
+          const orig = (inner.match(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*/g) || []).join(" ").trim();
+          const rest = inner.replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]+/g, " ").replace(/^[,·\s]+|[,·\s]+$/g, "").trim();
+          if (!orig) return m;
+          return rest ? `${orig} ${ko} (${rest})` : `${orig} ${ko}`;
         }
       );
     await speakMixedKoHe(normalized, sid);
     return;
   }
 
-  // 기본 ko-first 모드: 한국어 문장을 끊김 없이 끝까지 읽은 뒤, 문장 끝에서 '한국어 단어 -> 히브리어' 순으로 덧붙여 낭독
-  if (lang === "ko" && /[\u0590-\u05FF]/.test(text)) {
+  // 기본 ko-first 모드: 한국어 문장을 끝까지 읽은 뒤, 문장 끝에서 '한국어 단어 -> 원어' 순으로 덧붙여 낭독
+  if (lang === "ko" && /[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(text)) {
     const sentences = text.split(/(?<=[.?!。])\s+|\n+/).map(s => s.trim()).filter(Boolean);
     for (const sent of sentences) {
       if (state.session !== sid) break;
-      if (!/[\u0590-\u05FF]/.test(sent)) {
+      if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(sent)) {
         for (const c of splitTts(sent, "ko")) {
           await waitPaused(sid);
           if (state.session !== sid) break;
@@ -782,10 +791,10 @@ async function speak(text, lang, sid, hebMode = "ko-first") {
             if (state.session !== sid) break;
             await sleep(120, sid);
           }
-          for (const c of splitTts(pair.heb, "he")) {
+          for (const c of splitTts(pair.heb, pair.lang || getOrigLang())) {
             await waitPaused(sid);
             if (state.session !== sid) break;
-            await playChunk(c, "he", sid);
+            await playChunk(c, pair.lang || getOrigLang(), sid);
           }
           if (state.session !== sid) break;
           await sleep(220, sid);
@@ -825,7 +834,7 @@ async function speakWord(w, cardEl = null) {
   await speakCardItems(
     `원어 '${w.pron}' 발음을 낭독하고 있습니다`,
     [
-      { text: w.hebrew, lang: "he", pauseMs: 180 },
+      { text: w.hebrew, lang: getOrigLang(), pauseMs: 180 },
       { text: `${w.meaning}. ${w.desc}`, lang: "ko", hebMode: "skip-he" }
     ],
     cardEl
@@ -895,13 +904,15 @@ async function playLoop(mode, startV, startStep = null) {
         const playMsg = !step || step.type === "verse" || step.type === "msg";
         const startWordIdx = (step && step.type === "word") ? Math.max(0, Number(step.idx) || 0) : 0;
 
+        const origLang = getOrigLang(state.bookId);
+        const origLabel = origLang === "el" ? "헬라어" : "히브리어";
         if (playVerse) {
           markReading($("pajaVerseBox") || document.querySelector("#panel-paja .hero"));
-          $("pSub").textContent = `${v.verse}절 본문 · 히브리어 낭독 중`;
+          $("pSub").textContent = `${v.verse}절 본문 · ${origLabel} 낭독 중`;
           await speak(v.korean, "ko", sid);
           if (state.session !== sid) break;
           await sleep(200, sid);
-          await speak(v.hebrew, "he", sid);
+          await speak(v.hebrew, origLang, sid);
           if (state.session !== sid) break;
           await sleep(200, sid);
         }
@@ -922,7 +933,7 @@ async function playLoop(mode, startV, startStep = null) {
             const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
             $("pSub").textContent = `${v.verse}절 원어 '${koPron || w.meaning || ""}' 풀이 중`;
             if (w.hebrew) {
-              await speak(w.hebrew, "he", sid);
+              await speak(w.hebrew, origLang, sid);
               if (state.session !== sid) break;
               await sleep(160, sid);
             }
@@ -972,7 +983,7 @@ async function playLoop(mode, startV, startStep = null) {
                 const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
                 $("pSub").textContent = `${v.verse}절 2. 원어 '${koPron || w.meaning || ""}'`;
                 if (w.hebrew) {
-                  await speak(w.hebrew, "he", sid);
+                  await speak(w.hebrew, getOrigLang(state.bookId), sid);
                   if (state.session !== sid) break;
                   await sleep(140, sid);
                 }

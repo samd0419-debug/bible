@@ -102,8 +102,12 @@ function ensureLeafletMap() {
     const wideAtlasLayer = L.layerGroup();
     const wideRegions = [
       ["애 굽", 29.8, 31.2],
-      ["가나안", 31.9, 35.2],
-      ["아 람", 34.2, 37.5],
+      ["가나안 · 유대", 31.9, 35.2],
+      ["수리아", 35.2, 37.2],
+      ["소아시아", 38.8, 30.8],
+      ["마게도냐", 41.0, 22.8],
+      ["아가야", 37.7, 22.4],
+      ["이탈리아", 42.3, 13.5],
       ["앗수르", 36.2, 43.2],
       ["바벨론", 32.4, 44.5],
       ["페르시아", 32.2, 49.0]
@@ -247,10 +251,13 @@ function renderMapModal() {
   const b = getBook();
   $("mapModalTitle").textContent = mapViewMode === "atlas"
     ? "구약 주요 성지 지도 · 역사"
-    : `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
+    : mapViewMode === "nt_atlas"
+      ? "신약 · 바울 전도여행 지도 · 역사"
+      : `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
 
   $("btnMapPassage").classList.toggle("active", mapViewMode === "passage");
   $("btnMapAtlas").classList.toggle("active", mapViewMode === "atlas");
+  $("btnMapNtAtlas")?.classList.toggle("active", mapViewMode === "nt_atlas");
   $("btnReMap").style.visibility = mapViewMode === "passage" ? "visible" : "hidden";
 
   if (mapViewMode === "atlas") {
@@ -261,6 +268,17 @@ function renderMapModal() {
       </div>`;
     renderPlaceCards(OT_ATLAS);
     plotPlacesOnMap(OT_ATLAS);
+    return;
+  }
+
+  if (mapViewMode === "nt_atlas") {
+    $("mapOverviewBox").innerHTML = `
+      <div class="map-overview">
+        <h4>신약 성경 · 바울 전도여행 주요 성지</h4>
+        예수님의 갈릴리·예루살렘 사역지와 사도 바울이 지중해 전역으로 복음을 전한 주요 선교 거점을 지도와 함께 살펴보실 수 있습니다.
+      </div>`;
+    renderPlaceCards(NT_ATLAS);
+    plotPlacesOnMap(NT_ATLAS);
     return;
   }
 
@@ -325,6 +343,7 @@ function initMapEvents() {
   $("mapModal").addEventListener("click", (e) => { if (e.target === $("mapModal")) closeMapModal(); });
   $("btnMapPassage").addEventListener("click", () => { mapViewMode = "passage"; renderMapModal(); });
   $("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; renderMapModal(); });
+  $("btnMapNtAtlas")?.addEventListener("click", () => { mapViewMode = "nt_atlas"; renderMapModal(); });
   $("btnReMap").addEventListener("click", async () => {
     const v = getVerse();
     if (!v) return;

@@ -1,18 +1,16 @@
 {
-  "id": "/bible/",
-  "name": "다바르 구약 원어 성경",
-  "short_name": "다바르",
-  "description": "일반 성도를 위한 구약 히브리어 원문(WLC) · 개역한글(KRV) · 핵심 원어 · 정통 주해 · 음성 통독 앱",
-  "lang": "ko",
-  "start_url": "./index.html",
+  "name": "다바르 · 로고스 — 구약·신약 원어 성경",
+  "short_name": "다바르·로고스",
+  "description": "구약 히브리어(WLC) · 신약 헬라어(TR) · 개역한글 · 정통 주해 · 음성 통독",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0a0e14",
   "theme_color": "#0a0e14",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
+      "src": "./icon.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }

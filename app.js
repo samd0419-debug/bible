@@ -9,8 +9,11 @@ const chapterCache = {};
 const syncedSharedKeys = new Set();
 let autoTimer = null;
 let isAdmin = false;
+let preferredNtTrans = "TR";
+let progFilter = "all"; // "all" | "ot" | "nt"
 
 const state = {
+  testament: "ot",
   bookId: 1, chapter: 1, verse: 1, verses: [],
   tab: "read", playMode: "korean", speed: 1.0,
   playing: false, paused: false, session: 0
@@ -87,6 +90,16 @@ function openCover() {
   document.body.classList.add("cover-open");
 }
 $("btnEnterApp").addEventListener("click", () => closeCover());
+$("btnEnterOT")?.addEventListener("click", () => {
+  const pos = loadTestamentPos("ot");
+  closeCover("read");
+  loadChapter(pos.b, pos.c, pos.v, true, false);
+});
+$("btnEnterNT")?.addEventListener("click", () => {
+  const pos = loadTestamentPos("nt");
+  closeCover("read");
+  loadChapter(pos.b, pos.c, pos.v, true, false);
+});
 
 // 상단 다바르 로고: 짧게 탭하면 커버 화면, 1.2초 길게 누르면 관리자 인증
 let homePressTimer = null;
@@ -163,7 +176,24 @@ function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
 }
 
 function savePos() {
-  try { localStorage.setItem("davar_pos", JSON.stringify({ b: state.bookId, c: state.chapter, v: state.verse })); } catch {}
+  const obj = { b: state.bookId, c: state.chapter, v: state.verse };
+  try {
+    localStorage.setItem("davar_pos", JSON.stringify(obj));
+    localStorage.setItem(isNtBook(state.bookId) ? "davar_pos_nt" : "davar_pos_ot", JSON.stringify(obj));
+  } catch {}
+}
+
+function loadTestamentPos(testament) {
+  const key = testament === "nt" ? "davar_pos_nt" : "davar_pos_ot";
+  const def = testament === "nt" ? { b: 40, c: 1, v: 1 } : { b: 1, c: 1, v: 1 };
+  try {
+    const r = JSON.parse(localStorage.getItem(key));
+    if (r && Number(r.b)) {
+      const bObj = getBook(r.b);
+      if (bObj && bObj.testament === testament) return { b: bObj.id, c: Number(r.c) || 1, v: Number(r.v) || 1 };
+    }
+  } catch {}
+  return def;
 }
 
 // --- 글자 크기 조절 ---
@@ -368,13 +398,21 @@ function setChapterRead(bookId, chapter, done) {
 }
 
 function getProgressStats() {
-  let done = 0;
+  let otDone = 0, ntDone = 0;
   for (const b of BOOKS) {
     const arr = readProgress[String(b.id)];
-    if (Array.isArray(arr)) done += arr.filter(c => c >= 1 && c <= b.chapters).length;
+    if (!Array.isArray(arr)) continue;
+    const cnt = arr.filter(c => c >= 1 && c <= b.chapters).length;
+    if (b.testament === "nt") ntDone += cnt;
+    else otDone += cnt;
   }
-  const pct = TOTAL_OT_CHAPTERS ? (done / TOTAL_OT_CHAPTERS) * 100 : 0;
-  return { done, total: TOTAL_OT_CHAPTERS, left: TOTAL_OT_CHAPTERS - done, pct };
+  const done = otDone + ntDone;
+  const pct = TOTAL_BIBLE_CHAPTERS ? (done / TOTAL_BIBLE_CHAPTERS) * 100 : 0;
+  return {
+    done, total: TOTAL_BIBLE_CHAPTERS, left: TOTAL_BIBLE_CHAPTERS - done, pct,
+    otDone, otTotal: TOTAL_OT_CHAPTERS,
+    ntDone, ntTotal: TOTAL_NT_CHAPTERS
+  };
 }
 
 function updateChapterCompleteBtn() {
@@ -391,7 +429,9 @@ function updateProgressUi() {
   const st = getProgressStats();
   const pctStr = st.pct >= 10 || st.pct === 0 ? st.pct.toFixed(0) : st.pct.toFixed(1);
   if ($("hdrProgPct")) $("hdrProgPct").textContent = `${pctStr}%`;
-  if ($("coverProgText")) $("coverProgText").textContent = `${st.done} / ${st.total}장 (${st.pct.toFixed(1)}%) ›`;
+  if ($("coverProgText")) $("coverProgText").textContent = `${st.done.toLocaleString()} / ${st.total.toLocaleString()}장 (${st.pct.toFixed(1)}%) ›`;
+  if ($("coverOtProg")) $("coverOtProg").textContent = `${st.otDone} / ${st.otTotal}장`;
+  if ($("coverNtProg")) $("coverNtProg").textContent = `${st.ntDone} / ${st.ntTotal}장`;
   updateChapterCompleteBtn();
   if ($("progModal")?.classList.contains("open")) renderProgressModal();
 }
@@ -399,11 +439,22 @@ function updateProgressUi() {
 function renderProgressModal() {
   const st = getProgressStats();
   $("progPctBig").textContent = `${st.pct.toFixed(1)}%`;
-  $("progCounts").textContent = `읽은 장 ${st.done} / 전체 ${st.total}장 · 남은 장 ${st.left}장`;
+  $("progCounts").textContent = `읽은 장 ${st.done.toLocaleString()} / 전체 ${st.total.toLocaleString()}장 · 남은 장 ${st.left.toLocaleString()}장`;
+  if ($("progSubStats")) {
+    $("progSubStats").textContent = `구약 ${st.otDone} / ${st.otTotal}장 · 신약 ${st.ntDone} / ${st.ntTotal}장`;
+  }
   $("progBarFill").style.width = `${Math.min(100, st.pct)}%`;
   $("btnProgResume").textContent = `마지막 위치에서 이어 읽어 보세요 (${getBook().name} ${state.chapter}:${state.verse})`;
 
-  $("bookProgList").innerHTML = BOOKS.map(b => {
+  document.querySelectorAll("#progFilterTabs .pf-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.pfilter === progFilter);
+  });
+
+  const filteredBooks = progFilter === "all"
+    ? BOOKS
+    : BOOKS.filter(b => b.testament === progFilter);
+
+  $("bookProgList").innerHTML = filteredBooks.map(b => {
     const arr = Array.isArray(readProgress[String(b.id)]) ? readProgress[String(b.id)] : [];
     const doneCnt = arr.filter(c => c >= 1 && c <= b.chapters).length;
     const leftCnt = b.chapters - doneCnt;
@@ -586,7 +637,120 @@ function hebrewToKoreanPron(heb) {
   return words.map(translitWord).filter(Boolean).join(" ");
 }
 
-// 단어 객체에서 순수 한글 발음을 보장 (빈칸이나 영문 로마자 [vayya'al]/[vayehi] 자동 한글화)
+
+// --- 코이네 헬라어 → 한글 발음 자동 변환기 (빈 발음·영문 발음기호 완벽 차단) ---
+function greekToKoreanPron(grk) {
+  if (!grk) return "";
+  const s = String(grk).normalize("NFD");
+  const words = s.split(/[\s,;·.!?«»"'()\[\]—–-]+/).filter(Boolean);
+  if (!words.length) return "";
+
+  const ROUGH = "\u0314";
+  const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+  const JONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const makeH = (cho, jung, jong = "") =>
+    String.fromCharCode(0xAC00 + CHO.indexOf(cho) * 21 * 28 + JUNG.indexOf(jung) * 28 + JONG.indexOf(jong));
+
+  const VOWELS = new Set(["α","ε","η","ι","ο","υ","ω"]);
+  const CONS_MAP = {
+    "β":"ㅂ","γ":"ㄱ","δ":"ㄷ","ζ":"ㅈ","θ":"ㅌ",
+    "κ":"ㅋ","λ":"ㄹ","μ":"ㅁ","ν":"ㄴ","π":"ㅍ",
+    "ρ":"ㄹ","σ":"ㅅ","ς":"ㅅ","τ":"ㅌ","φ":"ㅍ","χ":"ㅋ"
+  };
+  const V_MAP = { "α":"ㅏ","ε":"ㅔ","η":"ㅔ","ι":"ㅣ","ο":"ㅗ","υ":"ㅜ","ω":"ㅗ" };
+
+  const translitWord = (word) => {
+    const letters = [];
+    for (const ch of word) {
+      if (ch >= "\u0370" && ch <= "\u03FF") {
+        letters.push([ch.toLowerCase(), false]);
+      } else if (ch === ROUGH && letters.length) {
+        letters[letters.length - 1][1] = true;
+      }
+    }
+    if (!letters.length) return "";
+
+    const tokens = [];
+    const n = letters.length;
+    for (let i = 0; i < n; i++) {
+      const [ch, rough] = letters[i];
+      const nxt = i + 1 < n ? letters[i + 1][0] : "";
+      const nxtRough = i + 1 < n ? letters[i + 1][1] : false;
+      const pair = ch + nxt;
+
+      if (pair === "αι" || pair === "ει" || pair === "οι" || pair === "ου" || pair === "αυ" || pair === "ευ" || pair === "ηυ" || pair === "υι") {
+        if (rough || nxtRough) tokens.push(["C", "ㅎ"]);
+        if (pair === "αι") { tokens.push(["V", "ㅏ"]); tokens.push(["V", "ㅣ"]); }
+        else if (pair === "ει") { tokens.push(["V", "ㅔ"]); tokens.push(["V", "ㅣ"]); }
+        else if (pair === "οι") { tokens.push(["V", "ㅗ"]); tokens.push(["V", "ㅣ"]); }
+        else if (pair === "ου") tokens.push(["V", "ㅜ"]);
+        else if (pair === "αυ") { tokens.push(["V", "ㅏ"]); tokens.push(["V", "ㅜ"]); }
+        else if (pair === "ευ" || pair === "ηυ") { tokens.push(["V", "ㅔ"]); tokens.push(["V", "ㅜ"]); }
+        else if (pair === "υι") tokens.push(["V", "ㅟ"]);
+        i++;
+        continue;
+      }
+
+      if (ch === "γ" && (nxt === "γ" || nxt === "κ" || nxt === "χ" || nxt === "ξ")) {
+        tokens.push(["NG", "ㅇ"]);
+        continue;
+      }
+      if (ch === "ξ") { tokens.push(["C", "ㅋ"]); tokens.push(["C", "ㅅ"]); continue; }
+      if (ch === "ψ") { tokens.push(["C", "ㅍ"]); tokens.push(["C", "ㅅ"]); continue; }
+      if (VOWELS.has(ch)) {
+        if (rough) tokens.push(["C", "ㅎ"]);
+        tokens.push(["V", V_MAP[ch]]);
+        continue;
+      }
+      if (CONS_MAP[ch]) tokens.push(["C", CONS_MAP[ch]]);
+    }
+
+    const out = [];
+    const m = tokens.length;
+    for (let j = 0; j < m; j++) {
+      const [kind, val] = tokens[j];
+      const nxt = j + 1 < m ? tokens[j + 1] : null;
+      if (kind === "NG") {
+        if (out.length) {
+          const prevCode = out[out.length - 1].charCodeAt(0);
+          if (prevCode >= 0xAC00 && prevCode <= 0xD7A3 && (prevCode - 0xAC00) % 28 === 0) {
+            out[out.length - 1] = String.fromCharCode(prevCode + JONG.indexOf("ㅇ"));
+          }
+        }
+        continue;
+      }
+      if (kind === "C") {
+        if (nxt && nxt[0] === "V") {
+          out.push(makeH(val, nxt[1]));
+          j++;
+          continue;
+        }
+        if ((val === "ㄴ" || val === "ㅁ" || val === "ㄹ") && out.length) {
+          const prevCode = out[out.length - 1].charCodeAt(0);
+          if (prevCode >= 0xAC00 && prevCode <= 0xD7A3 && (prevCode - 0xAC00) % 28 === 0) {
+            out[out.length - 1] = String.fromCharCode(prevCode + JONG.indexOf(val));
+            continue;
+          }
+        }
+        out.push(makeH(val, "ㅡ"));
+        continue;
+      }
+      if (kind === "V") out.push(makeH("ㅇ", val));
+    }
+    return out.join("");
+  };
+
+  return words.map(translitWord).filter(Boolean).join(" ");
+}
+
+function origToKoreanPron(origText) {
+  if (!origText) return "";
+  if (/[\u0370-\u03FF\u1F00-\u1FFF]/.test(origText)) return greekToKoreanPron(origText);
+  return hebrewToKoreanPron(origText);
+}
+
+// 단어 객체에서 순수 한글 발음을 보장 (빈칸이나 영문 로마자 자동 한글화 · 히브리어/헬라어 공통)
 function ensureKoreanPron(wordObj) {
   if (!wordObj) return "";
   const raw = String(
@@ -603,7 +767,7 @@ function ensureKoreanPron(wordObj) {
     if (/[가-힣]/.test(koOnly)) return koOnly;
   }
   if (wordObj.hebrew) {
-    return hebrewToKoreanPron(wordObj.hebrew);
+    return origToKoreanPron(wordObj.hebrew);
   }
   return raw;
 }
@@ -613,7 +777,7 @@ function normalizeAiResult(mode, data, vObj) {
   if (!data || typeof data !== "object") return data;
   if (mode === "paja") {
     if (!/[가-힣]/.test(String(data.fullPronunciation || "")) && vObj?.hebrew) {
-      data.fullPronunciation = hebrewToKoreanPron(vObj.hebrew);
+      data.fullPronunciation = origToKoreanPron(vObj.hebrew);
     }
     if (Array.isArray(data.keyWords)) {
       data.keyWords.forEach(w => {
@@ -659,16 +823,36 @@ function getRefUrl(refText, bObj, chapter, verse) {
 }
 
 function getVerifyLinks(bObj, chapter, verse) {
+  const isNt = bObj?.testament === "nt" || Number(bObj?.id) >= 40;
   const bhUrl = `https://biblehub.com/interlinear/${bObj.slug}/${chapter}-${verse}.htm`;
   const bhCom = `https://biblehub.com/commentaries/${bObj.slug}/${chapter}-${verse}.htm`;
+  const langLbl = isNt ? "헬라어" : "히브리어";
+  const commLbl = isNt ? "Matthew Henry · Calvin 등" : "Keil &amp; Delitzsch 등";
   return `
     <div class="ext-links">
-      <a class="ext-link" href="${bhUrl}" target="_blank" rel="noopener">📖 BibleHub 히브리어 원어·스트롱 대조 ↗</a>
-      <a class="ext-link" href="${bhCom}" target="_blank" rel="noopener">📚 정통 주석서 원문 대조(Keil &amp; Delitzsch 등) ↗</a>
+      <a class="ext-link" href="${bhUrl}" target="_blank" rel="noopener">📖 BibleHub ${langLbl} 원어·스트롱 대조 ↗</a>
+      <a class="ext-link" href="${bhCom}" target="_blank" rel="noopener">📚 정통 주석서 원문 대조(${commLbl}) ↗</a>
     </div>`;
 }
 
-// --- 성경 로드 ---
+// --- 성경 로드 (구약 39권 WLC + 신약 27권 헬라어 TR/TISCH 자동 지원) ---
+function fillBooks(testament, selectedBookId = null) {
+  const t = testament === "nt" ? "nt" : "ot";
+  state.testament = t;
+  document.body.classList.toggle("is-nt", t === "nt");
+  document.querySelectorAll("#testamentToggle .tt-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.testament === t);
+  });
+  const list = BOOKS.filter(b => b.testament === t);
+  $("selBook").innerHTML = list.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+  if (selectedBookId && list.some(b => b.id === Number(selectedBookId))) {
+    $("selBook").value = String(selectedBookId);
+  }
+  if ($("chkHebLabel")) {
+    $("chkHebLabel").textContent = t === "nt" ? "헬라어 함께 보기" : "히브리어 함께 보기";
+  }
+}
+
 function fillChapters(bookId) {
   const b = getBook(bookId);
   $("selChapter").innerHTML = Array.from({ length: b.chapters }, (_, i) => `<option value="${i+1}">${i+1}장</option>`).join("");
@@ -679,15 +863,39 @@ function fillVerses(cnt, target) {
   $("selVerse").value = Math.min(Math.max(1, target), cnt);
 }
 
+async function fetchOriginalChapter(bookId, chapter) {
+  if (Number(bookId) < 40) {
+    const r = await fetch(`https://bolls.life/get-text/WLC/${bookId}/${chapter}/`);
+    if (!r.ok) throw new Error("WLC fetch failed");
+    return await r.json();
+  }
+  // 신약 헬라어 원문: 개역한글 절 번호와 일치하는 TR(Textus Receptus) 우선, 실패 시 TISCH/SBLGNT/BYZ 자동 폴백
+  const candidates = Array.from(new Set([preferredNtTrans, "TR", "TISCH", "SBLGNT", "BYZ"]));
+  for (const code of candidates) {
+    try {
+      const r = await fetch(`https://bolls.life/get-text/${code}/${bookId}/${chapter}/`);
+      if (r.ok) {
+        const list = await r.json();
+        if (Array.isArray(list) && list.length > 0) {
+          preferredNtTrans = code;
+          return list;
+        }
+      }
+    } catch {}
+  }
+  return [];
+}
+
 async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keepPlay = false) {
   if (!keepPlay) stopAudio();
   state.bookId = Number(bookId);
   state.chapter = Number(chapter);
   const b = getBook();
 
-  $("selBook").value = state.bookId;
+  fillBooks(b.testament, state.bookId);
+  $("selBook").value = String(state.bookId);
   fillChapters(state.bookId);
-  $("selChapter").value = state.chapter;
+  $("selChapter").value = String(state.chapter);
   $("readTitle").textContent = `${b.name} ${state.chapter}장`;
   $("stickyBibleLabel").textContent = `${b.name} ${state.chapter}장`;
 
@@ -695,16 +903,17 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
   if (!chapterCache[ck]) {
     $("verseList").innerHTML = `<div class="empty-box"><span class="spin"></span>성경 본문을 불러오고 있습니다...</div>`;
     try {
-      const [hRes, kRes] = await Promise.all([
-        fetch(`https://bolls.life/get-text/WLC/${state.bookId}/${state.chapter}/`),
+      const [hList, kRes] = await Promise.all([
+        fetchOriginalChapter(state.bookId, state.chapter).catch(() => []),
         fetch(`https://bolls.life/get-text/KRV/${state.bookId}/${state.chapter}/`)
       ]);
-      if (!hRes.ok || !kRes.ok) throw new Error();
-      const [hList, kList] = await Promise.all([hRes.json(), kRes.json()]);
-      const clean = s => (s || "").replace(/<[^>]*>?/gm, "").trim();
-      chapterCache[ck] = hList.map((h, i) => {
-        const k = kList.find(x => x.verse === h.verse) || kList[i] || {};
-        return { verse: h.verse, hebrew: clean(h.text), korean: clean(k.text) };
+      if (!kRes.ok) throw new Error();
+      const kList = await kRes.json();
+      const clean = s => (s || "").replace(/<[^>]*>?/gm, "").replace(/\s+/g, " ").trim();
+      const cleanOrig = s => clean(s).replace(/\b[GH]\d+\b/g, "").replace(/\s+/g, " ").trim();
+      chapterCache[ck] = kList.map((k, i) => {
+        const h = (Array.isArray(hList) ? hList.find(x => x.verse === k.verse) || hList[i] : null) || {};
+        return { verse: k.verse, hebrew: cleanOrig(h.text), korean: clean(k.text) };
       });
     } catch {
       const msg = !navigator.onLine
@@ -747,6 +956,10 @@ async function nextChapter(sid) {
 // --- 렌더링 ---
 function renderList() {
   const showHeb = $("chkHeb").checked;
+  const isNt = isNtBook(state.bookId);
+  const origLang = isNt ? "el" : "he";
+  const origDir = isNt ? "ltr" : "rtl";
+  const origCls = isNt ? "v-heb is-greek" : "v-heb";
   $("verseList").innerHTML = state.verses.map(v => {
     const isSel = v.verse === state.verse;
     const isPlaying = state.playing && state.playMode === "korean" && v.verse === state.verse;
@@ -763,7 +976,7 @@ function renderList() {
         </div>
       </div>
       <div class="v-kor">${renderHlText(v.korean, koId)}</div>
-      ${showHeb ? `<div class="v-heb" lang="he">${renderHlText(v.hebrew, heId)}</div>` : ""}
+      ${showHeb && v.hebrew ? `<div class="${origCls}" lang="${origLang}" dir="${origDir}">${renderHlText(v.hebrew, heId)}</div>` : ""}
     </div>`;
   }).join("");
 }
@@ -821,9 +1034,19 @@ function renderPaja() {
   const v = getVerse();
   if (!v) return;
   const b = getBook(), k = `${state.bookId}-${state.chapter}-${v.verse}`;
+  const isNt = b.testament === "nt";
+  const origLang = isNt ? "el" : "he";
+  const origDir = isNt ? "ltr" : "rtl";
+  const origName = isNt ? "헬라어" : "히브리어";
+  const srcTag = isNt ? "TR · KRV" : "WLC · KRV";
+  const grkCls = isNt ? " is-greek" : "";
+
   const _pajaSaved = getSaved("paja", v);
   $("pajaTitle").innerHTML = `${escapeHtml(b.name)} ${state.chapter}:${v.verse} 핵심 원어${_pajaSaved?.verifiedByAdmin ? `<span class="verified-badge">✓ 검수 완료</span>` : ""}`;
   $("pajaKor").innerHTML = renderHlText(v.korean, `paja-${k}-kor`);
+  $("pajaHeb").className = `hero-heb${grkCls}`;
+  $("pajaHeb").setAttribute("lang", origLang);
+  $("pajaHeb").setAttribute("dir", origDir);
   $("pajaHeb").innerHTML = renderHlText(v.hebrew, `paja-${k}-heb`);
 
   const loading = inFlight.paja.has(k);
@@ -834,7 +1057,7 @@ function renderPaja() {
   if (data) {
     const fullPron = /[가-힣]/.test(String(data.fullPronunciation || ""))
       ? data.fullPronunciation
-      : hebrewToKoreanPron(v.hebrew);
+      : origToKoreanPron(v.hebrew);
     $("pajaPron").textContent = fullPron || "";
     const words = Array.isArray(data.keyWords) ? data.keyWords : [];
 
@@ -857,14 +1080,14 @@ function renderPaja() {
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                 ${escapeHtml(koPron)}
               </span>
-              <span class="w-heb" lang="he">${escapeHtml(w.hebrew)}</span>
+              <span class="w-heb${grkCls}" lang="${origLang}" dir="${origDir}">${escapeHtml(w.hebrew)}</span>
             </div>
             <div class="w-mean">${renderHlText(w.meaning, `paja-${k}-w${i}-m`)}</div>
             ${Array.isArray(w.parts) && w.parts.length ? `
               <div class="w-paja-box">
                 <div class="w-paja-lbl">어근 · 형태소 분해</div>
                 <div class="w-parts">
-                  ${w.parts.map((pt, pi) => `${pi > 0 ? `<span class="w-plus">+</span>` : ""}<span class="w-part"><span class="w-part-he" lang="he" dir="rtl">${escapeHtml(pt.hebrew || "")}</span><span class="w-part-ko">${escapeHtml(pt.meaning || "")}</span>${pt.role ? `<span class="w-part-role">(${escapeHtml(pt.role)})</span>` : ""}</span>`).join("")}
+                  ${w.parts.map((pt, pi) => `${pi > 0 ? `<span class="w-plus">+</span>` : ""}<span class="w-part"><span class="w-part-he${grkCls}" lang="${origLang}" dir="${origDir}">${escapeHtml(pt.hebrew || "")}</span><span class="w-part-ko">${escapeHtml(pt.meaning || "")}</span>${pt.role ? `<span class="w-part-role">(${escapeHtml(pt.role)})</span>` : ""}</span>`).join("")}
                 </div>
               </div>` : ""}
             ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
@@ -873,13 +1096,13 @@ function renderPaja() {
         }).join("")}
       </div>
       <div class="basis-box">
-        <h4>학습 안내 및 원문 대조 (WLC · KRV)</h4>
-        <p>이 원어 풀이는 히브리어 원문(WLC)과 개역한글(KRV)을 바탕으로 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다. 사전 원문이나 스트롱 번호를 직접 대조하려면 아래 링크를 참고하세요.</p>
+        <h4>학습 안내 및 원문 대조 (${srcTag})</h4>
+        <p>이 원어 풀이는 ${origName} 원문과 개역한글(KRV)을 바탕으로 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다. 사전 원문이나 스트롱 번호를 직접 대조하려면 아래 링크를 참고하세요.</p>
         ${getVerifyLinks(b, state.chapter, v.verse)}
       </div>`;
   } else if (loading) {
     $("pajaPron").innerHTML = `<span class="spin"></span>핵심 원어 정리 중...`;
-    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>히브리어 원문(WLC)에서 핵심 단어를 선별해 쉽게 정리하고 있습니다...</div>`;
+    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>${origName} 원문에서 핵심 단어를 선별해 쉽게 정리하고 있습니다...</div>`;
   } else {
     $("pajaPron").textContent = "";
     $("pajaBody").innerHTML = isAdmin
@@ -925,6 +1148,11 @@ function renderTheo() {
   const v = getVerse();
   if (!v) return;
   const b = getBook(), k = `${state.bookId}-${state.chapter}-${v.verse}`;
+  const isNt = b.testament === "nt";
+  const origLang = isNt ? "el" : "he";
+  const origDir = isNt ? "ltr" : "rtl";
+  const srcTag = isNt ? "TR · KRV" : "WLC · KRV";
+  const grkCls = isNt ? " is-greek" : "";
   const _theoSaved = getSaved("theology", v);
   $("theoTitle").innerHTML = `${escapeHtml(b.name)} ${state.chapter}:${v.verse} 정통 주해${_theoSaved?.verifiedByAdmin ? `<span class="verified-badge">✓ 검수 완료</span>` : ""}`;
   $("theoKor").innerHTML = renderHlText(v.korean, `theo-${k}-kor`);
@@ -953,7 +1181,7 @@ function renderTheo() {
                 return `
                 <div class="g-item tap-speak" id="theo-g-${i}" data-gidx="${i}" title="탭하면 이 단어부터 이어서 자동으로 들을 수 있습니다">
                   <div class="g-head">
-                    <span class="g-heb" lang="he" dir="rtl">${escapeHtml(w.hebrew || "")}</span>
+                    <span class="g-heb${grkCls}" lang="${origLang}" dir="${origDir}">${escapeHtml(w.hebrew || "")}</span>
                     ${koPron ? `<span class="g-pron">[${escapeHtml(koPron)}]</span>` : ""}
                     ${w.meaning ? `<span class="g-mean">(${escapeHtml(w.meaning)})</span>` : ""}
                     <span class="tap-badge" style="margin-left:auto;">${ICON_SPK}</span>
@@ -969,7 +1197,7 @@ function renderTheo() {
         </div>
         ${appSec}
         <div class="basis-box" style="margin-top:0;">
-          <h4>참고 주석 및 문헌 · 원문 대조 (WLC · KRV)</h4>
+          <h4>참고 주석 및 문헌 · 원문 대조 (${srcTag})</h4>
           ${Array.isArray(data.references) && data.references.length
             ? `<div style="margin:2px 0 9px;">${data.references.map(r => `<a class="badge" href="${getRefUrl(r, b, state.chapter, v.verse)}" target="_blank" rel="noopener">📚 ${escapeHtml(r)} ↗</a>`).join("")}</div>`
             : ""}
@@ -1230,12 +1458,13 @@ function requestAi(mode, b, c, vObj, opts = {}) {
     const comm = mode === "theology"
       ? await fetchPublicCommentary(b, c, vObj.verse).catch(() => ({ text: "", sources: [] }))
       : { text: "", sources: [] };
-    let res = await callAi(makePrompt(mode, ref, vObj, ctxText, comm.text, instruction));
+    const isNt = isNtBook(b);
+    let res = await callAi(makePrompt(mode, ref, vObj, ctxText, comm.text, instruction, isNt));
 
     // 정통 주해 2단계 교차 검증 (실패 시 1단계 초안으로 안전 폴백)
     if (mode === "theology" && res && ctxText) {
       try {
-        const verified = await callAi(makeVerifyPrompt(ref, vObj, ctxText, res));
+        const verified = await callAi(makeVerifyPrompt(ref, vObj, ctxText, res, isNt));
         if (verified && typeof verified.intent === "string" && verified.intent.trim()) {
           res = verified;
           res._verified = true;
@@ -1327,6 +1556,14 @@ document.querySelectorAll(".mp-btn").forEach(b => b.addEventListener("click", ()
 }));
 
 $("chkHeb").addEventListener("change", renderList);
+$("testamentToggle")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".tt-btn");
+  if (!btn) return;
+  const target = btn.dataset.testament;
+  if (target === state.testament) return;
+  const pos = loadTestamentPos(target);
+  loadChapter(pos.b, pos.c, pos.v, true, false);
+});
 $("selBook").addEventListener("change", () => { fillChapters($("selBook").value); loadChapter($("selBook").value, 1, 1); });
 $("selChapter").addEventListener("change", () => loadChapter($("selBook").value, $("selChapter").value, 1));
 $("selVerse").addEventListener("change", () => selectVerse($("selVerse").value, true, false));
@@ -1549,8 +1786,14 @@ $("btnCoverProg").addEventListener("click", openProgressModal);
 $("btnCloseProg").addEventListener("click", closeProgressModal);
 $("progModal").addEventListener("click", (e) => { if (e.target === $("progModal")) closeProgressModal(); });
 $("btnProgResume").addEventListener("click", () => { closeProgressModal(); closeCover("read"); });
+$("progFilterTabs")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".pf-btn");
+  if (!btn) return;
+  progFilter = btn.dataset.pfilter || "all";
+  renderProgressModal();
+});
 $("btnResetAllProg").addEventListener("click", () => {
-  if (confirm("구약 39권 통독 기록을 모두 초기화할까요?")) {
+  if (confirm("성경 66권 통독 기록을 모두 초기화할까요?")) {
     readProgress = {};
     saveProgress();
     updateProgressUi();
@@ -1766,6 +2009,10 @@ function openAdminEditModal(mode) {
   const data = getSaved(mode, v) || {};
   adminEditCtx = { mode, bookId: state.bookId, chapter: state.chapter, verse: v.verse, vObj: v, orig: JSON.parse(JSON.stringify(data)) };
 
+  const isNt = b.testament === "nt";
+  const origLang = isNt ? "el" : "he";
+  const origDir = isNt ? "ltr" : "rtl";
+  const origPh = isNt ? "헬라어" : "히브리어";
   const modeLabel = mode === "paja" ? "핵심 원어" : "정통 주해";
   $("adminEditTitle").textContent = `${b.name} ${state.chapter}:${v.verse} ${modeLabel} 수정`;
   $("aeInstrInput").value = "";
@@ -1786,7 +2033,7 @@ function openAdminEditModal(mode) {
         ${gWords.length ? gWords.map((w, i) => `
           <div class="ae-word-box" data-ae-gw="${i}">
             <div class="ae-word-row">
-              <input class="ae-input" data-f="hebrew" dir="rtl" lang="he" value="${escapeHtml(w.hebrew || "")}" placeholder="히브리어" />
+              <input class="ae-input" data-f="hebrew" dir="${origDir}" lang="${origLang}" value="${escapeHtml(w.hebrew || "")}" placeholder="${origPh}" />
               <input class="ae-input" data-f="pron" value="${escapeHtml(ensureKoreanPron(w))}" placeholder="한글 발음" />
               <input class="ae-input" data-f="meaning" value="${escapeHtml(w.meaning || "")}" placeholder="한글 뜻" />
             </div>
@@ -1823,7 +2070,7 @@ function openAdminEditModal(mode) {
         ${kWords.length ? kWords.map((w, i) => `
           <div class="ae-word-box" data-ae-kw="${i}">
             <div class="ae-word-row">
-              <input class="ae-input" data-f="hebrew" dir="rtl" lang="he" value="${escapeHtml(w.hebrew || "")}" placeholder="히브리어" />
+              <input class="ae-input" data-f="hebrew" dir="${origDir}" lang="${origLang}" value="${escapeHtml(w.hebrew || "")}" placeholder="${origPh}" />
               <input class="ae-input" data-f="pron" value="${escapeHtml(ensureKoreanPron(w))}" placeholder="한글 발음" />
               <input class="ae-input" data-f="meaning" value="${escapeHtml(w.meaning || "")}" placeholder="한글 뜻" />
             </div>
@@ -1945,10 +2192,11 @@ initPlaybackSpeed();
 applyFontStep();
 updateOnlineStatus();
 updateProgressUi();
-$("selBook").innerHTML = BOOKS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
 let saved = { b: 1, c: 1, v: 1 };
-try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r) saved = r; } catch {}
-loadChapter(saved.b, saved.c, saved.v, true, false);
+try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r && Number(r.b)) saved = r; } catch {}
+const savedBookObj = getBook(saved.b);
+fillBooks(savedBookObj.testament, savedBookObj.id);
+loadChapter(savedBookObj.id, saved.c || 1, saved.v || 1, true, false);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

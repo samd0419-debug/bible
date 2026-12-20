@@ -1578,7 +1578,7 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   .hero-heb { font-size: calc(1.55rem * var(--fs)); }
   .bible-now-label, #readCount { display: none; }
   .sticky-inner { padding: 7px 12px 8px; gap: 6px; }
-  .nav-bar { width: 100%; display: grid; grid-template-columns: 1.4fr 0.85fr 0.85fr auto auto; gap: 5px; }
+  .nav-bar { width: 100%; display: grid; grid-template-columns: auto 1.35fr 0.8fr 0.8fr auto auto; gap: 4px; }
   select { font-size: 15px; padding: 5px 6px; min-height: 34px; width: 100%; }
   .btn-ic { min-height: 34px; padding: 5px 9px; }
   .tab-btn { font-size: 0.8rem; padding: 7px 2px; gap: 4px; }
@@ -2266,4 +2266,217 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   .btn-map, .btn-hl-toggle, .btn-prog { padding: 5px 7px; font-size: 0.72rem; }
   .btn-guide { width: 28px; height: 28px; }
   .btn-admin-badge { padding: 4px 6px; font-size: 0.68rem; }
+}
+
+/* =========================================================================
+   다바르 · 로고스 (구약 · 신약 통합 UI · 새 메인 화면 · 헬라어 폰트)
+========================================================================= */
+.cover-art-dual { width: 164px; height: 146px; }
+.cover-verse-dual {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px;
+}
+.cv-row { display: flex; flex-direction: column; gap: 2px; }
+.cv-sep { height: 1px; background: rgba(255, 255, 255, 0.08); }
+.cover-verse-dual .cover-verse-heb { font-size: 1.15rem; margin-bottom: 0; }
+.cover-verse-grk {
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #93c5fd;
+  direction: ltr;
+  letter-spacing: 0.01em;
+}
+
+.cover-testaments {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.ct-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 10px 12px;
+  border-radius: 16px;
+  text-align: center;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.ct-card:hover { transform: translateY(-2px); }
+.ct-card:active { transform: scale(0.97); }
+.ct-ot {
+  background: linear-gradient(160deg, rgba(226, 176, 122, 0.16), rgba(226, 176, 122, 0.05));
+  border: 1px solid rgba(226, 176, 122, 0.42);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
+.ct-ot:hover {
+  background: linear-gradient(160deg, rgba(226, 176, 122, 0.24), rgba(226, 176, 122, 0.08));
+  border-color: var(--gold);
+}
+.ct-nt {
+  background: linear-gradient(160deg, rgba(96, 165, 250, 0.17), rgba(45, 212, 191, 0.06));
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
+.ct-nt:hover {
+  background: linear-gradient(160deg, rgba(96, 165, 250, 0.25), rgba(45, 212, 191, 0.1));
+  border-color: var(--blue);
+}
+.ct-orig {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #f3cfa2;
+  line-height: 1.1;
+}
+.ct-orig-grk {
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: 1.28rem;
+  color: #93c5fd;
+  line-height: 1.25;
+}
+.ct-title {
+  font-family: 'Noto Serif KR', serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #fff;
+}
+.ct-meta {
+  font-size: 0.69rem;
+  color: var(--sub);
+  word-break: keep-all;
+}
+.ct-prog {
+  margin-top: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+}
+.ct-ot .ct-prog {
+  background: rgba(226, 176, 122, 0.16);
+  color: var(--gold);
+}
+.ct-nt .ct-prog {
+  background: rgba(96, 165, 250, 0.18);
+  color: #93c5fd;
+}
+
+/* 상단 홈 버튼 이중 로고 */
+.btn-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 8px;
+}
+.bh-ot { font-family: 'Frank Ruhl Libre', serif; font-size: 1.02rem; color: var(--gold); }
+.bh-dot { font-size: 0.72rem; color: var(--muted); }
+.bh-nt { font-family: 'Gentium Plus', serif; font-size: 0.86rem; font-weight: 700; color: #93c5fd; }
+
+/* [구약 | 신약] 세그먼트 토글 */
+.test-toggle {
+  display: inline-flex;
+  background: var(--elevated);
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.tt-btn {
+  background: transparent;
+  color: var(--sub);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.tt-btn[data-testament="ot"].active {
+  background: rgba(226, 176, 122, 0.22);
+  color: var(--gold);
+}
+.tt-btn[data-testament="nt"].active {
+  background: rgba(96, 165, 250, 0.24);
+  color: #93c5fd;
+}
+
+/* 헬라어 원문 타이포그래피 (LTR) */
+.v-heb.is-greek {
+  direction: ltr;
+  text-align: left;
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: calc(1.06rem * var(--fs));
+  line-height: 1.72;
+  color: #cbd5e1;
+}
+.hero-heb.is-greek {
+  direction: ltr;
+  text-align: center;
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: calc(1.38rem * var(--fs));
+  line-height: 1.65;
+  color: #93c5fd;
+}
+.w-heb.is-greek {
+  direction: ltr;
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: calc(1.26rem * var(--fs));
+  color: #93c5fd;
+}
+.w-part-he.is-greek {
+  direction: ltr;
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: calc(0.98rem * var(--fs));
+  color: #93c5fd;
+}
+.g-heb.is-greek {
+  direction: ltr;
+  font-family: 'Gentium Plus', 'Noto Serif', Georgia, serif;
+  font-size: calc(1.16rem * var(--fs));
+  color: #93c5fd;
+}
+
+/* 통독 기록 66권 필터 탭 & 구약/신약 세부 표시 */
+.prog-sub-stats {
+  font-size: 0.76rem;
+  color: var(--ink);
+  opacity: 0.88;
+}
+.prog-filter-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+}
+.pf-btn {
+  background: transparent;
+  color: var(--sub);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 4px;
+  border-radius: 7px;
+}
+.pf-btn.active {
+  background: rgba(45, 212, 191, 0.18);
+  color: var(--teal);
+}
+
+@media (max-width: 700px) {
+  .hero-heb.is-greek { font-size: calc(1.22rem * var(--fs)); }
+  .tt-btn { padding: 5px 6px; font-size: 0.73rem; }
+  .btn-home { padding: 4px 7px; }
+  .bh-ot { font-size: 0.94rem; }
+  .bh-nt { font-size: 0.78rem; }
+}
+@media (max-height: 760px) {
+  .cover-art-dual { width: 130px; height: 116px; }
 }
