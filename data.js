@@ -168,8 +168,8 @@ const BUILTIN_THEO = {
 
 const SPEED_MIN = 0.85;
 const SPEED_MAX = 2.0;
-const ADMIN_PASSCODE = "davar0419";
 const ADMIN_KEY = "davar_admin_v1";
+const ADMIN_TOKEN_KEY = "davar_admin_token_v1";
 const SPEED_KEY = "davar_speed_v1";
 const GUIDE_SEEN_KEY = "davar_guide_seen_v1";
 
