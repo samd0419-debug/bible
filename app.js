@@ -1093,24 +1093,44 @@ function fillVerses(cnt, target) {
 async function fetchOriginalChapter(bookId, chapter) {
   if (Number(bookId) < 40) {
     const r = await fetch(`https://bolls.life/get-text/WLC/${bookId}/${chapter}/`);
+    if (r.status === 429) throw new Error("RATE_LIMIT_429");
     if (!r.ok) throw new Error("WLC fetch failed");
     return await r.json();
   }
-  // 신약 헬라어 원문: 개역한글 절 번호와 일치하는 TR(Textus Receptus) 우선, 실패 시 TISCH/SBLGNT/BYZ 자동 폴백
-  const candidates = Array.from(new Set([preferredNtTrans, "TR", "TISCH", "SBLGNT", "BYZ"]));
+  // 신약 헬라어 원문: TR 우선, 429 수신 시 연쇄 폴백 즉시 중단(추가 차단 방지)
+  const candidates = Array.from(new Set([preferredNtTrans, "TR", "TISCH", "SBLGNT"]));
   for (const code of candidates) {
-    try {
-      const r = await fetch(`https://bolls.life/get-text/${code}/${bookId}/${chapter}/`);
-      if (r.ok) {
-        const list = await r.json();
-        if (Array.isArray(list) && list.length > 0) {
-          preferredNtTrans = code;
-          return list;
-        }
+    const r = await fetch(`https://bolls.life/get-text/${code}/${bookId}/${chapter}/`);
+    if (r.status === 429) throw new Error("RATE_LIMIT_429");
+    if (r.ok) {
+      const list = await r.json();
+      if (Array.isArray(list) && list.length > 0) {
+        preferredNtTrans = code;
+        return list;
       }
-    } catch {}
+    }
   }
   return [];
+}
+
+// Cloudflare Worker R2 성경 본문 공유 캐시 우선 조회 (1회 요청으로 개역한글+원문 동시 확보)
+async function fetchChapterViaR2Proxy(bookId, chapter) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 11000);
+  try {
+    const r = await fetch(`${PROXY_URL}/bible-cache?b=${bookId}&c=${chapter}`, { signal: ctrl.signal });
+    if (r.status === 429) return { status: "rate_limit" };
+    if (!r.ok) return { status: "fallback" };
+    const j = await r.json();
+    if (j && Array.isArray(j.verses) && j.verses.length > 0) {
+      return { status: "ok", verses: j.verses, cache: r.headers.get("X-Bible-Cache") || "" };
+    }
+    return { status: "fallback" };
+  } catch {
+    return { status: "fallback" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keepPlay = false) {
@@ -1130,24 +1150,47 @@ async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keep
   if (!chapterCache[ck]) {
     $("verseList").innerHTML = `<div class="empty-box"><span class="spin"></span>성경 본문을 불러오고 있습니다...</div>`;
     try {
-      const [hList, kRes] = await Promise.all([
-        fetchOriginalChapter(state.bookId, state.chapter).catch(() => []),
-        fetch(`https://bolls.life/get-text/KRV/${state.bookId}/${state.chapter}/`)
-      ]);
-      if (!kRes.ok) throw new Error();
-      const kList = await kRes.json();
-      const clean = s => (s || "").replace(/<[^>]*>?/gm, "").replace(/\s+/g, " ").trim();
-      const cleanOrig = s => clean(s).replace(/\b[GH]\d+\b/g, "").replace(/\s+/g, " ").trim();
-      chapterCache[ck] = kList.map((k, i) => {
-        const h = (Array.isArray(hList) ? hList.find(x => x.verse === k.verse) || hList[i] : null) || {};
-        return { verse: k.verse, hebrew: cleanOrig(h.text), korean: clean(k.text) };
-      });
-    } catch {
+      // 1) Cloudflare R2 본문 캐시 우선 조회 (HIT 시 0.1초 즉시 로드, bolls.life 429 완전 회피)
+      const proxyRes = await fetchChapterViaR2Proxy(state.bookId, state.chapter);
+      if (proxyRes.status === "rate_limit") {
+        throw new Error("RATE_LIMIT_429");
+      }
+
+      if (proxyRes.status === "ok") {
+        chapterCache[ck] = proxyRes.verses;
+      } else {
+        // 2) 워커 미배포 등 비상 시에만 bolls.life 직접 조회 (429 수신 시 연쇄 재시도 즉시 중단)
+        const kRes = await fetch(`https://bolls.life/get-text/KRV/${state.bookId}/${state.chapter}/`);
+        if (kRes.status === 429) throw new Error("RATE_LIMIT_429");
+        if (!kRes.ok) throw new Error(`HTTP_${kRes.status}`);
+        const kList = await kRes.json();
+
+        let hList = [];
+        try {
+          hList = await fetchOriginalChapter(state.bookId, state.chapter);
+        } catch (origErr) {
+          if (origErr?.message !== "RATE_LIMIT_429") hList = [];
+        }
+
+        const clean = s => (s || "").replace(/<[^>]*>?/gm, "").replace(/\s+/g, " ").trim();
+        const cleanOrig = s => clean(s).replace(/\b[GH]\d+\b/g, "").replace(/\s+/g, " ").trim();
+        chapterCache[ck] = kList.map((k, i) => {
+          const h = (Array.isArray(hList) ? hList.find(x => x.verse === k.verse) || hList[i] : null) || {};
+          return { verse: k.verse, hebrew: cleanOrig(h.text), korean: clean(k.text) };
+        });
+      }
+    } catch (err) {
+      const is429 = err?.message === "RATE_LIMIT_429";
       const msg = !navigator.onLine
         ? "오프라인 상태라 새 성경 본문을 불러올 수 없습니다. 인터넷 연결 후 다시 시도해 주세요."
-        : "성경 본문을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
+        : is429
+          ? "성경 본문 서버 요청이 일시적으로 제한되었습니다(429). 1~2분 뒤 다시 시도해 주세요."
+          : "성경 본문을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
       $("verseList").innerHTML = `<div class="empty-box" style="color:#fca5a5">${msg}<br/><button class="btn-primary btn-teal" id="btnRetryChapter" style="margin-top:12px;">다시 시도</button></div>`;
-      $("btnRetryChapter")?.addEventListener("click", () => loadChapter(state.bookId, state.chapter, targetVerse, autoAi, keepPlay));
+      $("btnRetryChapter")?.addEventListener("click", (e) => {
+        e.currentTarget.disabled = true;
+        loadChapter(state.bookId, state.chapter, targetVerse, autoAi, keepPlay);
+      });
       return false;
     }
   }
