@@ -995,7 +995,7 @@ async function playLoop(mode, startV, startStep = null) {
                 const w = data.grammarWords[gi];
                 markReading($(`theo-g-${gi}`) || $("theo-sec-1"));
                 const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
-                $("pSub").textContent = `${v.verse}절 2. 원어 '${koPron || w.meaning || ""}'`;
+                $("pSub").textContent = `${v.verse}절 2. 신학적 핵심 용어 '${koPron || w.meaning || ""}'`;
                 if (w.hebrew) {
                   await speak(w.hebrew, getOrigLang(state.bookId), sid);
                   if (state.session !== sid) break;
@@ -1010,7 +1010,7 @@ async function playLoop(mode, startV, startStep = null) {
               }
             } else if (data.grammar || data.grammarAndLexicon) {
               markReading($("theo-sec-1"));
-              $("pSub").textContent = `${v.verse}절 2. 원어의 일반적인 의미`;
+              $("pSub").textContent = `${v.verse}절 2. 이 구절의 신학적 핵심 용어`;
               await speak(data.grammar || data.grammarAndLexicon, "ko", sid, "ko-pron", data);
               if (state.session !== sid) break;
               await sleep(180, sid);

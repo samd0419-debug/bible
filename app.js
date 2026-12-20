@@ -231,7 +231,7 @@ const cacheKey = (mode, b, c, v) => `davar_v34_${mode}_${b}-${c}-${v}`;
 
 
 // --- AI 프롬프트 안내 문구 유출/손상 응답 감지기 (R2 캐시 오염 원천 차단) ---
-const PROMPT_ECHO_RE = /(?:^\s*[1-4]\.\s*(?:쉬운 말로 풀어 보기|성경 본문 자체의 사실|원어의 일반적인 의미|문맥에 따른 해석|개혁주의 신학적 관점)\s*[—–\-:]|본문 그대로 복사 금지|결말 날조 금지|영문 로마자(?:·발음기호)?\s*(?:절대\s*)?금지|영어 단어(?:\s*절대)?\s*금지|필수:\s*순수\s*한글|존댓말\s*\d+~\d+문장|실제 반영한 정통 주석서|원문에서 그대로 복사|현재 구절의 쉬운 현대어 설명|앞뒤 문맥과 역사적 배경|개혁주의 신학적 의미와 적용)/;
+const PROMPT_ECHO_RE = /(?:^\s*[1-4]\.\s*(?:쉬운 말로 풀어 보기|성경 본문 자체의 사실|원어의 일반적인 의미|이 구절의 신학적 핵심 용어|문맥에 따른 해석|개혁주의 신학적 관점)\s*[—–\-:]|본문 그대로 복사 금지|결말 날조 금지|영문 로마자(?:·발음기호)?\s*(?:절대\s*)?금지|영어 단어(?:\s*절대)?\s*금지|필수:\s*순수\s*한글|존댓말\s*\d+~\d+문장|실제 반영한 정통 주석서|원문에서 그대로 복사|현재 구절의 쉬운 현대어 설명|앞뒤 문맥과 역사적 배경|개혁주의 신학적 의미와 적용)/;
 
 function isPromptEchoText(str) {
   if (typeof str !== "string") return false;
@@ -1510,7 +1510,7 @@ function renderTheo() {
           <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.intent, data)), `theo-${k}-s0`)}</p>
         </div>
         <div class="theo-sec tap-speak" id="theo-sec-1" data-tsec="1" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
-          <h4><span>2. 원어의 일반적인 의미</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
+          <h4><span>2. 이 구절의 신학적 핵심 용어</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
           ${Array.isArray(data.grammarWords) && data.grammarWords.length
             ? `<div class="g-list">${data.grammarWords.map((w, i) => {
                 const koPron = ensureKoreanPron(w);
@@ -2389,7 +2389,7 @@ function openAdminEditModal(mode) {
         <textarea id="aeTheoIntent" class="ae-textarea" rows="3">${escapeHtml(data.intent || "")}</textarea>
       </div>
       <div class="ae-group">
-        <label class="ae-label">2. 원어의 일반적인 의미 (${gWords.length}개 단어)</label>
+        <label class="ae-label">2. 이 구절의 신학적 핵심 용어 (${gWords.length}개 용어)</label>
         ${gWords.length ? gWords.map((w, i) => `
           <div class="ae-word-box" data-ae-gw="${i}">
             <div class="ae-word-row">
