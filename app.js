@@ -9,6 +9,7 @@ const chapterCache = {};
 const syncedSharedKeys = new Set();
 let autoTimer = null;
 let isAdmin = false;
+let adminToken = "";
 let preferredNtTrans = "TR";
 let progFilter = "all"; // "all" | "ot" | "nt"
 
@@ -29,11 +30,41 @@ function applyAdminUi() {
   }
 }
 
-function setAdminMode(on) {
-  isAdmin = Boolean(on);
+async function verifyAdminWithWorker(passcode) {
+  const key = String(passcode || "").trim();
+  if (!key) return { ok: false, error: "비밀번호를 입력해 주세요." };
+  if (!navigator.onLine) return { ok: false, error: "오프라인 상태에서는 관리자 인증을 확인할 수 없습니다." };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 7000);
   try {
-    if (isAdmin) localStorage.setItem(ADMIN_KEY, "1");
-    else localStorage.removeItem(ADMIN_KEY);
+    const r = await fetch(`${PROXY_URL}/admin-verify`, {
+      method: "POST",
+      headers: { "X-Admin-Key": key },
+      cache: "no-store",
+      signal: ctrl.signal
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) return { ok: true };
+    return { ok: false, error: j.error || "비밀번호가 일치하지 않습니다.", status: r.status };
+  } catch {
+    return { ok: false, error: "인증 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function setAdminMode(on, token = "") {
+  const cleanToken = String(token || "").trim();
+  isAdmin = Boolean(on && cleanToken);
+  adminToken = isAdmin ? cleanToken : "";
+  try {
+    if (isAdmin) {
+      localStorage.setItem(ADMIN_KEY, "1");
+      localStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+    } else {
+      localStorage.removeItem(ADMIN_KEY);
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
   } catch {}
   applyAdminUi();
 }
@@ -43,15 +74,37 @@ function initAdminMode() {
     const params = new URLSearchParams(window.location.search);
     const paramAdmin = params.get("admin");
     if (paramAdmin !== null) {
-      if (paramAdmin === ADMIN_PASSCODE) setAdminMode(true);
-      else if (paramAdmin === "off" || paramAdmin === "0" || paramAdmin === "false") setAdminMode(false);
       params.delete("admin");
       const cleanUrl = window.location.pathname + (params.toString() ? `?${params.toString()}` : "") + window.location.hash;
       history.replaceState(null, "", cleanUrl);
+      if (paramAdmin === "off" || paramAdmin === "0" || paramAdmin === "false") {
+        setAdminMode(false);
+        return;
+      }
+      verifyAdminWithWorker(paramAdmin).then(res => {
+        if (res.ok) setAdminMode(true, paramAdmin);
+      });
       return;
     }
-    isAdmin = localStorage.getItem(ADMIN_KEY) === "1";
-  } catch { isAdmin = false; }
+    const savedFlag = localStorage.getItem(ADMIN_KEY) === "1";
+    const savedToken = String(localStorage.getItem(ADMIN_TOKEN_KEY) || "").trim();
+    if (savedFlag && savedToken) {
+      isAdmin = true;
+      adminToken = savedToken;
+      if (navigator.onLine) {
+        verifyAdminWithWorker(savedToken).then(res => {
+          if (!res.ok && res.status === 403) setAdminMode(false);
+        });
+      }
+    } else {
+      if (savedFlag) localStorage.removeItem(ADMIN_KEY);
+      isAdmin = false;
+      adminToken = "";
+    }
+  } catch {
+    isAdmin = false;
+    adminToken = "";
+  }
   applyAdminUi();
 }
 
@@ -66,15 +119,28 @@ function closeAdminModal() {
   $("adminModal").classList.remove("open");
 }
 
-function submitAdminLogin() {
+async function submitAdminLogin() {
   const val = ($("adminPassInput").value || "").trim();
-  if (val === ADMIN_PASSCODE) {
-    setAdminMode(true);
-    closeAdminModal();
-    $("pSub").textContent = "관리자 모드가 활성화되었습니다";
-  } else {
-    $("adminErrMsg").textContent = "비밀번호가 일치하지 않습니다.";
-    $("adminPassInput").select();
+  const btn = $("btnAdminConfirm");
+  if (!val) {
+    $("adminErrMsg").textContent = "비밀번호를 입력해 주세요.";
+    $("adminPassInput").focus();
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = "확인 중..."; }
+  $("adminErrMsg").textContent = "";
+  try {
+    const res = await verifyAdminWithWorker(val);
+    if (res.ok) {
+      setAdminMode(true, val);
+      closeAdminModal();
+      $("pSub").textContent = "관리자 모드가 활성화되었습니다";
+    } else {
+      $("adminErrMsg").textContent = res.error || "비밀번호가 일치하지 않습니다.";
+      $("adminPassInput").select();
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "확인"; }
   }
 }
 
@@ -1575,7 +1641,7 @@ async function fetchSharedAi(mode, b, c, verseNum) {
 async function saveSharedAi(mode, b, c, verseNum, data, force = false, verifiedByAdmin = undefined) {
   if (!navigator.onLine) return { ok: false, data };
   const headers = { "Content-Type": "application/json" };
-  if (force && isAdmin) headers["X-Admin-Key"] = ADMIN_PASSCODE;
+  if (force && isAdmin && adminToken) headers["X-Admin-Key"] = adminToken;
   const payload = { mode, b: Number(b), c: Number(c), v: Number(verseNum), data, force: Boolean(force) };
   if (verifiedByAdmin !== undefined) payload.verifiedByAdmin = Boolean(verifiedByAdmin);
 
