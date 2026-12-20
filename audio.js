@@ -988,44 +988,16 @@ async function playLoop(mode, startV, startStep = null) {
             if (state.session !== sid) break;
             await sleep(180, sid);
           }
-          if (startOrder <= 2 && state.session === sid) {
-            if (Array.isArray(data.grammarWords) && data.grammarWords.length) {
-              for (let gi = startGramIdx; gi < data.grammarWords.length; gi++) {
-                if (state.session !== sid) break;
-                const w = data.grammarWords[gi];
-                markReading($(`theo-g-${gi}`) || $("theo-sec-1"));
-                const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
-                $("pSub").textContent = `${v.verse}절 2. 신학적 핵심 용어 '${koPron || w.meaning || ""}'`;
-                if (w.hebrew) {
-                  await speak(w.hebrew, getOrigLang(state.bookId), sid);
-                  if (state.session !== sid) break;
-                  await sleep(140, sid);
-                }
-                const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
-                if (koPart) {
-                  await speak(koPart, "ko", sid, "ko-pron", data);
-                  if (state.session !== sid) break;
-                }
-                await sleep(180, sid);
-              }
-            } else if (data.grammar || data.grammarAndLexicon) {
-              markReading($("theo-sec-1"));
-              $("pSub").textContent = `${v.verse}절 2. 이 구절의 신학적 핵심 용어`;
-              await speak(data.grammar || data.grammarAndLexicon, "ko", sid, "ko-pron", data);
-              if (state.session !== sid) break;
-              await sleep(180, sid);
-            }
-          }
           if (startOrder <= 3 && (data.context || data.historicalContext) && state.session === sid) {
             markReading($("theo-sec-2"));
-            $("pSub").textContent = `${v.verse}절 3. 문맥에 따른 해석`;
+            $("pSub").textContent = `${v.verse}절 2. 문맥에 따른 해석`;
             await speak(data.context || data.historicalContext, "ko", sid, "ko-pron", data);
             if (state.session !== sid) break;
             await sleep(180, sid);
           }
           if (startOrder <= 4 && data.application && state.session === sid) {
             markReading($("theo-sec-3"));
-            $("pSub").textContent = `${v.verse}절 4. 개혁주의 신학적 관점`;
+            $("pSub").textContent = `${v.verse}절 3. 개혁주의 신학적 관점`;
             await speak(data.application, "ko", sid, "ko-pron", data);
             if (state.session !== sid) break;
             await sleep(180, sid);

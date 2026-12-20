@@ -1500,7 +1500,7 @@ function renderTheo() {
   const data = getSaved("theology", v);
   if (data) {
     const appSec = data.application
-      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다"><h4><span>4. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4><p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.application, data)), `theo-${k}-s3`)}</p></div>`
+      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다"><h4><span>3. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4><p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.application, data)), `theo-${k}-s3`)}</p></div>`
       : "";
     $("theoBody").innerHTML = `
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">본문이나 주해 카드를 탭하면 해당 카드부터 이어서 자동으로 들을 수 있습니다.</div>
@@ -1509,26 +1509,8 @@ function renderTheo() {
           <h4><span>1. 쉬운 말로 풀어 보기</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
           <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.intent, data)), `theo-${k}-s0`)}</p>
         </div>
-        <div class="theo-sec tap-speak" id="theo-sec-1" data-tsec="1" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
-          <h4><span>2. 이 구절의 신학적 핵심 용어</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
-          ${Array.isArray(data.grammarWords) && data.grammarWords.length
-            ? `<div class="g-list">${data.grammarWords.map((w, i) => {
-                const koPron = ensureKoreanPron(w);
-                return `
-                <div class="g-item tap-speak" id="theo-g-${i}" data-gidx="${i}" title="탭하면 이 단어부터 이어서 자동으로 들을 수 있습니다">
-                  <div class="g-head">
-                    <span class="g-heb${grkCls}" lang="${origLang}" dir="${origDir}">${escapeHtml(w.hebrew || "")}</span>
-                    ${koPron ? `<span class="g-pron">[${escapeHtml(koPron)}]</span>` : ""}
-                    ${w.meaning ? `<span class="g-mean">(${escapeHtml(w.meaning)})</span>` : ""}
-                    <span class="tap-badge" style="margin-left:auto;">${ICON_SPK}</span>
-                  </div>
-                  ${w.desc ? `<div class="g-desc">${renderHlText(fixVerseParticles(formatInlineOrigWords(w.desc, data)), `theo-${k}-g${i}`)}</div>` : ""}
-                </div>`;
-              }).join("")}</div>`
-            : `<p>${renderHlText(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""), `theo-${k}-s1`)}</p>`}
-        </div>
         <div class="theo-sec tap-speak" id="theo-sec-2" data-tsec="2" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
-          <h4><span>3. 문맥에 따른 해석</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
+          <h4><span>2. 문맥에 따른 해석</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
           <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.context || data.historicalContext || "", data)), `theo-${k}-s2`)}</p>
         </div>
         ${appSec}
@@ -2389,24 +2371,11 @@ function openAdminEditModal(mode) {
         <textarea id="aeTheoIntent" class="ae-textarea" rows="3">${escapeHtml(data.intent || "")}</textarea>
       </div>
       <div class="ae-group">
-        <label class="ae-label">2. 이 구절의 신학적 핵심 용어 (${gWords.length}개 용어)</label>
-        ${gWords.length ? gWords.map((w, i) => `
-          <div class="ae-word-box" data-ae-gw="${i}">
-            <div class="ae-word-row">
-              <input class="ae-input" data-f="hebrew" dir="${origDir}" lang="${origLang}" value="${escapeHtml(w.hebrew || "")}" placeholder="${origPh}" />
-              <input class="ae-input" data-f="pron" value="${escapeHtml(ensureKoreanPron(w))}" placeholder="한글 발음" />
-              <input class="ae-input" data-f="meaning" value="${escapeHtml(w.meaning || "")}" placeholder="한글 뜻" />
-            </div>
-            <textarea class="ae-textarea" data-f="desc" rows="2" style="min-height:54px;" placeholder="문맥 속 설명">${escapeHtml(w.desc || "")}</textarea>
-          </div>
-        `).join("") : `<div style="font-size:.78rem;color:var(--sub);">저장된 단어 목록이 없습니다. 먼저 주해를 불러오거나 지시 재분석을 실행하세요.</div>`}
-      </div>
-      <div class="ae-group">
-        <label class="ae-label" for="aeTheoContext">3. 문맥에 따른 해석</label>
+        <label class="ae-label" for="aeTheoContext">2. 문맥에 따른 해석</label>
         <textarea id="aeTheoContext" class="ae-textarea" rows="4">${escapeHtml(data.context || data.historicalContext || "")}</textarea>
       </div>
       <div class="ae-group">
-        <label class="ae-label" for="aeTheoApp">4. 개혁주의 신학적 관점</label>
+        <label class="ae-label" for="aeTheoApp">3. 개혁주의 신학적 관점</label>
         <textarea id="aeTheoApp" class="ae-textarea" rows="3">${escapeHtml(data.application || "")}</textarea>
       </div>
       <div class="ae-group">
