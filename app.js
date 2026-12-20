@@ -1,0 +1,1527 @@
+// =============================================================================
+// app.js — 다바르 메인 상태 관리, 렌더링, 형광펜, 통독 기록, AI 연동 및 이벤트
+// =============================================================================
+
+const $ = (id) => document.getElementById(id);
+
+const inFlight = { paja: new Map(), theology: new Map(), map: new Map() };
+const chapterCache = {};
+let autoTimer = null;
+let isAdmin = false;
+
+const state = {
+  bookId: 1, chapter: 1, verse: 1, verses: [],
+  tab: "read", playMode: "korean", speed: 1.0,
+  playing: false, paused: false, session: 0
+};
+
+// --- 관리자 모드 (URL ?admin=비밀번호 또는 커버 배지 5회 탭 / 로고 길게 누르기) ---
+function applyAdminUi() {
+  document.body.classList.toggle("is-admin", isAdmin);
+  if (state.verses.length) {
+    renderPaja();
+    renderTheo();
+    if ($("mapModal")?.classList.contains("open")) renderMapModal();
+  }
+}
+
+function setAdminMode(on) {
+  isAdmin = Boolean(on);
+  try {
+    if (isAdmin) localStorage.setItem(ADMIN_KEY, "1");
+    else localStorage.removeItem(ADMIN_KEY);
+  } catch {}
+  applyAdminUi();
+}
+
+function initAdminMode() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const paramAdmin = params.get("admin");
+    if (paramAdmin !== null) {
+      if (paramAdmin === ADMIN_PASSCODE) setAdminMode(true);
+      else if (paramAdmin === "off" || paramAdmin === "0" || paramAdmin === "false") setAdminMode(false);
+      params.delete("admin");
+      const cleanUrl = window.location.pathname + (params.toString() ? `?${params.toString()}` : "") + window.location.hash;
+      history.replaceState(null, "", cleanUrl);
+      return;
+    }
+    isAdmin = localStorage.getItem(ADMIN_KEY) === "1";
+  } catch { isAdmin = false; }
+  applyAdminUi();
+}
+
+function openAdminModal() {
+  $("adminPassInput").value = "";
+  $("adminErrMsg").textContent = "";
+  $("adminModal").classList.add("open");
+  setTimeout(() => $("adminPassInput").focus(), 60);
+}
+
+function closeAdminModal() {
+  $("adminModal").classList.remove("open");
+}
+
+function submitAdminLogin() {
+  const val = ($("adminPassInput").value || "").trim();
+  if (val === ADMIN_PASSCODE) {
+    setAdminMode(true);
+    closeAdminModal();
+    $("pSub").textContent = "관리자 모드가 활성화되었습니다";
+  } else {
+    $("adminErrMsg").textContent = "비밀번호가 일치하지 않습니다.";
+    $("adminPassInput").select();
+  }
+}
+
+// --- 커버 화면 제어 ---
+function closeCover(targetTab = null) {
+  $("coverScreen").classList.add("hidden");
+  document.body.classList.remove("cover-open");
+  if (targetTab) switchTab(targetTab);
+  maybeOpenFirstGuide();
+}
+function openCover() {
+  $("coverScreen").classList.remove("hidden");
+  document.body.classList.add("cover-open");
+}
+$("btnEnterApp").addEventListener("click", () => closeCover());
+
+// 상단 다바르 로고: 짧게 탭하면 커버 화면, 1.2초 길게 누르면 관리자 인증
+let homePressTimer = null;
+let homeLongPressed = false;
+const startHomePress = () => {
+  homeLongPressed = false;
+  clearTimeout(homePressTimer);
+  homePressTimer = setTimeout(() => {
+    homeLongPressed = true;
+    if (isAdmin) {
+      if (confirm("관리자 모드를 해제할까요?")) setAdminMode(false);
+    } else {
+      openAdminModal();
+    }
+  }, 1200);
+};
+const cancelHomePress = () => clearTimeout(homePressTimer);
+$("btnShowCover").addEventListener("pointerdown", startHomePress);
+$("btnShowCover").addEventListener("pointerup", cancelHomePress);
+$("btnShowCover").addEventListener("pointerleave", cancelHomePress);
+$("btnShowCover").addEventListener("pointercancel", cancelHomePress);
+$("btnShowCover").addEventListener("click", () => {
+  if (homeLongPressed) { homeLongPressed = false; return; }
+  openCover();
+});
+
+// 커버 화면 상단 배지 5회 연속 탭으로 관리자 인증
+let badgeTapCount = 0;
+let badgeTapTimer = null;
+document.querySelector(".cover-badge")?.addEventListener("click", () => {
+  badgeTapCount++;
+  clearTimeout(badgeTapTimer);
+  badgeTapTimer = setTimeout(() => { badgeTapCount = 0; }, 2200);
+  if (badgeTapCount >= 5) {
+    badgeTapCount = 0;
+    if (isAdmin) {
+      if (confirm("관리자 모드를 해제할까요?")) setAdminMode(false);
+    } else {
+      openAdminModal();
+    }
+  }
+});
+
+$("btnAdminBadge").addEventListener("click", () => {
+  if (confirm("관리자 모드를 해제하고 일반 사용자 모드로 전환할까요?")) {
+    setAdminMode(false);
+    $("pSub").textContent = "일반 사용자 모드로 전환되었습니다";
+  }
+});
+$("btnCloseAdmin").addEventListener("click", closeAdminModal);
+$("btnAdminCancel").addEventListener("click", closeAdminModal);
+$("adminModal").addEventListener("click", (e) => { if (e.target === $("adminModal")) closeAdminModal(); });
+$("btnAdminConfirm").addEventListener("click", submitAdminLogin);
+$("adminPassInput").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAdminLogin(); });
+document.querySelectorAll("[data-enter-tab]").forEach(btn => {
+  btn.addEventListener("click", () => closeCover(btn.dataset.enterTab));
+});
+
+// --- 유틸 & 저장 ---
+const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || BOOKS[0];
+const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
+const cacheKey = (mode, b, c, v) => `davar_v33_${mode}_${b}-${c}-${v}`;
+
+function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
+  if (!vObj) return null;
+  const k = `${b}-${c}-${vObj.verse}`;
+  try {
+    const raw = localStorage.getItem(cacheKey(mode, b, c, vObj.verse));
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return mode === "paja" ? (BUILTIN_PAJA[k] || null) : (BUILTIN_THEO[k] || null);
+}
+
+function savePos() {
+  try { localStorage.setItem("davar_pos", JSON.stringify({ b: state.bookId, c: state.chapter, v: state.verse })); } catch {}
+}
+
+// --- 글자 크기 조절 ---
+let fontStep = 1;
+try {
+  const sf = parseInt(localStorage.getItem("davar_font_step"), 10);
+  if (!isNaN(sf) && sf >= 0 && sf < FONT_STEPS.length) fontStep = sf;
+} catch {}
+
+function applyFontStep() {
+  const s = FONT_STEPS[fontStep] || FONT_STEPS[1];
+  document.documentElement.style.setProperty("--fs", String(s.scale));
+  document.documentElement.style.setProperty("--read-size", s.read);
+  document.documentElement.style.setProperty("--heb-size", s.heb);
+  document.documentElement.style.setProperty("--body-size", s.body);
+  document.querySelectorAll('[data-font-act="down"]').forEach(btn => { btn.disabled = (fontStep <= 0); });
+  document.querySelectorAll('[data-font-act="up"]').forEach(btn => { btn.disabled = (fontStep >= FONT_STEPS.length - 1); });
+  try { localStorage.setItem("davar_font_step", String(fontStep)); } catch {}
+}
+
+// --- localStorage AI 캐시 정리 (통독 기록과 위치는 절대 삭제하지 않음) ---
+function pruneOldCache(force = false) {
+  try {
+    const aiKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (/^davar_v([1-9]|1[0-9]|2[0-9]|3[0-2])_/.test(k)) {
+        localStorage.removeItem(k);
+        i--;
+      } else if (k.startsWith("davar_v33_")) {
+        aiKeys.push(k);
+      }
+    }
+    const limit = force ? 60 : 160;
+    if (aiKeys.length > limit) {
+      aiKeys.slice(0, aiKeys.length - limit).forEach(k => localStorage.removeItem(k));
+    }
+  } catch {}
+}
+pruneOldCache(false);
+
+// --- 구약 39권 통독 기록 및 전역 형광펜 ---
+let readProgress = {};
+let expandedProgBook = null;
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(PROG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") readProgress = parsed;
+    }
+  } catch { readProgress = {}; }
+}
+loadProgress();
+
+// --- 전역 자유 형광펜 · 밑줄 기록 (기기 내 자동 저장) ---
+let freeHighlights = {};
+let hlMode = false;
+let hlColor = "yellow";
+let isMousePainting = false;
+
+function loadHighlights() {
+  try {
+    const raw = localStorage.getItem(FREE_HL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") freeHighlights = parsed;
+    }
+  } catch { freeHighlights = {}; }
+}
+loadHighlights();
+
+function saveHighlights() {
+  try { localStorage.setItem(FREE_HL_KEY, JSON.stringify(freeHighlights)); } catch {}
+}
+
+function setWordHighlight(blockId, wordIdx, color, toggleSame = true) {
+  if (!blockId) return "";
+  const idxKey = String(wordIdx);
+  const cur = freeHighlights[blockId]?.[idxKey] || "";
+  let next = "";
+  if (!color || color === "clear" || (toggleSame && cur === color)) {
+    if (freeHighlights[blockId]) {
+      delete freeHighlights[blockId][idxKey];
+      if (Object.keys(freeHighlights[blockId]).length === 0) delete freeHighlights[blockId];
+    }
+    next = "";
+  } else {
+    if (!freeHighlights[blockId]) freeHighlights[blockId] = {};
+    freeHighlights[blockId][idxKey] = color;
+    next = color;
+  }
+  saveHighlights();
+  return next;
+}
+
+function renderHlText(text, blockId) {
+  if (!text) return "";
+  const savedMap = freeHighlights[blockId] || {};
+  const tokens = String(text).split(/(\s+)/);
+  const out = [];
+  let wi = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (!tok) continue;
+    if (/^\s+$/.test(tok)) {
+      if (tok.includes("\n")) {
+        out.push(tok);
+      } else {
+        const prevC = wi > 0 ? (savedMap[String(wi - 1)] || "") : "";
+        const nextC = savedMap[String(wi)] || "";
+        const spC = (prevC && prevC === nextC) ? prevC : "";
+        out.push(`<span class="${spC ? `hl-sp hl-c-${spC}` : "hl-sp"}">${tok}</span>`);
+      }
+    } else {
+      const c = savedMap[String(wi)] || "";
+      const prevC = wi > 0 ? (savedMap[String(wi - 1)] || "") : "";
+      const nextC = savedMap[String(wi + 1)] || "";
+      const cls = ["hl-w"];
+      if (c) {
+        cls.push(`hl-c-${c}`);
+        if (prevC === c) cls.push("hl-join-l");
+        if (nextC === c) cls.push("hl-join-r");
+      }
+      out.push(`<span class="${cls.join(" ")}" data-hl-b="${escapeHtml(blockId)}" data-wi="${wi}">${escapeHtml(tok)}</span>`);
+      wi++;
+    }
+  }
+  return out.join("");
+}
+
+function getHlSpanColor(el) {
+  if (!el || !el.classList) return "";
+  for (const c of ["yellow", "mint", "pink", "blue"]) {
+    if (el.classList.contains(`hl-c-${c}`)) return c;
+  }
+  return "";
+}
+
+function syncHlConnectors(span) {
+  if (!span) return;
+  const c = getHlSpanColor(span);
+  const prevSp = span.previousElementSibling?.classList.contains("hl-sp") ? span.previousElementSibling : null;
+  const prevW = prevSp?.previousElementSibling?.classList.contains("hl-w") ? prevSp.previousElementSibling : null;
+  const nextSp = span.nextElementSibling?.classList.contains("hl-sp") ? span.nextElementSibling : null;
+  const nextW = nextSp?.nextElementSibling?.classList.contains("hl-w") ? nextSp.nextElementSibling : null;
+
+  const prevC = getHlSpanColor(prevW);
+  const nextC = getHlSpanColor(nextW);
+
+  const joinL = Boolean(c && prevC === c && prevSp);
+  const joinR = Boolean(c && nextC === c && nextSp);
+
+  span.classList.toggle("hl-join-l", joinL);
+  span.classList.toggle("hl-join-r", joinR);
+
+  if (prevSp) {
+    prevSp.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
+    if (joinL) prevSp.classList.add(`hl-c-${c}`);
+  }
+  if (prevW) prevW.classList.toggle("hl-join-r", joinL);
+
+  if (nextSp) {
+    nextSp.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
+    if (joinR) nextSp.classList.add(`hl-c-${c}`);
+  }
+  if (nextW) nextW.classList.toggle("hl-join-l", joinR);
+}
+
+function applyHlSpanClass(span, color) {
+  span.classList.remove("hl-c-yellow", "hl-c-mint", "hl-c-pink", "hl-c-blue");
+  if (color) span.classList.add(`hl-c-${color}`);
+  syncHlConnectors(span);
+}
+
+function setHlMode(on) {
+  hlMode = Boolean(on);
+  document.body.classList.toggle("hl-mode", hlMode);
+  $("btnHlMode")?.classList.toggle("active", hlMode);
+}
+function saveProgress() {
+  try { localStorage.setItem(PROG_KEY, JSON.stringify(readProgress)); } catch {}
+}
+
+function isChapterRead(bookId, chapter) {
+  const arr = readProgress[String(bookId)];
+  return Array.isArray(arr) && arr.includes(Number(chapter));
+}
+
+function setChapterRead(bookId, chapter, done) {
+  const key = String(bookId);
+  const ch = Number(chapter);
+  const set = new Set(Array.isArray(readProgress[key]) ? readProgress[key] : []);
+  if (done) set.add(ch);
+  else set.delete(ch);
+  if (set.size > 0) readProgress[key] = Array.from(set).sort((a, b) => a - b);
+  else delete readProgress[key];
+  saveProgress();
+  updateProgressUi();
+}
+
+function getProgressStats() {
+  let done = 0;
+  for (const b of BOOKS) {
+    const arr = readProgress[String(b.id)];
+    if (Array.isArray(arr)) done += arr.filter(c => c >= 1 && c <= b.chapters).length;
+  }
+  const pct = TOTAL_OT_CHAPTERS ? (done / TOTAL_OT_CHAPTERS) * 100 : 0;
+  return { done, total: TOTAL_OT_CHAPTERS, left: TOTAL_OT_CHAPTERS - done, pct };
+}
+
+function updateChapterCompleteBtn() {
+  const btn = $("btnToggleComplete");
+  if (!btn) return;
+  const done = isChapterRead(state.bookId, state.chapter);
+  btn.classList.toggle("done", done);
+  btn.textContent = done
+    ? `✓ ${getBook().name} ${state.chapter}장 읽기 완료됨 (취소)`
+    : `✓ ${getBook().name} ${state.chapter}장 읽기 완료`;
+}
+
+function updateProgressUi() {
+  const st = getProgressStats();
+  const pctStr = st.pct >= 10 || st.pct === 0 ? st.pct.toFixed(0) : st.pct.toFixed(1);
+  if ($("hdrProgPct")) $("hdrProgPct").textContent = `${pctStr}%`;
+  if ($("coverProgText")) $("coverProgText").textContent = `${st.done} / ${st.total}장 (${st.pct.toFixed(1)}%) ›`;
+  updateChapterCompleteBtn();
+  if ($("progModal")?.classList.contains("open")) renderProgressModal();
+}
+
+function renderProgressModal() {
+  const st = getProgressStats();
+  $("progPctBig").textContent = `${st.pct.toFixed(1)}%`;
+  $("progCounts").textContent = `읽은 장 ${st.done} / 전체 ${st.total}장 · 남은 장 ${st.left}장`;
+  $("progBarFill").style.width = `${Math.min(100, st.pct)}%`;
+  $("btnProgResume").textContent = `마지막 위치에서 이어 읽어 보세요 (${getBook().name} ${state.chapter}:${state.verse})`;
+
+  $("bookProgList").innerHTML = BOOKS.map(b => {
+    const arr = Array.isArray(readProgress[String(b.id)]) ? readProgress[String(b.id)] : [];
+    const doneCnt = arr.filter(c => c >= 1 && c <= b.chapters).length;
+    const leftCnt = b.chapters - doneCnt;
+    const pct = (doneCnt / b.chapters) * 100;
+    const isExp = expandedProgBook === b.id;
+    const cells = isExp ? Array.from({ length: b.chapters }, (_, i) => {
+      const ch = i + 1;
+      const done = arr.includes(ch);
+      return `<button class="ch-cell${done ? " done" : ""}" data-b="${b.id}" data-c="${ch}">${ch}</button>`;
+    }).join("") : "";
+
+    return `
+      <div class="bp-item${isExp ? " expanded" : ""}" data-book="${b.id}">
+        <button class="bp-head" data-toggle-book="${b.id}">
+          <div class="bp-row">
+            <span class="bp-name">${b.name}</span>
+            <span class="bp-stat${doneCnt === b.chapters ? " done" : ""}">${doneCnt} / ${b.chapters}장 (남은 ${leftCnt}장)</span>
+          </div>
+          <div class="bp-mini-bar"><div class="bp-mini-fill" style="width:${pct}%"></div></div>
+        </button>
+        <div class="bp-chapters">
+          <div class="bp-ch-tools">
+            <span class="bp-ch-hint">장 번호를 탭해 읽음 표시를 켜거나 끌 수 있습니다.</span>
+            <div class="bp-ch-btns">
+              <button class="bp-tool-btn" data-book-act="go" data-b="${b.id}">1장 보기</button>
+              <button class="bp-tool-btn" data-book-act="all" data-b="${b.id}">전체 완료</button>
+              <button class="bp-tool-btn" data-book-act="clear" data-b="${b.id}">초기화</button>
+            </div>
+          </div>
+          <div class="ch-grid">${cells}</div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function openProgressModal() {
+  renderProgressModal();
+  $("progModal").classList.add("open");
+}
+function closeProgressModal() {
+  $("progModal").classList.remove("open");
+}
+
+// --- 오프라인 상태 감지 ---
+function updateOnlineStatus() {
+  $("offlineBar")?.classList.toggle("show", !navigator.onLine);
+}
+window.addEventListener("online", updateOnlineStatus);
+window.addEventListener("offline", updateOnlineStatus);
+
+// 외부 본문·AI 응답 출력 시 HTML 특수문자 이스케이프 (XSS 및 레이아웃 깨짐 방지)
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getRefUrl(refText, bObj, chapter, verse) {
+  const t = String(refText || "").toLowerCase();
+  const slug = bObj.slug;
+  if (t.includes("칼빈") || t.includes("calvin")) {
+    return `https://biblehub.com/commentaries/calvin/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("매튜") || t.includes("헨리") || t.includes("henry")) {
+    return `https://biblehub.com/commentaries/mhcw/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("카일") || t.includes("델리취") || t.includes("keil") || t.includes("delitzsch")) {
+    return `https://biblehub.com/commentaries/kad/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("길") && (t.includes("존") || t.includes("gill"))) {
+    return `https://biblehub.com/commentaries/gill/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("반즈") || t.includes("barnes")) {
+    return `https://biblehub.com/commentaries/barnes/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("제이미슨") || t.includes("포셋") || t.includes("jfb")) {
+    return `https://biblehub.com/commentaries/jfb/${slug}/${chapter}.htm`;
+  }
+  if (t.includes("nicot") || t.includes("wbc") || t.includes("틴데일") || t.includes("tyndale") || t.includes("totc")) {
+    return `https://www.google.com/search?q=${encodeURIComponent(`${refText} ${bObj.name} ${chapter}:${verse}`)}`;
+  }
+  return `https://biblehub.com/commentaries/${slug}/${chapter}-${verse}.htm`;
+}
+
+function getVerifyLinks(bObj, chapter, verse) {
+  const bhUrl = `https://biblehub.com/interlinear/${bObj.slug}/${chapter}-${verse}.htm`;
+  const bhCom = `https://biblehub.com/commentaries/${bObj.slug}/${chapter}-${verse}.htm`;
+  return `
+    <div class="ext-links">
+      <a class="ext-link" href="${bhUrl}" target="_blank" rel="noopener">📖 BibleHub 히브리어 원어·스트롱 대조 ↗</a>
+      <a class="ext-link" href="${bhCom}" target="_blank" rel="noopener">📚 정통 주석서 원문 대조(Keil &amp; Delitzsch 등) ↗</a>
+    </div>`;
+}
+
+// --- 성경 로드 ---
+function fillChapters(bookId) {
+  const b = getBook(bookId);
+  $("selChapter").innerHTML = Array.from({ length: b.chapters }, (_, i) => `<option value="${i+1}">${i+1}장</option>`).join("");
+}
+
+function fillVerses(cnt, target) {
+  $("selVerse").innerHTML = Array.from({ length: cnt }, (_, i) => `<option value="${i+1}">${i+1}절</option>`).join("");
+  $("selVerse").value = Math.min(Math.max(1, target), cnt);
+}
+
+async function loadChapter(bookId, chapter, targetVerse = 1, autoAi = true, keepPlay = false) {
+  if (!keepPlay) stopAudio();
+  state.bookId = Number(bookId);
+  state.chapter = Number(chapter);
+  const b = getBook();
+
+  $("selBook").value = state.bookId;
+  fillChapters(state.bookId);
+  $("selChapter").value = state.chapter;
+  $("readTitle").textContent = `${b.name} ${state.chapter}장`;
+  $("stickyBibleLabel").textContent = `${b.name} ${state.chapter}장`;
+
+  const ck = `${state.bookId}-${state.chapter}`;
+  if (!chapterCache[ck]) {
+    $("verseList").innerHTML = `<div class="empty-box"><span class="spin"></span>성경 본문을 불러오고 있습니다...</div>`;
+    try {
+      const [hRes, kRes] = await Promise.all([
+        fetch(`https://bolls.life/get-text/WLC/${state.bookId}/${state.chapter}/`),
+        fetch(`https://bolls.life/get-text/KRV/${state.bookId}/${state.chapter}/`)
+      ]);
+      if (!hRes.ok || !kRes.ok) throw new Error();
+      const [hList, kList] = await Promise.all([hRes.json(), kRes.json()]);
+      const clean = s => (s || "").replace(/<[^>]*>?/gm, "").trim();
+      chapterCache[ck] = hList.map((h, i) => {
+        const k = kList.find(x => x.verse === h.verse) || kList[i] || {};
+        return { verse: h.verse, hebrew: clean(h.text), korean: clean(k.text) };
+      });
+    } catch {
+      const msg = !navigator.onLine
+        ? "오프라인 상태라 새 성경 본문을 불러올 수 없습니다. 인터넷 연결 후 다시 시도해 주세요."
+        : "성경 본문을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
+      $("verseList").innerHTML = `<div class="empty-box" style="color:#fca5a5">${msg}<br/><button class="btn-primary btn-teal" id="btnRetryChapter" style="margin-top:12px;">다시 시도</button></div>`;
+      $("btnRetryChapter")?.addEventListener("click", () => loadChapter(state.bookId, state.chapter, targetVerse, autoAi, keepPlay));
+      return false;
+    }
+  }
+
+  state.verses = chapterCache[ck];
+  $("readCount").textContent = `총 ${state.verses.length}절`;
+  const v = Math.min(Math.max(1, Number(targetVerse) || 1), state.verses.length);
+  fillVerses(state.verses.length, v);
+  renderList();
+  selectVerse(v, true, !autoAi);
+  return true;
+}
+
+function getNextChapterInfo(bookId = state.bookId, chapter = state.chapter) {
+  const idx = BOOKS.findIndex(b => b.id === Number(bookId));
+  if (idx < 0) return null;
+  let nb = BOOKS[idx].id, nc = Number(chapter) + 1;
+  if (nc > BOOKS[idx].chapters) {
+    if (idx + 1 >= BOOKS.length) return null;
+    nb = BOOKS[idx + 1].id;
+    nc = 1;
+  }
+  return { book: getBook(nb), chapter: nc };
+}
+
+async function nextChapter(sid) {
+  const next = getNextChapterInfo(state.bookId, state.chapter);
+  if (!next) return false;
+  if (state.session !== sid) return false;
+  return (await loadChapter(next.book.id, next.chapter, 1, false, true)) && state.session === sid;
+}
+
+// --- 렌더링 ---
+function renderList() {
+  const showHeb = $("chkHeb").checked;
+  $("verseList").innerHTML = state.verses.map(v => {
+    const isSel = v.verse === state.verse;
+    const isPlaying = state.playing && state.playMode === "korean" && v.verse === state.verse;
+    const cls = ["v-item", isSel ? "selected" : "", isPlaying ? "playing" : ""].filter(Boolean).join(" ");
+    const koId = `read-${state.bookId}-${state.chapter}-${v.verse}-ko`;
+    const heId = `read-${state.bookId}-${state.chapter}-${v.verse}-he`;
+    return `
+    <div class="${cls}" id="v-${v.verse}" data-v="${v.verse}">
+      <div class="v-top">
+        <span class="v-num">${v.verse}절</span>
+        <div class="v-btns">
+          <button class="v-mini" data-act="play">▶ 듣기</button>
+          <button class="v-mini" data-act="paja">원어</button>
+        </div>
+      </div>
+      <div class="v-kor">${renderHlText(v.korean, koId)}</div>
+      ${showHeb ? `<div class="v-heb" lang="he">${renderHlText(v.hebrew, heId)}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+$("verseList").addEventListener("click", (e) => {
+  if (hlMode && e.target.closest(".hl-w")) return;
+  const item = e.target.closest(".v-item");
+  if (!item) return;
+  const vNum = Number(item.dataset.v);
+  const btn = e.target.closest(".v-mini");
+  if (btn) {
+    if (btn.dataset.act === "play") {
+      unlockAudio();
+      setPlayMode("korean");
+      selectVerse(vNum, false, true);
+      playLoop("korean", vNum);
+    } else if (btn.dataset.act === "paja") {
+      selectVerse(vNum, false, false);
+      switchTab("paja");
+    }
+    return;
+  }
+  if (!hlMode) {
+    unlockAudio();
+    setPlayMode("korean");
+    selectVerse(vNum, false, true);
+    playLoop("korean", vNum);
+  }
+});
+function selectVerse(vNum, scroll = false, skipAi = false) {
+  state.verse = Number(vNum);
+  $("selVerse").value = state.verse;
+  savePos();
+  const refLabel = `${getBook().name} ${state.chapter}장 ${state.verse}절`;
+  $("pTitle").textContent = refLabel;
+  $("coverCtaText").textContent = `이어서 묵상해 보세요 (${refLabel})`;
+
+  document.querySelectorAll(".v-item").forEach(el => {
+    el.classList.toggle("selected", Number(el.dataset.v) === state.verse);
+  });
+  if (state.playing) updateMediaSession();
+  if (scroll && !document.hidden) {
+    if (state.tab === "read") scrollToReadingEl($("v-" + state.verse));
+  }
+
+  renderPaja();
+  renderTheo();
+  updateChapterCompleteBtn();
+  if (!skipAi) scheduleAutoAi();
+}
+
+function updateBadges() {}
+
+function renderPaja() {
+  const v = getVerse();
+  if (!v) return;
+  const b = getBook(), k = `${state.bookId}-${state.chapter}-${v.verse}`;
+  $("pajaTitle").textContent = `${b.name} ${state.chapter}:${v.verse} 핵심 원어`;
+  $("pajaKor").innerHTML = renderHlText(v.korean, `paja-${k}-kor`);
+  $("pajaHeb").innerHTML = renderHlText(v.hebrew, `paja-${k}-heb`);
+
+  const loading = inFlight.paja.has(k);
+  $("btnRePaja").disabled = loading;
+  $("btnRePaja").textContent = loading ? "분석 중..." : "다시 분석";
+
+  const data = getSaved("paja", v);
+  if (data) {
+    $("pajaPron").textContent = data.fullPronunciation || "";
+    const words = Array.isArray(data.keyWords) ? data.keyWords : [];
+
+    $("pajaBody").innerHTML = `
+      <div class="msg-box tap-speak" id="pajaMsgBox" title="탭하면 핵심 메시지를 바로 들을 수 있습니다">
+        <h4>
+          <span>원어로 보는 하나님의 핵심 메시지</span>
+          <span class="tap-badge">${ICON_SPK} 바로 듣기</span>
+        </h4>
+        <p>${renderHlText(fixVerseParticles(data.coreMessage), `paja-${k}-msg`)}</p>
+      </div>
+      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">구절·핵심 메시지·단어 카드를 탭하면 해당 내용을 바로 들을 수 있습니다.</div>
+      <div class="w-grid">
+        ${words.map((w, i) => `
+          <div class="w-card" data-w="${i}">
+            <div class="w-head">
+              <span class="w-pron">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                ${escapeHtml(w.pron)}
+              </span>
+              <span class="w-heb" lang="he">${escapeHtml(w.hebrew)}</span>
+            </div>
+            <div class="w-mean">${renderHlText(w.meaning, `paja-${k}-w${i}-m`)}</div>
+            ${Array.isArray(w.parts) && w.parts.length ? `
+              <div class="w-paja-box">
+                <div class="w-paja-lbl">어근 · 형태소 분해</div>
+                <div class="w-parts">
+                  ${w.parts.map((pt, pi) => `${pi > 0 ? `<span class="w-plus">+</span>` : ""}<span class="w-part"><span class="w-part-he" lang="he" dir="rtl">${escapeHtml(pt.hebrew || "")}</span><span class="w-part-ko">${escapeHtml(pt.meaning || "")}</span>${pt.role ? `<span class="w-part-role">(${escapeHtml(pt.role)})</span>` : ""}</span>`).join("")}
+                </div>
+              </div>` : ""}
+            ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
+            <div class="w-desc">${renderHlText(fixVerseParticles(w.desc), `paja-${k}-w${i}-d`)}</div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="basis-box">
+        <h4>학습 안내 및 원문 대조 (WLC · KRV)</h4>
+        <p>이 원어 풀이는 히브리어 원문(WLC)과 개역한글(KRV)을 바탕으로 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다. 사전 원문이나 스트롱 번호를 직접 대조하려면 아래 링크를 참고하세요.</p>
+        ${getVerifyLinks(b, state.chapter, v.verse)}
+      </div>`;
+  } else if (loading) {
+    $("pajaPron").innerHTML = `<span class="spin"></span>핵심 원어 정리 중...`;
+    $("pajaBody").innerHTML = `<div class="empty-box"><span class="spin"></span>히브리어 원문(WLC)에서 핵심 단어를 선별해 쉽게 정리하고 있습니다...</div>`;
+  } else {
+    $("pajaPron").textContent = "";
+    $("pajaBody").innerHTML = isAdmin
+      ? `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 주세요.</div>`
+      : `<div class="empty-box">아직 불러오지 않은 구절입니다.<br/><button class="btn-primary btn-teal" data-load-once="paja" style="margin-top:10px;">핵심 원어 불러오기</button></div>`;
+  }
+  updateBadges();
+}
+
+$("pajaVerseBox").addEventListener("click", (e) => {
+  if (hlMode && e.target.closest(".hl-w")) return;
+  if (hlMode) return;
+  const v = getVerse();
+  if (!v) return;
+  unlockAudio();
+  speakCardItems(
+    `${v.verse}절 본문 · 히브리어 원문 낭독 중`,
+    [
+      { text: v.korean, lang: "ko", pauseMs: 200 },
+      { text: v.hebrew, lang: "he" }
+    ],
+    $("pajaVerseBox")
+  );
+});
+
+$("pajaBody").addEventListener("click", (e) => {
+  if (e.target.closest("a")) return;
+  const loadBtn = e.target.closest('[data-load-once="paja"]');
+  if (loadBtn) { runAi("paja", false); return; }
+  if (hlMode) return;
+
+  const msgBox = e.target.closest("#pajaMsgBox");
+  if (msgBox) {
+    const data = getSaved("paja", getVerse());
+    if (data?.coreMessage) {
+      unlockAudio();
+      speakCardItems(
+        "원어 핵심 메시지를 낭독하고 있습니다",
+        [{ text: data.coreMessage, lang: "ko", hebMode: "ko-pron" }],
+        msgBox
+      );
+    }
+    return;
+  }
+
+  const card = e.target.closest(".w-card");
+  if (!card) return;
+  const data = getSaved("paja", getVerse());
+  const w = data?.keyWords?.[Number(card.dataset.w)];
+  if (w) { unlockAudio(); speakWord(w, card); }
+});
+
+function renderTheo() {
+  const v = getVerse();
+  if (!v) return;
+  const b = getBook(), k = `${state.bookId}-${state.chapter}-${v.verse}`;
+  $("theoTitle").textContent = `${b.name} ${state.chapter}:${v.verse} 정통 주해`;
+  $("theoKor").innerHTML = renderHlText(v.korean, `theo-${k}-kor`);
+
+  const loading = inFlight.theology.has(k);
+  $("btnReTheo").disabled = loading;
+  $("btnReTheo").textContent = loading ? "생성 중..." : "다시 생성";
+
+  const data = getSaved("theology", v);
+  if (data) {
+    const appSec = data.application
+      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목을 바로 들을 수 있습니다"><h4><span>4. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 듣기</span></h4><p>${renderHlText(fixVerseParticles(data.application), `theo-${k}-s3`)}</p></div>`
+      : "";
+    $("theoBody").innerHTML = `
+      <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">본문이나 주해 카드를 탭하면 해당 부분만 바로 들을 수 있습니다.</div>
+      <div class="theo-list">
+        <div class="theo-sec tap-speak" id="theo-sec-0" data-tsec="0" title="탭하면 이 항목을 바로 들을 수 있습니다">
+          <h4><span>1. 쉬운 말로 풀어 보기</span><span class="tap-badge">${ICON_SPK} 듣기</span></h4>
+          <p>${renderHlText(fixVerseParticles(data.intent), `theo-${k}-s0`)}</p>
+        </div>
+        <div class="theo-sec tap-speak" id="theo-sec-1" data-tsec="1" title="탭하면 원어 의미 전체를 바로 들을 수 있습니다">
+          <h4><span>2. 원어의 일반적인 의미</span><span class="tap-badge">${ICON_SPK} 전체 듣기</span></h4>
+          ${Array.isArray(data.grammarWords) && data.grammarWords.length
+            ? `<div class="g-list">${data.grammarWords.map((w, i) => `
+                <div class="g-item tap-speak" id="theo-g-${i}" data-gidx="${i}" title="탭하면 이 단어 해설을 바로 들을 수 있습니다">
+                  <div class="g-head">
+                    <span class="g-heb" lang="he" dir="rtl">${escapeHtml(w.hebrew || "")}</span>
+                    ${w.pron ? `<span class="g-pron">[${escapeHtml(w.pron)}]</span>` : ""}
+                    ${w.meaning ? `<span class="g-mean">(${escapeHtml(w.meaning)})</span>` : ""}
+                    <span class="tap-badge" style="margin-left:auto;">${ICON_SPK}</span>
+                  </div>
+                  ${w.desc ? `<div class="g-desc">${renderHlText(fixVerseParticles(w.desc), `theo-${k}-g${i}`)}</div>` : ""}
+                </div>`).join("")}</div>`
+            : `<p>${renderHlText(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""), `theo-${k}-s1`)}</p>`}
+        </div>
+        <div class="theo-sec tap-speak" id="theo-sec-2" data-tsec="2" title="탭하면 이 항목을 바로 들을 수 있습니다">
+          <h4><span>3. 문맥에 따른 해석</span><span class="tap-badge">${ICON_SPK} 듣기</span></h4>
+          <p>${renderHlText(fixVerseParticles(data.context || data.historicalContext || ""), `theo-${k}-s2`)}</p>
+        </div>
+        ${appSec}
+        <div class="basis-box" style="margin-top:0;">
+          <h4>참고 주석 및 문헌 · 원문 대조 (WLC · KRV)</h4>
+          ${Array.isArray(data.references) && data.references.length
+            ? `<div style="margin:2px 0 9px;">${data.references.map(r => `<a class="badge" href="${getRefUrl(r, b, state.chapter, v.verse)}" target="_blank" rel="noopener">📚 ${escapeHtml(r)} ↗</a>`).join("")}</div>`
+            : ""}
+          <p>${Array.isArray(data._liveSources) && data._liveSources.length
+            ? `이 주해는 공개 성경 주석 DB(HelloAO)에서 실시간으로 불러온 <strong>${escapeHtml(data._liveSources.join(" · "))}</strong> 원문과 개역한글 장 전체 본문을 대조하여 일반 성도가 이해하기 쉽게 정리한 자료입니다. 각 주석 배지나 아래 링크에서 원문을 직접 확인해 보실 수 있습니다.`
+            : "위 목록은 정통 개혁주의 주석 전통을 바탕으로 정리할 때 반영한 대표 주석서입니다. 각 주석 배지나 아래 링크를 눌러 실제 원문과 대조해 보실 수 있습니다."}</p>
+          ${getVerifyLinks(b, state.chapter, v.verse)}
+        </div>
+      </div>`;
+  } else if (loading) {
+    $("theoBody").innerHTML = `<div class="empty-box"><span class="spin"></span>공개 주석 원문 대조 및 2단계 사실 검증을 거쳐 주해를 정리하고 있습니다...</div>`;
+  } else {
+    $("theoBody").innerHTML = isAdmin
+      ? `<div class="empty-box">상단의 <strong>다시 생성</strong> 버튼을 눌러 주세요.</div>`
+      : `<div class="empty-box">아직 불러오지 않은 구절입니다.<br/><button class="btn-primary btn-blue" data-load-once="theology" style="margin-top:10px;">정통 주해 불러오기</button></div>`;
+  }
+  updateBadges();
+}
+
+$("theoVerseBox").addEventListener("click", (e) => {
+  if (hlMode && e.target.closest(".hl-w")) return;
+  if (hlMode) return;
+  const v = getVerse();
+  if (!v) return;
+  unlockAudio();
+  speakCardItems(
+    `${v.verse}절 성경 본문을 낭독하고 있습니다`,
+    [{ text: v.korean, lang: "ko" }],
+    $("theoVerseBox")
+  );
+});
+
+$("theoBody").addEventListener("click", (e) => {
+  if (e.target.closest("a")) return;
+  const loadBtn = e.target.closest('[data-load-once="theology"]');
+  if (loadBtn) { runAi("theology", false); return; }
+  if (hlMode) return;
+
+  const data = getSaved("theology", getVerse());
+  if (!data) return;
+
+  const gItem = e.target.closest(".g-item");
+  if (gItem) {
+    const idx = Number(gItem.dataset.gidx);
+    const w = data.grammarWords?.[idx];
+    if (w) {
+      unlockAudio();
+      const items = [];
+      if (w.hebrew) items.push({ text: w.hebrew, lang: "he", pauseMs: 140 });
+      const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
+      if (koPart) items.push({ text: koPart, lang: "ko", hebMode: "skip-he" });
+      speakCardItems(`원어 '${w.pron || w.meaning || ""}' 해설을 낭독하고 있습니다`, items, gItem);
+    }
+    return;
+  }
+
+  const sec = e.target.closest(".theo-sec[data-tsec]");
+  if (!sec) return;
+  const secId = sec.dataset.tsec;
+  unlockAudio();
+
+  if (secId === "0" && data.intent) {
+    speakCardItems("1. 쉬운 말로 풀어 보기을 낭독하고 있습니다", [{ text: data.intent, lang: "ko", hebMode: "skip-he" }], sec);
+  } else if (secId === "1") {
+    if (Array.isArray(data.grammarWords) && data.grammarWords.length) {
+      const items = [];
+      data.grammarWords.forEach((w, gi) => {
+        const el = $(`theo-g-${gi}`) || sec;
+        if (w.hebrew) items.push({ text: w.hebrew, lang: "he", pauseMs: 140, el });
+        const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
+        if (koPart) items.push({ text: koPart, lang: "ko", hebMode: "skip-he", pauseMs: 180, el });
+      });
+      speakCardItems("2. 원어의 일반적인 의미를 낭독하고 있습니다", items, sec);
+    } else if (data.grammar || data.grammarAndLexicon) {
+      speakCardItems("2. 원어의 일반적인 의미를 낭독하고 있습니다", [{ text: data.grammar || data.grammarAndLexicon, lang: "ko", hebMode: "he-first" }], sec);
+    }
+  } else if (secId === "2" && (data.context || data.historicalContext)) {
+    speakCardItems("3. 문맥에 따른 해석을 낭독하고 있습니다", [{ text: data.context || data.historicalContext, lang: "ko", hebMode: "skip-he" }], sec);
+  } else if (secId === "3" && data.application) {
+    speakCardItems("4. 개혁주의 신학적 관점을 낭독하고 있습니다", [{ text: data.application, lang: "ko", hebMode: "skip-he" }], sec);
+  }
+});
+
+// --- 학술 근거 중심 프롬프트 & 프리페칭 ---
+async function callAi(prompt) {
+  const res = await fetch(PROXY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt })
+  });
+  const raw = await res.text();
+  if (!res.ok) {
+    let msg = "";
+    try { const j = JSON.parse(raw); msg = j.error?.message || j.error || ""; } catch {}
+    throw new Error(`오류 (${res.status})${msg ? `: ${msg}` : ""}`);
+  }
+  const j = JSON.parse(raw);
+  const txt = (j.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  return JSON.parse(txt);
+}
+
+// --- 공개 정통 주석 원문 실시간 연동 (HelloAO Free Use Bible API · 무료) ---
+
+const commentaryCache = {};
+
+function extractHelloAoText(node) {
+  if (!node) return "";
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map(extractHelloAoText).filter(Boolean).join(" ");
+  if (typeof node === "object") {
+    if (typeof node.text === "string") return node.text;
+    if (node.content) return extractHelloAoText(node.content);
+  }
+  return "";
+}
+
+async function fetchHelloAoChapter(commId, usfm, chapter) {
+  const ck = `${commId}-${usfm}-${chapter}`;
+  if (commentaryCache[ck] !== undefined) return commentaryCache[ck];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const res = await fetch(`https://bible.helloao.org/api/c/${commId}/${usfm}/${chapter}.json`, { signal: ctrl.signal });
+    if (!res.ok) { commentaryCache[ck] = null; return null; }
+    const data = await res.json();
+    commentaryCache[ck] = data;
+    return data;
+  } catch {
+    commentaryCache[ck] = null;
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function pickVerseCommentary(chapterData, verseNum) {
+  const ch = chapterData?.chapter;
+  if (!ch) return "";
+  const items = Array.isArray(ch.content) ? ch.content : [];
+  const vNum = Number(verseNum);
+  const verseItems = items.filter(it => it && it.type === "verse" && typeof it.number === "number");
+  let matched = verseItems.find(it => it.number === vNum);
+  // 여러 절을 묶어 해설한 경우(예: 1~7절을 1절에 묶음) 바로 앞 시작 절 해설을 참고
+  if (!matched && verseItems.length > 0) {
+    const prevs = verseItems.filter(it => it.number < vNum);
+    if (prevs.length > 0) {
+      const nearest = prevs[prevs.length - 1];
+      if (vNum - nearest.number <= 8) matched = nearest;
+    }
+  }
+  let raw = matched ? extractHelloAoText(matched.content) : "";
+  if (!raw && typeof ch.introduction === "string") raw = ch.introduction;
+  return raw.replace(/\s+/g, " ").trim().slice(0, 1100);
+}
+
+async function fetchPublicCommentary(bookId, chapter, verseNum) {
+  if (!navigator.onLine) return { text: "", sources: [] };
+  const usfm = OT_USFM[Number(bookId)];
+  if (!usfm) return { text: "", sources: [] };
+  const results = await Promise.all(
+    PUBLIC_COMMENTARIES.map(async (c) => {
+      const data = await fetchHelloAoChapter(c.id, usfm, chapter);
+      const excerpt = data ? pickVerseCommentary(data, verseNum) : "";
+      return excerpt ? { label: c.label, excerpt } : null;
+    })
+  );
+  const valid = results.filter(Boolean);
+  if (!valid.length) return { text: "", sources: [] };
+  const text = valid.map(x => `[${x.label}]\n${x.excerpt}`).join("\n\n");
+  return { text, sources: valid.map(x => x.label) };
+}
+
+// 현재 장 전체 성경 본문 문맥 추출 (인물·지명·숫자·사건 순서 교차 검증 기준)
+function getChapterContext(b, c, vNum) {
+  const list = chapterCache[`${b}-${c}`] || (state.bookId === Number(b) && state.chapter === Number(c) ? state.verses : []);
+  if (!Array.isArray(list) || list.length === 0) return "";
+  const cur = Number(vNum);
+  let target = list;
+  // 시편 119편(176절) 등 80절을 넘는 초대형 장만 토큰 보호를 위해 앞뒤 30절 + 서두 5절로 제한
+  if (list.length > 80) {
+    const start = Math.max(1, cur - 30);
+    const end = cur + 30;
+    target = list.filter(x => x.verse <= 5 || (x.verse >= start && x.verse <= end));
+  }
+  return target
+    .map(x => `${x.verse === cur ? "▶ [현재 구절] " : ""}${c}:${x.verse} ${x.korean}`)
+    .join("\n");
+}
+
+function requestAi(mode, b, c, vObj) {
+  const k = `${b}-${c}-${vObj.verse}`;
+  if (inFlight[mode].has(k)) return inFlight[mode].get(k);
+
+  const ref = `${getBook(b).name} ${c}:${vObj.verse}`;
+  const ctxText = getChapterContext(b, c, vObj.verse);
+  const p = (async () => {
+    const comm = mode === "theology"
+      ? await fetchPublicCommentary(b, c, vObj.verse).catch(() => ({ text: "", sources: [] }))
+      : { text: "", sources: [] };
+    let res = await callAi(makePrompt(mode, ref, vObj, ctxText, comm.text));
+
+    // 정통 주해 2단계 교차 검증 (실패 시 1단계 초안으로 안전 폴백)
+    if (mode === "theology" && res && ctxText) {
+      try {
+        const verified = await callAi(makeVerifyPrompt(ref, vObj, ctxText, res));
+        if (verified && typeof verified.intent === "string" && verified.intent.trim()) {
+          res = verified;
+          res._verified = true;
+        }
+      } catch {}
+    }
+
+    if (comm.sources.length) res._liveSources = comm.sources;
+    return res;
+  })()
+    .then(res => {
+      try {
+        localStorage.setItem(cacheKey(mode, b, c, vObj.verse), JSON.stringify(res));
+      } catch {
+        pruneOldCache(true);
+        try { localStorage.setItem(cacheKey(mode, b, c, vObj.verse), JSON.stringify(res)); } catch {}
+      }
+      return res;
+    })
+    .finally(() => {
+      inFlight[mode].delete(k);
+      if (mode === "paja") renderPaja();
+      else if (mode === "theology") renderTheo();
+      else if (mode === "map" && $("mapModal")?.classList.contains("open")) renderMapModal();
+    });
+
+  inFlight[mode].set(k, p);
+  updateBadges();
+  return p;
+}
+
+function prefetchNext(mode, vNum = state.verse) {
+  const nextV = getVerse(vNum + 1);
+  if (!nextV || getSaved(mode, nextV)) { updateBadges(); return; }
+  requestAi(mode, state.bookId, state.chapter, nextV).catch(() => {});
+}
+
+async function runAi(mode, isAuto = false) {
+  const v = getVerse();
+  if (!v) return;
+  const existing = getSaved(mode, v);
+  if (existing && (isAuto || !isAdmin)) {
+    if (isAuto) prefetchNext(mode, v.verse);
+    else alert("다시 생성 기능은 관리자만 사용할 수 있습니다.");
+    return;
+  }
+  const b = state.bookId, c = state.chapter;
+  try {
+    const p = requestAi(mode, b, c, v);
+    mode === "paja" ? renderPaja() : renderTheo();
+    await p;
+    if (state.bookId === b && state.chapter === c && state.verse === v.verse) prefetchNext(mode, v.verse);
+  } catch (err) {
+    if (!isAuto) alert(err.message);
+  }
+}
+
+function scheduleAutoAi() {
+  clearTimeout(autoTimer);
+  if (state.tab === "read") return;
+  autoTimer = setTimeout(() => runAi(state.tab, true), 120);
+}
+
+// --- 이벤트 ---
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
+  setPlayMode(tab === "read" ? "korean" : tab);
+  scheduleAutoAi();
+}
+
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+document.querySelectorAll(".mp-btn").forEach(b => b.addEventListener("click", () => {
+  setPlayMode(b.dataset.mode);
+  if (state.playing && !state.paused) playLoop(state.playMode, state.verse);
+}));
+
+$("chkHeb").addEventListener("change", renderList);
+$("selBook").addEventListener("change", () => { fillChapters($("selBook").value); loadChapter($("selBook").value, 1, 1); });
+$("selChapter").addEventListener("change", () => loadChapter($("selBook").value, $("selChapter").value, 1));
+$("selVerse").addEventListener("change", () => selectVerse($("selVerse").value, true, false));
+$("btnPrevCh").addEventListener("click", () => { if (state.chapter > 1) loadChapter(state.bookId, state.chapter - 1, 1); });
+$("btnNextCh").addEventListener("click", () => { if (state.chapter < getBook().chapters) loadChapter(state.bookId, state.chapter + 1, 1); });
+
+$("btnPajaPrev").addEventListener("click", () => { if (state.verse > 1) selectVerse(state.verse - 1); });
+$("btnPajaNext").addEventListener("click", () => { if (state.verse < state.verses.length) selectVerse(state.verse + 1); });
+$("btnTheoPrev").addEventListener("click", () => { if (state.verse > 1) selectVerse(state.verse - 1); });
+$("btnTheoNext").addEventListener("click", () => { if (state.verse < state.verses.length) selectVerse(state.verse + 1); });
+
+$("btnRePaja").addEventListener("click", () => runAi("paja", false));
+$("btnReTheo").addEventListener("click", () => runAi("theology", false));
+$("btnPlayPaja").addEventListener("click", () => { unlockAudio(); setPlayMode("paja"); playLoop("paja", state.verse); });
+$("btnPlayTheo").addEventListener("click", () => { unlockAudio(); setPlayMode("theology"); playLoop("theology", state.verse); });
+
+$("btnPlay").addEventListener("click", () => {
+  unlockAudio();
+  if (!state.playing) playLoop(state.playMode, state.verse);
+  else if (state.paused) {
+    setPlayerUi("playing", "이어서 낭독하고 있습니다");
+    if (audio.src && audio.paused && !audio.ended) audio.play().catch(() => {});
+    resumeQueue.splice(0).forEach(fn => fn());
+  } else {
+    audio.pause();
+    setPlayerUi("paused", "일시정지되었습니다");
+  }
+});
+$("btnStop").addEventListener("click", stopAudio);
+
+$("btnSpeed").addEventListener("click", (e) => {
+  e.stopPropagation();
+  $("speedPopover").classList.toggle("open");
+});
+$("speedRange").addEventListener("input", (e) => {
+  setPlaybackSpeed(e.target.value);
+});
+$("btnSpeedReset").addEventListener("click", () => {
+  setPlaybackSpeed(1.0);
+});
+$("speedPresets").addEventListener("click", (e) => {
+  const btn = e.target.closest(".sp-btn");
+  if (!btn) return;
+  setPlaybackSpeed(btn.dataset.spd);
+});
+document.addEventListener("click", (e) => {
+  const pop = $("speedPopover");
+  if (pop?.classList.contains("open") && !pop.contains(e.target) && e.target !== $("btnSpeed")) {
+    pop.classList.remove("open");
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if ($("guideModal")?.classList.contains("open")) {
+    if (e.key === "Escape") closeGuideModal(true);
+    else if (e.key === "ArrowRight") { setGuideAuto(false); stepGuide(1); }
+    else if (e.key === "ArrowLeft") { setGuideAuto(false); stepGuide(-1); }
+    return;
+  }
+  if (e.key === "Escape") {
+    $("speedPopover")?.classList.remove("open");
+    if ($("adminModal")?.classList.contains("open")) closeAdminModal();
+  }
+});
+
+// 1장 완료 알림 모달 버튼 이벤트
+$("btnChAlertNext").addEventListener("click", () => {
+  unlockAudio();
+  closeChapterAlert(true);
+});
+$("btnChAlertStop").addEventListener("click", () => closeChapterAlert(false));
+$("btnCloseChAlert").addEventListener("click", () => closeChapterAlert(false));
+$("chapterAlertModal").addEventListener("click", (e) => {
+  if (e.target === $("chapterAlertModal")) closeChapterAlert(false);
+});
+
+$("btnPrevV").addEventListener("click", () => {
+  if (state.verse > 1) {
+    const active = state.playing && !state.paused;
+    selectVerse(state.verse - 1, true, active && state.playMode === "korean");
+    if (active) playLoop(state.playMode, state.verse);
+  }
+});
+$("btnNextV").addEventListener("click", () => {
+  if (state.verse < state.verses.length) {
+    const active = state.playing && !state.paused;
+    selectVerse(state.verse + 1, true, active && state.playMode === "korean");
+    if (active) playLoop(state.playMode, state.verse);
+  }
+});
+
+// 전역 형광펜 모드 & 터치/드래그 밑줄 이벤트
+$("btnHlMode").addEventListener("click", () => setHlMode(!hlMode));
+$("btnHlDone").addEventListener("click", () => setHlMode(false));
+$("hlToolbar").addEventListener("click", (e) => {
+  const dot = e.target.closest(".hl-dot");
+  if (!dot) return;
+  hlColor = dot.dataset.hl;
+  document.querySelectorAll("#hlToolbar .hl-dot").forEach(d => d.classList.toggle("active", d === dot));
+});
+
+const mainEl = document.querySelector("main");
+let touchSwipeState = null; // null | "pending" | "swipe" | "scroll"
+let touchStartX = 0, touchStartY = 0;
+let touchStartSpan = null;
+let lastSwipedKey = "";
+let suppressHlClick = false;
+
+function paintHlSpan(span, toggleSame) {
+  if (!span) return;
+  const key = `${span.dataset.hlB}:${span.dataset.wi}`;
+  if (!toggleSame && key === lastSwipedKey) return;
+  lastSwipedKey = key;
+  const next = setWordHighlight(span.dataset.hlB, span.dataset.wi, hlColor, toggleSame);
+  applyHlSpanClass(span, next);
+}
+
+// 형광펜 모드에서 단어 터치(클릭)로 밑줄 긋기/지우기
+mainEl.addEventListener("click", (e) => {
+  if (!hlMode) return;
+  if (suppressHlClick) { suppressHlClick = false; return; }
+  const span = e.target.closest(".hl-w");
+  if (!span) return;
+  e.preventDefault();
+  e.stopPropagation();
+  paintHlSpan(span, true);
+});
+
+// 모바일 한 손가락 가로 스와이프로 연속 밑줄 긋기 (세로 스크롤은 정상 유지)
+mainEl.addEventListener("touchstart", (e) => {
+  if (!hlMode || e.touches.length !== 1) { touchSwipeState = null; return; }
+  const t = e.touches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  touchStartSpan = e.target.closest(".hl-w");
+  touchSwipeState = "pending";
+  lastSwipedKey = "";
+}, { passive: true });
+
+mainEl.addEventListener("touchmove", (e) => {
+  if (!hlMode || e.touches.length !== 1 || !touchSwipeState || touchSwipeState === "scroll") return;
+  const t = e.touches[0];
+  const dx = Math.abs(t.clientX - touchStartX);
+  const dy = Math.abs(t.clientY - touchStartY);
+
+  if (touchSwipeState === "pending") {
+    if (dx > 8 && dx > dy * 1.15) {
+      touchSwipeState = "swipe";
+      if (touchStartSpan) paintHlSpan(touchStartSpan, false);
+    } else if (dy > 10 && dy > dx) {
+      touchSwipeState = "scroll";
+      return;
+    } else {
+      return;
+    }
+  }
+
+  if (touchSwipeState === "swipe") {
+    e.preventDefault();
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    const span = el?.closest?.(".hl-w");
+    if (span) paintHlSpan(span, false);
+  }
+}, { passive: false });
+
+const endTouchSwipe = () => {
+  if (touchSwipeState === "swipe") {
+    suppressHlClick = true;
+    setTimeout(() => { suppressHlClick = false; }, 350);
+  }
+  touchSwipeState = null;
+  touchStartSpan = null;
+  lastSwipedKey = "";
+};
+mainEl.addEventListener("touchend", endTouchSwipe, { passive: true });
+mainEl.addEventListener("touchcancel", endTouchSwipe, { passive: true });
+
+// PC 마우스 드래그로 여러 단어 연속 밑줄 긋기
+mainEl.addEventListener("pointerdown", (e) => {
+  if (!hlMode || e.pointerType !== "mouse") return;
+  const span = e.target.closest(".hl-w");
+  if (!span) return;
+  isMousePainting = true;
+  lastSwipedKey = "";
+});
+mainEl.addEventListener("pointermove", (e) => {
+  if (!hlMode || !isMousePainting) return;
+  const span = e.target.closest(".hl-w");
+  if (!span) return;
+  paintHlSpan(span, false);
+});
+window.addEventListener("pointerup", () => { isMousePainting = false; lastSwipedKey = ""; });
+
+// 글자 크기 조절 이벤트 (통독 · 핵심원어 · 정통주해 통합 동기화)
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-font-act]");
+  if (!btn) return;
+  if (btn.dataset.fontAct === "down" && fontStep > 0) {
+    fontStep--;
+    applyFontStep();
+  } else if (btn.dataset.fontAct === "up" && fontStep < FONT_STEPS.length - 1) {
+    fontStep++;
+    applyFontStep();
+  }
+});
+
+// 장 하단 읽기 완료 / 다음 장 이동 이벤트
+$("btnToggleComplete").addEventListener("click", () => {
+  const nextDone = !isChapterRead(state.bookId, state.chapter);
+  setChapterRead(state.bookId, state.chapter, nextDone);
+});
+$("btnFootNextCh").addEventListener("click", () => {
+  const idx = BOOKS.findIndex(b => b.id === state.bookId);
+  if (state.chapter < getBook().chapters) {
+    loadChapter(state.bookId, state.chapter + 1, 1);
+  } else if (idx + 1 < BOOKS.length) {
+    loadChapter(BOOKS[idx + 1].id, 1, 1);
+  }
+});
+
+// 통독 기록 모달 이벤트
+$("btnOpenProg").addEventListener("click", openProgressModal);
+$("btnCoverProg").addEventListener("click", openProgressModal);
+$("btnCloseProg").addEventListener("click", closeProgressModal);
+$("progModal").addEventListener("click", (e) => { if (e.target === $("progModal")) closeProgressModal(); });
+$("btnProgResume").addEventListener("click", () => { closeProgressModal(); closeCover("read"); });
+$("btnResetAllProg").addEventListener("click", () => {
+  if (confirm("구약 39권 통독 기록을 모두 초기화할까요?")) {
+    readProgress = {};
+    saveProgress();
+    updateProgressUi();
+  }
+});
+
+$("bookProgList").addEventListener("click", (e) => {
+  const toggleBtn = e.target.closest("[data-toggle-book]");
+  if (toggleBtn) {
+    const bId = Number(toggleBtn.dataset.toggleBook);
+    expandedProgBook = (expandedProgBook === bId) ? null : bId;
+    renderProgressModal();
+    return;
+  }
+  const cell = e.target.closest(".ch-cell");
+  if (cell) {
+    const bId = Number(cell.dataset.b), ch = Number(cell.dataset.c);
+    setChapterRead(bId, ch, !isChapterRead(bId, ch));
+    return;
+  }
+  const actBtn = e.target.closest("[data-book-act]");
+  if (actBtn) {
+    const bId = Number(actBtn.dataset.b);
+    const bObj = getBook(bId);
+    const act = actBtn.dataset.bookAct;
+    if (act === "go") {
+      closeProgressModal();
+      closeCover("read");
+      loadChapter(bId, 1, 1);
+    } else if (act === "all") {
+      readProgress[String(bId)] = Array.from({ length: bObj.chapters }, (_, i) => i + 1);
+      saveProgress();
+      updateProgressUi();
+    } else if (act === "clear") {
+      delete readProgress[String(bId)];
+      saveProgress();
+      updateProgressUi();
+    }
+  }
+});
+
+
+// --- 초기 사용 안내 플래시 (최초 진입 시 1회 자동 실행 · 상단 ? 버튼으로 재열람) ---
+const GUIDE_LABELS = [
+  "1 / 4 · 바로 듣기",
+  "2 / 4 · 묵상 탭 · 글자 크기",
+  "3 / 4 · 자유 형광펜",
+  "4 / 4 · 성경 지도 · 통독 기록"
+];
+let guideIdx = 0;
+let guideAuto = true;
+let guideTimer = null;
+let guideOpenedOnce = false;
+
+function hasSeenGuide() {
+  try { return localStorage.getItem(GUIDE_SEEN_KEY) === "1"; } catch { return false; }
+}
+
+function clearGuideTimer() {
+  clearTimeout(guideTimer);
+  guideTimer = null;
+}
+
+function renderGuideSlide() {
+  const slides = document.querySelectorAll("#guideSlides .guide-slide");
+  const segs = document.querySelectorAll("#guideSegs .guide-seg");
+  const total = slides.length;
+  guideIdx = Math.max(0, Math.min(total - 1, guideIdx));
+
+  slides.forEach((el, i) => el.classList.toggle("active", i === guideIdx));
+  segs.forEach((seg, i) => {
+    seg.classList.remove("done", "current", "running");
+    if (i < guideIdx) {
+      seg.classList.add("done");
+    } else if (i === guideIdx) {
+      seg.classList.add("current");
+      if (guideAuto) {
+        // 애니메이션 재시작을 위한 reflow
+        void seg.offsetWidth;
+        seg.classList.add("running");
+      }
+    }
+  });
+
+  if ($("guideStepBadge")) $("guideStepBadge").textContent = GUIDE_LABELS[guideIdx] || `${guideIdx + 1} / ${total}`;
+  if ($("btnGuidePrev")) $("btnGuidePrev").disabled = (guideIdx === 0);
+  if ($("btnGuideNext")) {
+    $("btnGuideNext").textContent = (guideIdx === total - 1) ? "말씀 묵상 시작하기" : "다음 ▶";
+  }
+  if ($("btnGuideAuto")) {
+    $("btnGuideAuto").classList.toggle("active", guideAuto);
+    $("btnGuideAuto").textContent = guideAuto ? "자동 ▶" : "수동 ⏸";
+  }
+
+  clearGuideTimer();
+  if (guideAuto && $("guideModal")?.classList.contains("open")) {
+    guideTimer = setTimeout(() => {
+      if (guideIdx < total - 1) {
+        guideIdx++;
+        renderGuideSlide();
+      } else {
+        setGuideAuto(false);
+      }
+    }, 5500);
+  }
+}
+
+function setGuideAuto(on) {
+  guideAuto = Boolean(on);
+  renderGuideSlide();
+}
+
+function stepGuide(delta) {
+  const total = document.querySelectorAll("#guideSlides .guide-slide").length;
+  const next = guideIdx + delta;
+  if (next >= total) {
+    closeGuideModal(true);
+    return;
+  }
+  if (next < 0) return;
+  guideIdx = next;
+  renderGuideSlide();
+}
+
+function openGuideModal(autoPlay = true) {
+  guideIdx = 0;
+  guideAuto = Boolean(autoPlay);
+  if ($("chkGuideDontShow")) $("chkGuideDontShow").checked = true;
+  $("guideModal").classList.add("open");
+  renderGuideSlide();
+}
+
+function closeGuideModal(savePreference = true) {
+  clearGuideTimer();
+  $("guideModal")?.classList.remove("open");
+  if (savePreference) {
+    try {
+      if ($("chkGuideDontShow")?.checked) localStorage.setItem(GUIDE_SEEN_KEY, "1");
+      else localStorage.removeItem(GUIDE_SEEN_KEY);
+    } catch {}
+  }
+}
+
+function maybeOpenFirstGuide() {
+  if (guideOpenedOnce || hasSeenGuide()) return;
+  guideOpenedOnce = true;
+  setTimeout(() => openGuideModal(true), 240);
+}
+
+function initGuideEvents() {
+  $("btnOpenGuide")?.addEventListener("click", () => openGuideModal(true));
+  $("btnCoverGuide")?.addEventListener("click", () => openGuideModal(true));
+  $("btnGuideSkip")?.addEventListener("click", () => closeGuideModal(true));
+  $("btnGuidePrev")?.addEventListener("click", () => { setGuideAuto(false); stepGuide(-1); });
+  $("btnGuideNext")?.addEventListener("click", () => {
+    const total = document.querySelectorAll("#guideSlides .guide-slide").length;
+    if (guideIdx === total - 1) {
+      closeGuideModal(true);
+    } else {
+      setGuideAuto(false);
+      stepGuide(1);
+    }
+  });
+  $("btnGuideAuto")?.addEventListener("click", () => setGuideAuto(!guideAuto));
+  $("guideModal")?.addEventListener("click", (e) => {
+    if (e.target === $("guideModal")) closeGuideModal(true);
+  });
+
+  document.querySelectorAll("#guideSegs .guide-seg").forEach((seg, idx) => {
+    seg.addEventListener("click", () => {
+      guideIdx = idx;
+      setGuideAuto(false);
+    });
+  });
+
+  // 모바일 좌우 스와이프로 슬라이드 넘기기
+  let gStartX = 0, gStartY = 0;
+  $("guideSlides")?.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    gStartX = e.touches[0].clientX;
+    gStartY = e.touches[0].clientY;
+  }, { passive: true });
+  $("guideSlides")?.addEventListener("touchend", (e) => {
+    if (e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - gStartX;
+    const dy = e.changedTouches[0].clientY - gStartY;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      setGuideAuto(false);
+      stepGuide(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+}
+
+// 초기화
+initMapEvents();
+initGuideEvents();
+initAdminMode();
+initPlaybackSpeed();
+applyFontStep();
+updateOnlineStatus();
+updateProgressUi();
+$("selBook").innerHTML = BOOKS.map(b => `<option value="${b.id}">${b.name}</option>`).join("");
+let saved = { b: 1, c: 1, v: 1 };
+try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r) saved = r; } catch {}
+loadChapter(saved.b, saved.c, saved.v, true, false);
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("SW 등록 실패:", err);
+    });
+  });
+}
