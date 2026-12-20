@@ -157,7 +157,9 @@ function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
     const raw = localStorage.getItem(cacheKey(mode, b, c, vObj.verse));
     if (raw) return JSON.parse(raw);
   } catch {}
-  return mode === "paja" ? (BUILTIN_PAJA[k] || null) : (BUILTIN_THEO[k] || null);
+  if (mode === "paja") return BUILTIN_PAJA[k] || null;
+  if (mode === "theology") return BUILTIN_THEO[k] || null;
+  return null;
 }
 
 function savePos() {

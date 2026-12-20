@@ -16,7 +16,7 @@ bgAudio.setAttribute("playsinline", "");
 let wakeLock = null, audioUnlocked = false, resumeQueue = [];
 let chapterAlertResolver = null;
 let activeChunk = null;
-let isReloadingChunk = false;
+let ignorePauseUntil = 0;
 
 // --- 재생 속도 제어 (0.85x ~ 2.0x) ---
 function formatSpeed(spd) {
@@ -198,11 +198,11 @@ document.addEventListener("visibilitychange", () => {
 // --- 음성 엔진 ---
 function unlockAudio() {
   if (audioUnlocked) return;
+  audioUnlocked = true;
   try {
-    audio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-    audio.play().then(() => { audio.pause(); audioUnlocked = true; }).catch(() => {});
-    bgAudio.play().then(() => { if (!state.playing || state.paused) bgAudio.pause(); }).catch(() => {});
-  } catch {}
+    // 메인 audio.src를 덮어쓰지 않고 무음 bgAudio로만 iOS/모바일 오디오 세션을 잠금 해제
+    bgAudio.play().then(() => { if (!state.playing || state.paused) bgAudio.pause(); }).catch(() => { audioUnlocked = false; });
+  } catch { audioUnlocked = false; }
 }
 
 // 잠금화면·제어센터 미디어 컨트롤(Media Session API) 연동
@@ -311,9 +311,11 @@ function pausePlayback(reason = "일시정지되었습니다") {
   // state.paused를 먼저 true로 올려 진행 중인 audio.play()의 AbortError가 청크를 건너뛰지 않게 보호
   setPlayerUi("paused", reason);
   if (activeChunk && activeChunk.sid === state.session) {
+    activeChunk.clearWatch();
     const curT = Number(audio.currentTime);
     if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
   }
+  ignorePauseUntil = Date.now() + 400;
   try { audio.pause(); } catch {}
 }
 
@@ -324,6 +326,7 @@ function resumePlayback() {
   }
   if (!state.paused) return;
   unlockAudio();
+  ignorePauseUntil = Date.now() + 600;
   setPlayerUi("playing", "이어서 낭독하고 있습니다");
   const hadQueue = resumeQueue.length > 0;
   resumeQueue.splice(0).forEach(fn => fn());
@@ -335,9 +338,10 @@ function resumePlayback() {
   }
 }
 
-// 전화 수신·블루투스 해제 등 OS 외부 요인으로 오디오가 멈췄을 때 UI 상태 동기화
+// 전화 수신·블루투스 해제 등 OS 외부 요인으로 오디오가 실제로 멈췄을 때만 UI 상태 동기화
 audio.addEventListener("pause", () => {
-  if (isReloadingChunk || audio.ended) return;
+  // reload/load 직후 비동기로 도착하는 이전 pause 이벤트는 !audio.paused 또는 ignorePauseUntil로 완벽 무시
+  if (!audio.paused || audio.ended || Date.now() < ignorePauseUntil) return;
   if (state.playing && !state.paused && activeChunk && activeChunk.sid === state.session) {
     const curT = Number(audio.currentTime);
     if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
@@ -348,9 +352,10 @@ audio.addEventListener("pause", () => {
 function stopAudio() {
   state.session++;
   closeChapterAlert(false);
-  if (activeChunk?.clearWatch) activeChunk.clearWatch();
+  ignorePauseUntil = Date.now() + 600;
+  const prevChunk = activeChunk;
   activeChunk = null;
-  isReloadingChunk = false;
+  if (prevChunk) prevChunk.abort();
   audio.onended = audio.onerror = null;
   try { audio.pause(); } catch {}
   resumeQueue.splice(0).forEach(fn => fn());
@@ -476,16 +481,18 @@ function playChunk(text, lang, sid, retry = 0) {
     const reloadAndPlay = (seekSec = 0) => {
       if (doneFlag || state.session !== sid || state.paused) return;
       clearWatch();
-      isReloadingChunk = true;
+      chunkCtrl.needsReload = false;
+      // pause()/load()가 비동기 pause 이벤트를 발생시키므로 700ms 동안 오탐 방지
+      ignorePauseUntil = Date.now() + 700;
       audio.onended = finish;
       audio.onerror = handleErr;
       try { audio.pause(); } catch {}
       audio.src = url;
       audio.load();
-      isReloadingChunk = false;
 
       const startAfterSeek = () => {
         if (doneFlag || state.session !== sid || state.paused) return;
+        ignorePauseUntil = Date.now() + 500;
         if (seekSec > 0.35 && isFinite(audio.duration) && seekSec < audio.duration - 0.35) {
           try { audio.currentTime = seekSec; } catch {}
         }
@@ -511,12 +518,10 @@ function playChunk(text, lang, sid, retry = 0) {
     const handleErr = async (err) => {
       if (doneFlag) return;
       clearWatch();
-      // 사용자가 일시정지해서 play()가 중단된 경우(AbortError 등): 청크를 건너뛰지 않고 재개 시 이어서 재생
+      // 사용자가 일시정지해서 play()가 중단된 경우(AbortError 등): 이중 재생을 막기 위해
+      // 여기서 waitPaused로 다시 시작하지 않고 needsReload만 표시해 resumePlayback()에서 단 1회 재개
       if (state.paused && state.session === sid) {
-        await waitPaused(sid);
-        if (!doneFlag && state.session === sid) {
-          reloadAndPlay(chunkCtrl.savedTime || 0);
-        }
+        chunkCtrl.needsReload = true;
         return;
       }
       audio.onended = audio.onerror = null;
@@ -541,7 +546,9 @@ function playChunk(text, lang, sid, retry = 0) {
       sid,
       url,
       savedTime: 0,
+      needsReload: false,
       clearWatch,
+      abort: () => finish(),
       resume: () => {
         if (doneFlag || state.session !== sid || state.paused) return;
         clearWatch();
@@ -553,8 +560,8 @@ function playChunk(text, lang, sid, retry = 0) {
         audio.onerror = handleErr;
         const targetPos = chunkCtrl.savedTime || audio.currentTime || 0;
 
-        // 일시정지 사이 버퍼가 비워졌거나 스트림이 끊긴 경우 즉시 재로드
-        if (!audio.src || audio.error || audio.readyState < 2 || audio.networkState === 3) {
+        // 일시정지 중 에러가 났거나 버퍼가 비워진 경우 즉시 재로드
+        if (chunkCtrl.needsReload || !audio.src || audio.error || audio.readyState < 2 || audio.networkState === 3) {
           reloadAndPlay(targetPos);
           return;
         }

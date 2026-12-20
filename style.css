@@ -42,7 +42,7 @@ button:active { transform: scale(0.97); }
     radial-gradient(ellipse 65% 50% at 50% 82%, rgba(45, 212, 191, 0.11), transparent 65%),
     linear-gradient(180deg, #090d13 0%, #0e141e 55%, #090d13 100%);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 20px 16px;
   overflow-y: auto;
@@ -56,6 +56,7 @@ button:active { transform: scale(0.97); }
 .cover-card {
   width: 100%;
   max-width: 440px;
+  margin: auto 0;
   background: linear-gradient(160deg, rgba(22, 30, 42, 0.72), rgba(13, 18, 26, 0.88));
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
@@ -548,7 +549,8 @@ body.hl-mode .hl-w:hover {
   opacity: 0.85;
 }
 
-.actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.actions-admin { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .msg-box {
   background: linear-gradient(135deg, rgba(226,176,122,.13), rgba(45,212,191,.06));
   border: 1px solid rgba(226,176,122,.32); border-radius: var(--r);
@@ -1638,11 +1640,12 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
 .guide-backdrop { z-index: 300; }
 .guide-card {
   max-width: 450px;
+  max-height: 92vh;
   background: linear-gradient(165deg, #161f2d 0%, #0e141e 100%);
   border: 1px solid rgba(226, 176, 122, 0.28);
   padding: 14px 18px 18px;
   gap: 12px;
-  overflow: visible;
+  overflow-y: auto;
 }
 
 .guide-prog-segs {
@@ -2256,4 +2259,11 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
 @media (max-width: 520px) {
   .ae-instr-row { flex-direction: column; }
   .ae-word-row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 460px) {
+  .top-actions { gap: 4px; }
+  .btn-map, .btn-hl-toggle, .btn-prog { padding: 5px 7px; font-size: 0.72rem; }
+  .btn-guide { width: 28px; height: 28px; }
+  .btn-admin-badge { padding: 4px 6px; font-size: 0.68rem; }
 }
