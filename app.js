@@ -163,12 +163,79 @@ const getBook = (id = state.bookId) => BOOKS.find(b => b.id === Number(id)) || B
 const getVerse = (n = state.verse) => state.verses.find(v => v.verse === Number(n)) || null;
 const cacheKey = (mode, b, c, v) => `davar_v34_${mode}_${b}-${c}-${v}`;
 
+
+// --- AI 프롬프트 안내 문구 유출/손상 응답 감지기 (R2 캐시 오염 원천 차단) ---
+const PROMPT_ECHO_RE = /(?:^\s*[1-4]\.\s*(?:쉬운 말로 풀어 보기|성경 본문 자체의 사실|원어의 일반적인 의미|문맥에 따른 해석|개혁주의 신학적 관점)\s*[—–\-:]|본문 그대로 복사 금지|결말 날조 금지|영문 로마자(?:·발음기호)?\s*(?:절대\s*)?금지|영어 단어(?:\s*절대)?\s*금지|필수:\s*순수\s*한글|존댓말\s*\d+~\d+문장|실제 반영한 정통 주석서|원문에서 그대로 복사|현재 구절의 쉬운 현대어 설명|앞뒤 문맥과 역사적 배경|개혁주의 신학적 의미와 적용)/;
+
+function isPromptEchoText(str) {
+  if (typeof str !== "string") return false;
+  const t = str.trim();
+  if (!t) return false;
+  if (/^<[^<>]{2,48}>$/.test(t)) return true;
+  return PROMPT_ECHO_RE.test(t);
+}
+
+function isCorruptedAiResponse(mode, data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return true;
+  if (mode === "theology") {
+    const intent = String(data.intent || "").trim();
+    const ctx = String(data.context || data.historicalContext || "").trim();
+    const app = String(data.application || "").trim();
+    if (intent.length < 10 || isPromptEchoText(intent)) return true;
+    if (isPromptEchoText(ctx) || isPromptEchoText(app)) return true;
+    if (Array.isArray(data.grammarWords)) {
+      for (const w of data.grammarWords) {
+        if (!w || typeof w !== "object") continue;
+        if (isPromptEchoText(w.hebrew) || isPromptEchoText(w.pron) || isPromptEchoText(w.meaning) || isPromptEchoText(w.desc)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  if (mode === "paja") {
+    const msg = String(data.coreMessage || "").trim();
+    if (msg.length < 10 || isPromptEchoText(msg) || isPromptEchoText(data.fullPronunciation)) return true;
+    if (Array.isArray(data.keyWords)) {
+      for (const w of data.keyWords) {
+        if (!w || typeof w !== "object") continue;
+        if (isPromptEchoText(w.hebrew) || isPromptEchoText(w.pron) || isPromptEchoText(w.meaning) || isPromptEchoText(w.desc)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  if (mode === "map") {
+    const ov = String(data.overview || "").trim();
+    if (isPromptEchoText(ov)) return true;
+    if (Array.isArray(data.places)) {
+      for (const p of data.places) {
+        if (p && (isPromptEchoText(p.name) || isPromptEchoText(p.event) || isPromptEchoText(p.historicalBackground))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  return false;
+}
+
 function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
   if (!vObj) return null;
   const k = `${b}-${c}-${vObj.verse}`;
   try {
-    const raw = localStorage.getItem(cacheKey(mode, b, c, vObj.verse));
-    if (raw) return JSON.parse(raw);
+    const key = cacheKey(mode, b, c, vObj.verse);
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // 프롬프트 안내 문구가 유출된 손상 캐시는 즉시 폐기하고 새로 받아오도록 처리
+      if (isCorruptedAiResponse(mode, parsed)) {
+        localStorage.removeItem(key);
+      } else {
+        return parsed;
+      }
+    }
   } catch {}
   if (mode === "paja") return BUILTIN_PAJA[k] || null;
   if (mode === "theology") return BUILTIN_THEO[k] || null;
@@ -772,7 +839,149 @@ function ensureKoreanPron(wordObj) {
   return raw;
 }
 
-// AI 응답 저장 전 발음 필드 일관성 정규화
+
+// --- 해설 문장 속 원어 자동 표기 보정 (원어[한글 발음] / 문맥에 뜻 없으면 (한글 뜻) 추가) ---
+function normalizeOrigLookupKey(str) {
+  if (!str) return "";
+  return String(str)
+    .normalize("NFD")
+    .replace(/[\u0591-\u05C7\u0300-\u036F]/g, "")
+    .toLowerCase()
+    .replace(/ς/g, "σ")
+    .replace(/[^\u05D0-\u05EA\u0370-\u03FF]+/g, " ")
+    .trim();
+}
+
+function harmonizeKoreanJosa(prevWord, josa) {
+  if (!prevWord || !josa) return josa || "";
+  const m = String(prevWord).match(/([가-힣])[^가-힣]*$/);
+  if (!m) return josa;
+  const code = m[1].charCodeAt(0) - 0xAC00;
+  if (code < 0 || code > 11171) return josa;
+  const jong = code % 28;
+  const hasBatchim = jong !== 0;
+  const isRieul = jong === 8;
+  if (josa === "은" || josa === "는") return hasBatchim ? "은" : "는";
+  if (josa === "이" || josa === "가") return hasBatchim ? "이" : "가";
+  if (josa === "을" || josa === "를") return hasBatchim ? "을" : "를";
+  if (josa === "과" || josa === "와") return hasBatchim ? "과" : "와";
+  if (josa === "으로" || josa === "로") return (hasBatchim && !isRieul) ? "으로" : "로";
+  if (josa === "이라는" || josa === "라는") return hasBatchim ? "이라는" : "라는";
+  if (josa === "이라고" || josa === "라고") return hasBatchim ? "이라고" : "라고";
+  if (josa === "이란" || josa === "란") return hasBatchim ? "이란" : "란";
+  return josa;
+}
+
+function hasMeaningInSentence(sentenceWithoutOrig, meaning) {
+  if (!meaning || !sentenceWithoutOrig) return false;
+  const cleanM = String(meaning).replace(/[()\[\]'"“”‘’·ㆍ/,]+/g, " ");
+  const tokens = cleanM.split(/\s+/).map(t => t.trim()).filter(t => /[가-힣]/.test(t));
+  const stop1 = new Set("그이한것수등때안위로에의와과도만은는이가을를".split(""));
+  for (const tok of tokens) {
+    let stem = tok.replace(/(하였|했|았|었|하|이)?다$/, "");
+    stem = stem.replace(/(에서|으로|에게|께서|[의에로와과도만은는이가을를])$/, "");
+    for (const cand of [tok, stem]) {
+      if (cand.length >= 2 && sentenceWithoutOrig.includes(cand)) return true;
+      if (cand.length === 1 && !stop1.has(cand) && sentenceWithoutOrig.includes(cand)) return true;
+    }
+  }
+  return false;
+}
+
+function getShortMeaning(meaning) {
+  if (!meaning) return "";
+  const noParen = String(meaning).replace(/\([^)]*\)/g, "").trim();
+  const first = noParen.split(/[,;/·]/)[0].trim();
+  return first || String(meaning).trim();
+}
+
+function formatInlineOrigWords(text, data = null) {
+  if (!text) return "";
+  const str = String(text);
+  if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(str)) return str;
+
+  const wordMap = new Map();
+  if (data && typeof data === "object") {
+    for (const list of [data.keyWords, data.grammarWords]) {
+      if (!Array.isArray(list)) continue;
+      for (const w of list) {
+        if (!w || !w.hebrew) continue;
+        const key = normalizeOrigLookupKey(w.hebrew);
+        if (key && !wordMap.has(key)) {
+          wordMap.set(key, {
+            pron: ensureKoreanPron(w),
+            meaning: String(w.meaning || "").trim()
+          });
+        }
+      }
+    }
+  }
+
+  const origRe = /((?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*))(\s*\[[^\]]*\])?(\s*\([^)]*\))?(이라는|이라고|이란|으로|은|는|이|가|을|를|과|와|로|라는|라고|란)?/g;
+  const parts = str.split(/([.?!。\n]+)/);
+
+  return parts.map(seg => {
+    if (!seg || !/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(seg)) return seg;
+    return seg.replace(origRe, (full, orig, br = "", pr = "", josa = "", pos) => {
+      const before = seg.slice(0, pos);
+      const openCnt = (before.match(/\(/g) || []).length;
+      const closeCnt = (before.match(/\)/g) || []).length;
+      const inParens = openCnt > closeCnt;
+
+      const info = wordMap.get(normalizeOrigLookupKey(orig));
+      let pron = "";
+      if (br) {
+        const innerBr = br.trim().slice(1, -1).trim();
+        if (/[가-힣]/.test(innerBr)) {
+          pron = innerBr
+            .replace(/[A-Za-zʻʼʾʿˈˌāēīōūṣṭḥšś]+/g, "")
+            .replace(/^[\[\]()\s·,-]+|[\[\]()\s·,-]+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        }
+      }
+      if (!pron && info?.pron) pron = info.pron;
+      if (!pron) pron = origToKoreanPron(orig);
+      if (!pron) return full;
+
+      // 괄호 내부의 '뜻(원어[발음])' 구조는 이미 뜻이 앞에 있으므로 발음만 정리
+      if (inParens) {
+        return `${orig}[${pron}]${pr || ""}${josa || ""}`;
+      }
+
+      let parenStr = pr || "";
+      if (parenStr) {
+        const innerPr = parenStr.trim().slice(1, -1).trim();
+        // 괄호 안이 발음과 완전히 중복되면 제거
+        if (innerPr === pron) parenStr = "";
+      }
+
+      // 괄호 뜻이 아직 없고 단어 사전에 뜻이 있을 때, 문장 앞뒤에 뜻이 안 나오면 (한글 뜻) 자동 보충
+      let addedMeaning = "";
+      if (!parenStr && info?.meaning) {
+        const rest = seg.slice(0, pos) + " " + seg.slice(pos + full.length);
+        if (!hasMeaningInSentence(rest, info.meaning)) {
+          const sm = getShortMeaning(info.meaning);
+          if (sm && sm !== pron) {
+            parenStr = `(${sm})`;
+            addedMeaning = sm;
+          }
+        }
+      }
+
+      let finalJosa = josa || "";
+      if (finalJosa) {
+        const anchorWord = addedMeaning
+          || (parenStr ? parenStr.trim().slice(1, -1).trim() : pron);
+        finalJosa = harmonizeKoreanJosa(anchorWord, finalJosa);
+      }
+
+      return `${orig}[${pron}]${parenStr}${finalJosa}`;
+    });
+  }).join("");
+}
+
+// AI 응답 저장 전 발음 필드 및 해설 문장 속 원어 표기 일관성 정규화
 function normalizeAiResult(mode, data, vObj) {
   if (!data || typeof data !== "object") return data;
   if (mode === "paja") {
@@ -784,10 +993,28 @@ function normalizeAiResult(mode, data, vObj) {
         if (w && typeof w === "object") w.pron = ensureKoreanPron(w);
       });
     }
+    if (typeof data.coreMessage === "string") {
+      data.coreMessage = formatInlineOrigWords(data.coreMessage, data);
+    }
+    if (Array.isArray(data.keyWords)) {
+      data.keyWords.forEach(w => {
+        if (w && typeof w.desc === "string") w.desc = formatInlineOrigWords(w.desc, data);
+      });
+    }
   } else if (mode === "theology") {
     if (Array.isArray(data.grammarWords)) {
       data.grammarWords.forEach(w => {
         if (w && typeof w === "object") w.pron = ensureKoreanPron(w);
+      });
+    }
+    for (const field of ["intent", "context", "historicalContext", "application"]) {
+      if (typeof data[field] === "string") {
+        data[field] = formatInlineOrigWords(data[field], data);
+      }
+    }
+    if (Array.isArray(data.grammarWords)) {
+      data.grammarWords.forEach(w => {
+        if (w && typeof w.desc === "string") w.desc = formatInlineOrigWords(w.desc, data);
       });
     }
   }
@@ -1067,7 +1294,7 @@ function renderPaja() {
           <span>원어로 보는 하나님의 핵심 메시지</span>
           <span class="tap-badge">${ICON_SPK} 이어 듣기</span>
         </h4>
-        <p>${renderHlText(fixVerseParticles(data.coreMessage), `paja-${k}-msg`)}</p>
+        <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.coreMessage, data)), `paja-${k}-msg`)}</p>
       </div>
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">구절·핵심 메시지·단어 카드를 탭하면 해당 카드부터 이어서 자동으로 들을 수 있습니다.</div>
       <div class="w-grid">
@@ -1091,7 +1318,7 @@ function renderPaja() {
                 </div>
               </div>` : ""}
             ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
-            <div class="w-desc">${renderHlText(fixVerseParticles(w.desc), `paja-${k}-w${i}-d`)}</div>
+            <div class="w-desc">${renderHlText(fixVerseParticles(formatInlineOrigWords(w.desc, data)), `paja-${k}-w${i}-d`)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -1164,14 +1391,14 @@ function renderTheo() {
   const data = getSaved("theology", v);
   if (data) {
     const appSec = data.application
-      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다"><h4><span>4. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4><p>${renderHlText(fixVerseParticles(data.application), `theo-${k}-s3`)}</p></div>`
+      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다"><h4><span>4. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4><p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.application, data)), `theo-${k}-s3`)}</p></div>`
       : "";
     $("theoBody").innerHTML = `
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">본문이나 주해 카드를 탭하면 해당 카드부터 이어서 자동으로 들을 수 있습니다.</div>
       <div class="theo-list">
         <div class="theo-sec tap-speak" id="theo-sec-0" data-tsec="0" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
           <h4><span>1. 쉬운 말로 풀어 보기</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
-          <p>${renderHlText(fixVerseParticles(data.intent), `theo-${k}-s0`)}</p>
+          <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.intent, data)), `theo-${k}-s0`)}</p>
         </div>
         <div class="theo-sec tap-speak" id="theo-sec-1" data-tsec="1" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
           <h4><span>2. 원어의 일반적인 의미</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
@@ -1186,14 +1413,14 @@ function renderTheo() {
                     ${w.meaning ? `<span class="g-mean">(${escapeHtml(w.meaning)})</span>` : ""}
                     <span class="tap-badge" style="margin-left:auto;">${ICON_SPK}</span>
                   </div>
-                  ${w.desc ? `<div class="g-desc">${renderHlText(fixVerseParticles(w.desc), `theo-${k}-g${i}`)}</div>` : ""}
+                  ${w.desc ? `<div class="g-desc">${renderHlText(fixVerseParticles(formatInlineOrigWords(w.desc, data)), `theo-${k}-g${i}`)}</div>` : ""}
                 </div>`;
               }).join("")}</div>`
             : `<p>${renderHlText(fixVerseParticles(data.grammar || data.grammarAndLexicon || ""), `theo-${k}-s1`)}</p>`}
         </div>
         <div class="theo-sec tap-speak" id="theo-sec-2" data-tsec="2" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
           <h4><span>3. 문맥에 따른 해석</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
-          <p>${renderHlText(fixVerseParticles(data.context || data.historicalContext || ""), `theo-${k}-s2`)}</p>
+          <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.context || data.historicalContext || "", data)), `theo-${k}-s2`)}</p>
         </div>
         ${appSec}
         <div class="basis-box" style="margin-top:0;">
@@ -1331,6 +1558,7 @@ function syncSharedAiInBg(mode, b, c, vObj) {
   fetchSharedAi(mode, b, c, vObj.verse).then(remote => {
     if (!remote) return;
     const norm = normalizeAiResult(mode, remote, vObj);
+    if (isCorruptedAiResponse(mode, norm)) return;
     const local = getSaved(mode, vObj, b, c);
     const changed = !local
       || (norm._updatedAt && norm._updatedAt !== local._updatedAt)
@@ -1445,27 +1673,43 @@ function requestAi(mode, b, c, vObj, opts = {}) {
   const ref = `${getBook(b).name} ${c}:${vObj.verse}`;
   const ctxText = getChapterContext(b, c, vObj.verse);
   const p = (async () => {
+    let repairCorruptedR2 = false;
+
     // 1) 일반 조회: R2 공유 캐시에서 먼저 가져오기 (HIT 시 Groq 호출 0건, 전 기기 동일 텍스트)
     if (!force) {
       const shared = await fetchSharedAi(mode, b, c, vObj.verse);
       if (shared) {
-        syncedSharedKeys.add(`${mode}:${k}`);
-        return normalizeAiResult(mode, shared, vObj);
+        const normShared = normalizeAiResult(mode, shared, vObj);
+        if (!isCorruptedAiResponse(mode, normShared)) {
+          syncedSharedKeys.add(`${mode}:${k}`);
+          return normShared;
+        }
+        // R2에 과거 프롬프트 유출 오류본이 들어 있으면 무시하고 새로 생성 (관리자 접속 시 R2 자동 복구)
+        repairCorruptedR2 = true;
       }
     }
 
-    // 2) R2에 아직 없거나 관리자가 강제 재분석한 경우: AI 생성 (+ 2단계 검증)
+    // 2) R2에 아직 없거나 손상되었거나 관리자가 강제 재분석한 경우: AI 생성 (+ 2단계 검증)
     const comm = mode === "theology"
       ? await fetchPublicCommentary(b, c, vObj.verse).catch(() => ({ text: "", sources: [] }))
       : { text: "", sources: [] };
     const isNt = isNtBook(b);
     let res = await callAi(makePrompt(mode, ref, vObj, ctxText, comm.text, instruction, isNt));
 
-    // 정통 주해 2단계 교차 검증 (실패 시 1단계 초안으로 안전 폴백)
+    // 1차 응답에 프롬프트 안내 문구가 유출된 경우 즉시 1회 자동 재시도
+    if (isCorruptedAiResponse(mode, res)) {
+      const retryNote = [
+        instruction,
+        "이전 응답에 안내 문구(<...>, 번호 제목, 작성 규칙 등)가 그대로 출력되었습니다. 안내 문구를 절대 복사하지 말고 이 성경 구절의 실제 내용만 순수 한국어로 작성하세요."
+      ].filter(Boolean).join(" ");
+      res = await callAi(makePrompt(mode, ref, vObj, ctxText, comm.text, retryNote, isNt));
+    }
+
+    // 정통 주해 2단계 교차 검증 (검증 결과가 정상이면 채택, 실패·손상 시 1단계 초안 유지)
     if (mode === "theology" && res && ctxText) {
       try {
         const verified = await callAi(makeVerifyPrompt(ref, vObj, ctxText, res, isNt));
-        if (verified && typeof verified.intent === "string" && verified.intent.trim()) {
+        if (verified && !isCorruptedAiResponse("theology", verified)) {
           res = verified;
           res._verified = true;
         }
@@ -1473,14 +1717,21 @@ function requestAi(mode, b, c, vObj, opts = {}) {
     }
 
     res = normalizeAiResult(mode, res, vObj);
+    if (isCorruptedAiResponse(mode, res)) {
+      throw new Error("AI 해설이 올바르게 생성되지 않았습니다. 잠시 후 다시 시도해 주세요.");
+    }
     if (comm.sources.length) res._liveSources = comm.sources;
 
-    // 3) 생성 결과를 R2 공유 캐시에 저장 (이미 존재하면 일반 사용자는 R2 기존본 채택, 관리자는 덮어쓰기)
+    // 3) 검증을 통과한 정상 결과만 R2 공유 캐시에 저장 (손상본은 R2 저장 원천 차단)
+    const shouldForceR2 = force || (repairCorruptedR2 && isAdmin);
     try {
-      const savedRes = await saveSharedAi(mode, b, c, vObj.verse, res, force);
+      const savedRes = await saveSharedAi(mode, b, c, vObj.verse, res, shouldForceR2);
       if (savedRes?.data) {
-        res = normalizeAiResult(mode, savedRes.data, vObj);
-        syncedSharedKeys.add(`${mode}:${k}`);
+        const candidate = normalizeAiResult(mode, savedRes.data, vObj);
+        if (!isCorruptedAiResponse(mode, candidate)) {
+          res = candidate;
+          syncedSharedKeys.add(`${mode}:${k}`);
+        }
       }
     } catch (e) {
       console.warn("R2 AI cache save skipped:", e?.message || e);

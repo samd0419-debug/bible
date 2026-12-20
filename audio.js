@@ -702,41 +702,55 @@ async function speakMixedKoHe(text, sid) {
   }
 }
 
-async function speak(text, lang, sid, hebMode = "ko-first") {
+// 해설 문장 안의 원어를 한국어 화자가 끊김(인터벌) 없이 한 호흡으로 읽을 수 있게 순수 한국어 발음으로 변환
+function toKoreanSpokenOrig(text, data = null) {
+  if (!text) return "";
+  let spoken = typeof formatInlineOrigWords === "function"
+    ? formatInlineOrigWords(text, data)
+    : String(text);
+
+  // 1) 따옴표 안 '한국어 뜻(원어[한글 발음])' -> '한글 발음, 한국어 뜻'
+  spoken = spoken
+    .replace(/([‘“'"])([^‘“'"()]{1,28}?)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)([’”'"])/g,
+      (_, q1, ko, pron, q2) => `${q1}${pron.trim()}, ${ko.trim()}${q2}`
+    )
+    // 2) 일반 '한국어(원어[한글 발음])' -> '한글 발음, 한국어' (뒤 조사 보존)
+    .replace(/([가-힣]+)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)/g,
+      (_, ko, pron) => `${pron.trim()}, ${ko.trim()}`
+    )
+    // 3) '원어[한글 발음](한글 뜻)' -> '한글 발음, 한글 뜻'
+    .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]\s*\(([^()]+)\)/g,
+      (_, pron, ko) => `${pron.trim()}, ${ko.trim()}`
+    )
+    // 4) '원어[한글 발음]' -> '한글 발음' (뒤에 뜻이 이어지는 문장에서 자연스럽게 한 호흡 연결)
+    .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]/g,
+      (_, pron) => pron.trim()
+    )
+    // 5) 괄호 안에 발음 없이 원어만 남은 경우 제거
+    .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
+    // 6) 문장 속에 여전히 원어가 남아 있으면 한국어 발음으로 즉시 치환 (절대 he/el 원어민 TTS로 끊지 않음)
+    .replace(/(?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*)/g,
+      (m) => (typeof origToKoreanPron === "function" ? origToKoreanPron(m) : "")
+    )
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return spoken;
+}
+
+async function speak(text, lang, sid, hebMode = "ko-first", ctxData = null) {
   if (!text) return;
   if (lang === "ko") text = stripParenHanja(text);
 
-  // ko-pron 모드 (핵심 원어 '하나님의 핵심 메시지'): 한국어 음성으로 원어 발음과 한국어 뜻을 자연스럽게 함께 낭독
-  if (lang === "ko" && hebMode === "ko-pron") {
-    let spoken = text
-      .replace(/([‘“'"])([^‘“'"()]{1,28}?)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)([’”'"])/g,
-        (_, q1, ko, pron, q2) => `${q1}${pron.trim()}, ${ko.trim()}${q2}`
-      )
-      .replace(/([가-힣]+)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)/g,
-        (_, ko, pron) => `${pron.trim()}, ${ko.trim()}`
-      )
-      .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]\s*\(([^()]+)\)/g,
-        (_, pron, ko) => `${pron.trim()}, ${ko.trim()}`
-      )
-      .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]/g,
-        (_, pron) => pron.trim()
-      )
-      .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
-      .replace(/\(\s*\)/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    await speakMixedKoHe(spoken, sid);
-    return;
-  }
-
-  // skip-he 모드: 괄호 안 원어만 건너뛰고, 괄호 밖에 문장 성분으로 직접 나온 원어는 원어민 음성으로 낭독
-  if (lang === "ko" && hebMode === "skip-he") {
-    const cleanedText = text
-      .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
-      .replace(/\(\s*\)/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    await speakMixedKoHe(cleanedText, sid);
+  // ko-pron / skip-he 모드 (모든 해설 문장): 원어민 TTS로 전환하지 않고 한국어 화자가 한글 발음으로 끊김 없이 한 호흡 낭독
+  if (lang === "ko" && (hebMode === "ko-pron" || hebMode === "skip-he")) {
+    const spoken = toKoreanSpokenOrig(text, ctxData);
+    for (const c of splitTts(spoken, "ko")) {
+      await waitPaused(sid);
+      if (state.session !== sid) break;
+      await playChunk(c, "ko", sid);
+    }
     return;
   }
 
@@ -919,7 +933,7 @@ async function playLoop(mode, startV, startStep = null) {
         if (playMsg && data?.coreMessage && state.session === sid) {
           markReading($("pajaMsgBox") || document.querySelector("#panel-paja .msg-box"));
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
-          await speak(data.coreMessage, "ko", sid, "ko-pron");
+          await speak(data.coreMessage, "ko", sid, "ko-pron", data);
           if (state.session !== sid) break;
           await sleep(200, sid);
         }
@@ -939,7 +953,7 @@ async function playLoop(mode, startV, startStep = null) {
             }
             const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
             if (koPart) {
-              await speak(koPart, "ko", sid, "skip-he");
+              await speak(koPart, "ko", sid, "ko-pron", data);
               if (state.session !== sid) break;
             }
             await sleep(200, sid);
@@ -970,7 +984,7 @@ async function playLoop(mode, startV, startStep = null) {
           if (startOrder <= 1 && data.intent && state.session === sid) {
             markReading($("theo-sec-0"));
             $("pSub").textContent = `${v.verse}절 1. 쉬운 말로 풀어 보기`;
-            await speak(data.intent, "ko", sid, "skip-he");
+            await speak(data.intent, "ko", sid, "ko-pron", data);
             if (state.session !== sid) break;
             await sleep(180, sid);
           }
@@ -989,7 +1003,7 @@ async function playLoop(mode, startV, startStep = null) {
                 }
                 const koPart = [w.meaning, w.desc].filter(Boolean).join(". ");
                 if (koPart) {
-                  await speak(koPart, "ko", sid, "skip-he");
+                  await speak(koPart, "ko", sid, "ko-pron", data);
                   if (state.session !== sid) break;
                 }
                 await sleep(180, sid);
@@ -997,7 +1011,7 @@ async function playLoop(mode, startV, startStep = null) {
             } else if (data.grammar || data.grammarAndLexicon) {
               markReading($("theo-sec-1"));
               $("pSub").textContent = `${v.verse}절 2. 원어의 일반적인 의미`;
-              await speak(data.grammar || data.grammarAndLexicon, "ko", sid, "he-first");
+              await speak(data.grammar || data.grammarAndLexicon, "ko", sid, "ko-pron", data);
               if (state.session !== sid) break;
               await sleep(180, sid);
             }
@@ -1005,14 +1019,14 @@ async function playLoop(mode, startV, startStep = null) {
           if (startOrder <= 3 && (data.context || data.historicalContext) && state.session === sid) {
             markReading($("theo-sec-2"));
             $("pSub").textContent = `${v.verse}절 3. 문맥에 따른 해석`;
-            await speak(data.context || data.historicalContext, "ko", sid, "skip-he");
+            await speak(data.context || data.historicalContext, "ko", sid, "ko-pron", data);
             if (state.session !== sid) break;
             await sleep(180, sid);
           }
           if (startOrder <= 4 && data.application && state.session === sid) {
             markReading($("theo-sec-3"));
             $("pSub").textContent = `${v.verse}절 4. 개혁주의 신학적 관점`;
-            await speak(data.application, "ko", sid, "skip-he");
+            await speak(data.application, "ko", sid, "ko-pron", data);
             if (state.session !== sid) break;
             await sleep(180, sid);
           }
