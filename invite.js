@@ -19,6 +19,29 @@
     return id;
   }
 
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch {}
+    ta.remove();
+  }
+
+  function copyTextFallback(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => {
+        fallbackCopy(text);
+      });
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
   const style = document.createElement("style");
   style.textContent = `
     .inv-gate-backdrop {
@@ -29,7 +52,7 @@
       padding: 20px; color: #e6edf3; font-family: 'Noto Sans KR', sans-serif;
     }
     .inv-gate-card {
-      width: 100%; max-width: 400px;
+      width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto;
       background: #121923; border: 1px solid rgba(226, 176, 122, 0.28);
       border-radius: 18px; padding: 26px 22px; text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.6);
@@ -61,6 +84,7 @@
       width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto;
       background: #121923; border: 1px solid rgba(255,255,255,0.12);
       border-radius: 16px; padding: 18px; color: #e6edf3;
+      font-family: 'Noto Sans KR', sans-serif;
     }
     .inv-m-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .inv-m-title { font-size: 1.02rem; font-weight: 700; color: #f3cfa2; margin: 0; }
@@ -154,6 +178,16 @@
     });
   }
 
+  function showWelcomeBadge(name) {
+    const coverBadge = document.querySelector(".cover-badge");
+    if (!coverBadge || document.getElementById("invWelcomePill")) return;
+    const pill = document.createElement("div");
+    pill.id = "invWelcomePill";
+    pill.className = "inv-welcome-pill";
+    pill.textContent = `${name}님을 위해 준비한 말씀 선물`;
+    coverBadge.parentNode.insertBefore(pill, coverBadge);
+  }
+
   function showInstallGuidePopup(name) {
     if (localStorage.getItem(LS_INSTALL_SHOWN)) return;
     const ua = navigator.userAgent || "";
@@ -163,20 +197,19 @@
     let guideHtml = "";
     if (isIOS) {
       guideHtml = `
-        <strong>📱 아이폰 홈 화면에 앱처럼 추가하기</strong><br/>
-        1. 카톡에서 열었다면 우측 하단 <strong>나침반(Safari)</strong>을 누르세요.<br/>
-        2. 화면 하단 가운데 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br/>
-        3. 아래로 내려 <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르면 끝!
+        <strong>[아이폰] 홈 화면에 앱처럼 추가하기</strong><br/>
+        1. Safari 화면 하단(또는 메뉴)의 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br/>
+        2. 아래로 내려 <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르면 끝!
       `;
     } else if (isAndroid) {
       guideHtml = `
-        <strong>📱 안드로이드 홈 화면에 앱처럼 추가하기</strong><br/>
-        1. 카톡에서 열었다면 우측 상단 <strong>점 3개(⋮) → 다른 브라우저(Chrome)</strong>로 여세요.<br/>
-        2. 크롬 우측 상단 <strong>점 3개(⋮) → 「홈 화면에 추가」</strong>를 누르면 끝!
+        <strong>[안드로이드] 홈 화면에 앱처럼 추가하기</strong><br/>
+        1. Chrome 우측 상단 <strong>점 3개(⋮)</strong>를 누릅니다.<br/>
+        2. <strong>「홈 화면에 추가」</strong> 또는 <strong>「앱 설치」</strong>를 누르면 끝!
       `;
     } else {
       guideHtml = `
-        <strong>💻 PC에서 편하게 사용하기</strong><br/>
+        <strong>[PC] 편하게 사용하기</strong><br/>
         주소창 오른쪽 끝 <strong>별표(☆)</strong>를 눌러 즐겨찾기하거나,<br/>
         브라우저 설치 아이콘을 눌러 바탕화면에 추가해 두세요.
       `;
@@ -202,14 +235,86 @@
     });
   }
 
-  function showWelcomeBadge(name) {
-    const coverBadge = document.querySelector(".cover-badge");
-    if (!coverBadge || document.getElementById("invWelcomePill")) return;
-    const pill = document.createElement("div");
-    pill.id = "invWelcomePill";
-    pill.className = "inv-welcome-pill";
-    pill.textContent = `${name}님을 위해 준비한 말씀 선물`;
-    coverBadge.parentNode.insertBefore(pill, coverBadge);
+  function showInAppBrowserGuide(onProceedHere) {
+    if (document.getElementById("invGateBackdrop")) return;
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+    const stepHtml = isIOS
+      ? `
+        <strong>[아이폰 카카오톡에서 여는 방법]</strong><br/>
+        1. 화면 <strong>우측 하단 공유 버튼(□↑)</strong>을 누르세요.<br/>
+        2. 메뉴에서 <strong>「Safari로 열기」</strong>를 누르면 자동 등록됩니다.<br/>
+        <span style="font-size:0.78rem;color:#94a3b8;">(메뉴가 안 보이면 아래 링크 복사 버튼으로 Safari에 붙여넣어 주세요.)</span>
+      `
+      : `
+        <strong>[안드로이드 카카오톡에서 여는 방법]</strong><br/>
+        1. 화면 <strong>우측 상단 점 3개(⋮)</strong>를 누르세요.<br/>
+        2. <strong>「다른 브라우저로 열기」</strong>를 누르면 자동 등록됩니다.<br/>
+        <span style="font-size:0.78rem;color:#94a3b8;">(메뉴가 안 보이면 아래 링크 복사 버튼으로 Chrome에 붙여넣어 주세요.)</span>
+      `;
+
+    const div = document.createElement("div");
+    div.id = "invGateBackdrop";
+    div.className = "inv-gate-backdrop";
+    div.innerHTML = `
+      <div class="inv-gate-card">
+        <span class="inv-gate-badge">브라우저 이동 안내</span>
+        <h2 class="inv-gate-title">${isIOS ? "Safari로 열어 주세요" : "Chrome으로 열어 주세요"}</h2>
+        <p class="inv-gate-desc" style="margin-bottom:10px;">
+          카톡 안에서 바로 열면 홈 화면 설치가 안 되고 기기 등록 수가 따로 차감됩니다.
+        </p>
+        <div class="inv-guide-box">${stepHtml}</div>
+        <button class="inv-btn-create" id="btnInvCopyUrl">초대 링크 복사하기</button>
+        <button class="inv-gate-admin-btn" id="btnInvProceedHere" style="display:block;width:100%;margin-top:12px;">
+          그냥 카톡 안에서 바로 열기 (기기 1대 추가 차감)
+        </button>
+      </div>
+    `;
+    document.body.appendChild(div);
+
+    document.getElementById("btnInvCopyUrl").addEventListener("click", () => {
+      copyTextFallback(location.href).then(() => {
+        alert(
+          isIOS
+            ? "링크가 복사되었습니다. Safari 주소창에 붙여넣어 주세요!"
+            : "링크가 복사되었습니다. Chrome 주소창에 붙여넣어 주세요!"
+        );
+      });
+    });
+    document.getElementById("btnInvProceedHere").addEventListener("click", () => {
+      div.remove();
+      onProceedHere();
+    });
+  }
+
+  async function claimAndEnter(code, savedCode) {
+    try {
+      const res = await fetch(`${INVITE_WORKER_URL}/invite-claim`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, deviceId: getDeviceId() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        localStorage.setItem(LS_INVITE_CODE, code);
+        localStorage.setItem(LS_INVITE_NAME, data.name || "초대 손님");
+        showWelcomeBadge(data.name || "초대 손님");
+        if (!data.alreadyRegistered) {
+          showInstallGuidePopup(data.name || "초대 손님");
+        }
+      } else {
+        showGateScreen(
+          "개인 서버 이용 한도 초과",
+          data.error ||
+            "본 초대 링크는 허용된 기기 등록 수 또는 등록 기간이 마감되었습니다. 개인 서버의 안정적인 운영을 위해 초대받은 분께만 제한적으로 열려 있는 점 양해 부탁드립니다."
+        );
+      }
+    } catch {
+      if (!savedCode) {
+        showGateScreen("연결 확인 필요", "인터넷 연결 후 초대 링크로 다시 접속해 주세요.");
+      }
+    }
   }
 
   async function checkInviteAccess() {
@@ -231,34 +336,15 @@
       return;
     }
 
-    try {
-      const res = await fetch(`${INVITE_WORKER_URL}/invite-claim`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, deviceId: getDeviceId() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        localStorage.setItem(LS_INVITE_CODE, code);
-        localStorage.setItem(LS_INVITE_NAME, data.name || "초대 손님");
-        if (urlCode) {
-          history.replaceState({}, "", location.pathname);
-        }
-        showWelcomeBadge(data.name || "초대 손님");
-        if (!data.alreadyRegistered) {
-          showInstallGuidePopup(data.name || "초대 손님");
-        }
-      } else {
-        showGateScreen(
-          "개인 서버 이용 한도 초과",
-          data.error || "본 초대 링크는 허용된 기기 등록 수 또는 등록 기간이 마감되었습니다. 개인 서버의 안정적인 운영을 위해 초대받은 분께만 제한적으로 열려 있는 점 양해 부탁드립니다."
-        );
-      }
-    } catch {
-      if (!savedCode) {
-        showGateScreen("연결 확인 필요", "인터넷 연결 후 초대 링크로 다시 접속해 주세요.");
-      }
+    const ua = navigator.userAgent || "";
+    const isInApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+
+    if (isInApp && urlCode) {
+      showInAppBrowserGuide(() => claimAndEnter(code, savedCode));
+      return;
     }
+
+    claimAndEnter(code, savedCode);
   }
 
   function mountAdminInviteManager() {
@@ -367,9 +453,9 @@
         b.addEventListener("click", () => {
           const item = data.items.find((x) => x.code === b.dataset.copy);
           if (!item) return;
-          navigator.clipboard
-            .writeText(buildShareText(item))
-            .then(() => alert("카톡 안내문과 링크가 복사되었습니다!"));
+          copyTextFallback(buildShareText(item)).then(() =>
+            alert("카톡 안내문과 링크가 복사되었습니다!")
+          );
         });
       });
       listEl.querySelectorAll("[data-revoke]").forEach((b) => {
@@ -416,7 +502,7 @@
       const data = await res.json().catch(() => ({}));
       if (data.ok && data.invite) {
         const text = buildShareText(data.invite);
-        navigator.clipboard.writeText(text).catch(() => {});
+        copyTextFallback(text);
         const box = document.getElementById("invResultBox");
         box.style.display = "block";
         box.innerHTML = `<strong>생성 및 복사 완료!</strong><br/>카카오톡에 바로 붙여넣기 하세요.`;
