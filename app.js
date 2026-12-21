@@ -983,12 +983,12 @@ function formatInlineOrigWords(text, data = null) {
     }
   }
 
-  const origRe = /((?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*))(\s*\[[^\]]*\])?(\s*\([^)]*\))?(이라는|이라고|이란|으로|은|는|이|가|을|를|과|와|로|라는|라고|란)?/g;
+  const origRe = /((?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*))(\s*\[[^\]]*\])?(\s*\([^)]*\))?(['"’”]?)((?:이라는|이라고|이란|으로|은|는|이|가|을|를|과|와|로|라는|라고|란)(?=[\s.,?!)'"”’]|$))?/g;
   const parts = str.split(/([.?!。\n]+)/);
 
   return parts.map(seg => {
     if (!seg || !/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(seg)) return seg;
-    return seg.replace(origRe, (full, orig, br = "", pr = "", josa = "", pos) => {
+    return seg.replace(origRe, (full, orig, br = "", pr = "", closeQ = "", josa = "", pos) => {
       const before = seg.slice(0, pos);
       const openCnt = (before.match(/\(/g) || []).length;
       const closeCnt = (before.match(/\)/g) || []).length;
@@ -1012,7 +1012,7 @@ function formatInlineOrigWords(text, data = null) {
 
       // 괄호 내부의 '뜻(원어[발음])' 구조는 이미 뜻이 앞에 있으므로 발음만 정리
       if (inParens) {
-        return `${orig}[${pron}]${pr || ""}${josa || ""}`;
+        return `${orig}[${pron}]${pr || ""}${closeQ || ""}${josa || ""}`;
       }
 
       let parenStr = pr || "";
@@ -1042,7 +1042,7 @@ function formatInlineOrigWords(text, data = null) {
         finalJosa = harmonizeKoreanJosa(anchorWord, finalJosa);
       }
 
-      return `${orig}[${pron}]${parenStr}${finalJosa}`;
+      return `${orig}[${pron}]${parenStr}${closeQ || ""}${finalJosa}`;
     });
   }).join("");
 }
