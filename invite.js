@@ -1,5 +1,5 @@
 // =============================================================================
-// invite.js — 다바르 · 로고스 초대 관리 · 1회 인증 유지 · R2 클라우드 백업(통독/밑줄/위치) · 줌 잠금
+// invite.js — 다바르 · 로고스 초대 관리 · 안심 안내 · 1회 인증 유지 · R2 클라우드 백업 · 줌 잠금
 // =============================================================================
 (function () {
   const INVITE_WORKER_URL = "https://davar-bible-proxy.samd0419.workers.dev";
@@ -16,12 +16,12 @@
 
   let deferredInstallPrompt = null;
 
-  // 안드로이드 원클릭 설치 이벤트 선점
+  // 안드로이드 원클릭 홈 화면 추가 이벤트 선점
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
     const btn = document.getElementById("btnInvBannerAct");
-    if (btn) btn.textContent = "앱 바로 설치";
+    if (btn) btn.textContent = "홈 화면에 추가";
   });
 
   function escapeHtml(str) {
@@ -29,6 +29,11 @@
       const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
       return map[ch];
     });
+  }
+
+  function formatAddressee(name, fallback = "초대 손님") {
+    const raw = String(name || fallback).trim() || fallback;
+    return /님$/.test(raw) ? raw : `${raw}님`;
   }
 
   function isStandaloneMode() {
@@ -175,12 +180,31 @@
       box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     }
     .inv-gate-badge {
-      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.6px;
       color: #e2b07a; background: rgba(226, 176, 122, 0.12);
-      padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+      padding: 4px 11px; border-radius: 999px; margin-bottom: 12px;
     }
-    .inv-gate-title { font-size: 1.2rem; font-weight: 700; margin: 0 0 10px; color: #fff; }
-    .inv-gate-desc { font-size: 0.88rem; line-height: 1.65; color: #9fb0c3; margin: 0 0 18px; }
+    .inv-gate-title { font-size: 1.18rem; font-weight: 700; margin: 0 0 10px; color: #fff; word-break: keep-all; }
+    .inv-gate-desc { font-size: 0.87rem; line-height: 1.65; color: #9fb0c3; margin: 0 0 14px; word-break: keep-all; }
+    .inv-gate-desc strong { color: #e6edf3; font-weight: 600; }
+    .inv-safe-box {
+      text-align: left;
+      background: rgba(45, 212, 191, 0.07);
+      border: 1px solid rgba(45, 212, 191, 0.24);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin: 0 0 14px;
+      font-size: 0.78rem;
+      line-height: 1.62;
+      color: #cbd5e1;
+      word-break: keep-all;
+    }
+    .inv-safe-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #2dd4bf;
+      margin-bottom: 4px;
+    }
     .inv-gate-input {
       width: 100%; padding: 13px 14px; border-radius: 11px; text-align: center;
       background: #0a0e14; border: 1px solid rgba(45, 212, 191, 0.35);
@@ -547,7 +571,6 @@
         return true;
       }
     } catch {
-      // 실패 시 삭제 큐 복구
       delChapters.forEach((c) => pendingRemovedChapters.add(c));
       delHighlights.forEach((h) => pendingRemovedHighlights.set(`${h.b}::${h.w}`, h));
     }
@@ -600,7 +623,6 @@
         );
         syncLastSavedText = `최근 백업: ${formatKstShort(remote.updatedAt) || "완료"}`;
 
-        // 로컬에만 있던 신규 기록이 있었다면 서버에도 반영
         const remoteJson = JSON.stringify({
           p: remote.readProgress || {},
           h: remote.freeHighlights || {},
@@ -613,7 +635,6 @@
           await pushSyncNow(false);
         }
       } else if (localHasData || auth.mode === "admin") {
-        // 서버에 첫 저장 (기존 기기 누적 기록 자동 이관)
         await pushSyncNow(false);
       }
     } catch {}
@@ -630,7 +651,6 @@
         if (syncApplying) return;
 
         const cur = getAppProgress();
-        // 삭제된 장 계산 (체크 해제 · 권 초기화 · 전체 초기화)
         for (const [bk, prevArr] of Object.entries(prevProgSnapshot)) {
           if (!Array.isArray(prevArr)) continue;
           const curSet = new Set(Array.isArray(cur[bk]) ? cur[bk] : []);
@@ -638,7 +658,6 @@
             if (!curSet.has(ch)) pendingRemovedChapters.add(`${bk}-${ch}`);
           }
         }
-        // 다시 추가된 장은 삭제 큐에서 제거
         for (const [bk, curArr] of Object.entries(cur)) {
           if (!Array.isArray(curArr)) continue;
           for (const ch of curArr) {
@@ -705,7 +724,6 @@
       };
     }
 
-    // 앱을 백그라운드로 내리거나 닫을 때 대기 중인 변경 사항 즉시 전송
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden" && syncPushTimer) {
         pushSyncNow(true);
@@ -772,11 +790,11 @@
     bar.className = "inv-sync-bar unlinked";
     bar.innerHTML = `
       <div class="inv-sync-info">
-        <strong>☁️ 기기 변경 대비 백업 미설정</strong>
-        <span class="inv-sync-sub">이름·뒷 4자리만 등록하면 폰을 바꿔도 기록이 유지됩니다</span>
+        <strong>☁️ 선택 백업 미설정 (이 기기에는 자동 저장됨)</strong>
+        <span class="inv-sync-sub">별명과 숫자 4자리만 등록하면 폰을 바꿔도 기록이 이어집니다</span>
       </div>
       <div class="inv-sync-btns">
-        <button class="inv-btn-mini inv-btn-copy" id="btnInvSyncSetup">등록하기</button>
+        <button class="inv-btn-mini inv-btn-copy" id="btnInvSyncSetup">선택 등록</button>
       </div>
     `;
     document.getElementById("btnInvSyncSetup")?.addEventListener("click", () => {
@@ -784,7 +802,7 @@
     });
   }
 
-  // 일반 사용자용 최초 1회 이름 + 휴대폰 뒷 4자리 등록 모달 (동명이인 충돌 확인 포함)
+  // 일반 사용자용 선택 백업 등록 모달 (별명 + 구분용 숫자 4자리)
   function openSyncRegisterModal(forceOpen = false) {
     if (getSavedAdminPass()) return;
     if (!forceOpen && (getSyncProfile() || sessionStorage.getItem(SS_SYNC_LATER))) return;
@@ -799,33 +817,38 @@
     wrap.innerHTML = `
       <div class="inv-modal" style="text-align:center;">
         <div class="inv-m-head">
-          <h3 class="inv-m-title">통독 기록 · 밑줄 자동 백업</h3>
+          <h3 class="inv-m-title">통독 기록 · 밑줄 백업 (선택 사항)</h3>
           <button class="inv-m-close" id="btnCloseSyncModal">×</button>
         </div>
 
         <div id="invSyncStepInput">
-          <p class="inv-gate-desc" style="margin-bottom:14px;text-align:left;">
-            휴대폰을 바꾸거나 다른 기기에서도 <strong>통독 기록·형광펜 밑줄·읽던 위치</strong>가 그대로 이어지도록 이름과 휴대폰 뒷 4자리를 한 번만 등록해 주세요.
+          <p class="inv-gate-desc" style="margin-bottom:12px;text-align:left;">
+            휴대폰을 바꾸거나 다른 기기에서도 <strong>통독 기록·형광펜 밑줄·읽던 위치</strong>를 이어 보고 싶을 때만 등록하시면 됩니다. 원하지 않으시면 <strong>「나중에 하기」</strong>로 바로 이용하실 수 있습니다.
           </p>
+          <div class="inv-safe-box">
+            <div class="inv-safe-title">안심 안내</div>
+            • 회원가입·비밀번호·전체 전화번호는 묻지 않습니다.<br/>
+            • 본인 기록을 구분하는 용도로 <strong>별명과 숫자 4자리</strong>(휴대폰 뒷자리 등)만 사용합니다.
+          </div>
           <div class="inv-row">
             <div class="inv-field">
               <label class="inv-label" for="invSyncName">이름 (또는 별명)</label>
               <input id="invSyncName" class="inv-input" placeholder="예: 홍길동" value="${escapeHtml(existingProfile?.name || "")}" />
             </div>
-            <div class="inv-field" style="max-width:130px;">
-              <label class="inv-label" for="invSyncPhone4">휴대폰 뒷 4자리</label>
+            <div class="inv-field" style="max-width:140px;">
+              <label class="inv-label" for="invSyncPhone4">구분용 숫자 4자리</label>
               <input id="invSyncPhone4" class="inv-input" type="tel" inputmode="numeric" maxlength="4" placeholder="예: 4829" value="${escapeHtml(existingProfile?.phone4 || "")}" />
             </div>
           </div>
           <div id="invSyncErr" class="inv-gate-err"></div>
-          <button class="inv-btn-create" id="btnInvSyncSubmit">백업 시작하기</button>
-          <button class="inv-btn-secondary" id="btnInvSyncLater">나중에 하기</button>
+          <button class="inv-btn-create" id="btnInvSyncSubmit">선택 백업 시작하기</button>
+          <button class="inv-btn-secondary" id="btnInvSyncLater">나중에 하기 (바로 사용)</button>
         </div>
 
         <div id="invSyncStepConfirm" style="display:none;">
           <div class="inv-sync-found" id="invSyncFoundInfo"></div>
           <button class="inv-btn-create" id="btnInvSyncUseExisting">내 기록 불러와 이어 쓰기</button>
-          <button class="inv-btn-secondary" id="btnInvSyncOtherPerson">다른 분 기록이에요 (이름·번호 다르게 입력)</button>
+          <button class="inv-btn-secondary" id="btnInvSyncOtherPerson">다른 분 기록이에요 (별명·숫자 다르게 입력)</button>
         </div>
       </div>
     `;
@@ -880,7 +903,7 @@
         return;
       }
       if (phone4.length !== 4) {
-        errEl.textContent = "휴대폰 뒷자리 숫자 4자리를 입력해 주세요.";
+        errEl.textContent = "구분용 숫자 4자리(휴대폰 뒷자리 등)를 입력해 주세요.";
         phoneEl.focus();
         return;
       }
@@ -895,7 +918,7 @@
         if (!res.ok) {
           errEl.textContent = res.data?.error || "서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.";
           submitBtn.disabled = false;
-          submitBtn.textContent = "백업 시작하기";
+          submitBtn.textContent = "선택 백업 시작하기";
           return;
         }
 
@@ -916,13 +939,13 @@
           stepConfirm.style.display = "block";
         } else {
           await finishConnect(candidate, null);
-          alert("클라우드 백업이 시작되었습니다! 이제 기기를 바꿔도 통독 기록과 밑줄이 유지됩니다.");
+          alert("선택 백업이 시작되었습니다! 이제 기기를 바꿔도 통독 기록과 밑줄이 유지됩니다.");
         }
       } catch {
         errEl.textContent = "인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "백업 시작하기";
+        submitBtn.textContent = "선택 백업 시작하기";
       }
     });
 
@@ -938,7 +961,7 @@
       pendingCandidate = null;
       stepConfirm.style.display = "none";
       stepInput.style.display = "block";
-      errEl.textContent = "이름 뒤에 별명(예: 홍길동2)을 붙이거나 다른 4자리 번호를 입력해 주세요.";
+      errEl.textContent = "이름 뒤에 별명(예: 홍길동2)을 붙이거나 다른 숫자 4자리를 입력해 주세요.";
       nameEl.focus();
     });
   }
@@ -963,7 +986,7 @@
   }
 
   // ===========================================================================
-  // 1. 관리자 검증 · 입장 화면 · 설치 배너 · 카톡 자동 탈출
+  // 1. 관리자 검증 · 안심 입장 화면 · 홈 화면 바로가기 배너 · 카톡 브라우저 전환
   // ===========================================================================
   async function checkAdminPassStatus(pw) {
     try {
@@ -1002,15 +1025,22 @@
     div.className = "inv-gate-backdrop";
     div.innerHTML = `
       <div class="inv-gate-card">
-        <span class="inv-gate-badge">개인 서버 이용 안내</span>
+        <span class="inv-gate-badge">다바르 · 로고스 무료 웹 성경</span>
         <h2 class="inv-gate-title">${escapeHtml(title)}</h2>
         <p class="inv-gate-desc">${escapeHtml(desc)}</p>
+
+        <div class="inv-safe-box">
+          <div class="inv-safe-title">안심하고 이용하셔도 됩니다</div>
+          • 앱 파일(.apk) 설치·결제·회원가입·본인인증 번호 없이 바로 열리는 웹 페이지입니다.<br/>
+          • 비밀번호·신분증·카드 정보는 묻지 않습니다.<br/>
+          • 보낸 분께 안내받으신 입장 번호만 한 번 입력하시면 다음부터는 자동으로 열립니다.
+        </div>
 
         <input
           id="invGateCodeInput"
           class="inv-gate-input"
           type="text"
-          placeholder="입장 번호 입력 (예: 0909)"
+          placeholder="안내받으신 입장 번호 입력 (예: 0909)"
           autocomplete="off"
           autocapitalize="none"
         />
@@ -1075,7 +1105,7 @@
       pill.className = "inv-welcome-pill";
       coverBadge.parentNode.insertBefore(pill, coverBadge);
     }
-    pill.textContent = `${name}님을 위해 준비한 말씀 선물`;
+    pill.textContent = `${formatAddressee(name)}을 위해 준비한 말씀 선물`;
   }
 
   function showOptionalInstallBanner(code) {
@@ -1092,10 +1122,10 @@
     banner.className = "inv-install-banner";
     banner.innerHTML = `
       <div class="inv-ib-txt">
-        <strong>홈 화면에 앱으로 추가</strong>하면<br/>다음부터 바로 실행할 수 있어요
+        <strong>홈 화면에 바로가기 추가</strong> (선택)<br/>설치 파일 없이 다음부터 바로 열 수 있어요
       </div>
       <div class="inv-ib-actions">
-        <button class="inv-ib-btn" id="btnInvBannerAct">${deferredInstallPrompt ? "앱 바로 설치" : "추가 방법"}</button>
+        <button class="inv-ib-btn" id="btnInvBannerAct">${deferredInstallPrompt ? "홈 화면에 추가" : "추가 방법"}</button>
         <button class="inv-ib-close" id="btnInvBannerClose" aria-label="닫기">×</button>
       </div>
     `;
@@ -1122,19 +1152,19 @@
       modal.className = "inv-modal-backdrop open";
       const guideHtml = isIOS
         ? `
-          <strong>[아이폰 홈 화면 추가]</strong><br/>
+          <strong>[아이폰 홈 화면 바로가기 추가]</strong><br/>
           1. Safari 하단 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br/>
-          2. 공유 창이 뜨면 <strong>화면을 위로 올려</strong> <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르세요.<br/>
-          3. 추가된 아이콘을 처음 열 때 입장 번호 <strong>${escapeHtml(code)}</strong>만 한 번 입력하면 다음부터 바로 열립니다!
+          2. 공유 창에서 <strong>화면을 위로 올려</strong> <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르세요.<br/>
+          3. 추가된 아이콘을 처음 열 때 입장 번호 <strong>${escapeHtml(code)}</strong>만 한 번 입력하면 다음부터 바로 열립니다.
         `
         : `
-          <strong>[안드로이드 홈 화면 추가]</strong><br/>
+          <strong>[안드로이드 홈 화면 바로가기 추가]</strong><br/>
           1. Chrome 우측 상단 <strong>점 3개(⋮)</strong>를 누릅니다.<br/>
-          2. <strong>「홈 화면에 추가」</strong> 또는 <strong>「앱 설치」</strong>를 누르면 끝!
+          2. <strong>「홈 화면에 추가」</strong>를 누르면 별도 설치 파일 없이 바로 꺼내 쓸 수 있습니다.
         `;
       modal.innerHTML = `
         <div class="inv-modal" style="text-align:center;">
-          <h3 class="inv-m-title" style="margin-bottom:8px;">홈 화면에 앱처럼 꺼내 두기</h3>
+          <h3 class="inv-m-title" style="margin-bottom:8px;">홈 화면에 바로가기 두기</h3>
           <div class="inv-guide-box">${guideHtml}</div>
           <button class="inv-btn-create" id="btnCloseOptGuide">확인</button>
         </div>
@@ -1159,14 +1189,19 @@
       div.className = "inv-gate-backdrop";
       div.innerHTML = `
         <div class="inv-gate-card">
-          <span class="inv-gate-badge">브라우저 자동 연결</span>
-          <h2 class="inv-gate-title">${browserName}로 열어 주세요</h2>
+          <span class="inv-gate-badge">다바르 · 로고스 · 안전 안내</span>
+          <h2 class="inv-gate-title">${browserName}로 이어서 열어 주세요</h2>
           <p class="inv-gate-desc">
-            아래 버튼을 누르면 ${browserName}로 바로 열리며,<br/>다음부터 편하게 묵상하실 수 있습니다.
+            카카오톡 기본 창에서는 <strong>음성 낭독이 중간에 끊길 수 있어</strong>, 휴대폰 기본 브라우저(${browserName})로 연결합니다.
           </p>
-          <button class="inv-btn-create" id="btnInvOpenExt">${browserName}로 바로 열기</button>
+          <div class="inv-safe-box">
+            <div class="inv-safe-title">안심 안내</div>
+            • 앱 파일(.apk) 다운로드나 결제·회원가입 화면이 아닙니다.<br/>
+            • 방금 누르신 같은 성경 웹 페이지가 그대로 열리며, 이동 없이 여기서 바로 보셔도 됩니다.
+          </div>
+          <button class="inv-btn-create" id="btnInvOpenExt">${browserName}로 안전하게 열기</button>
           <button class="inv-gate-admin-btn" id="btnInvStayKakao" style="display:block;width:100%;">
-            이동이 안 되면 여기서 바로 열기
+            이동 없이 이 화면에서 바로 열기
           </button>
         </div>
       `;
@@ -1208,7 +1243,7 @@
         if (options.onError) {
           options.onError(msg);
         } else {
-          showGateScreen("개인 서버 이용 한도 초과", msg);
+          showGateScreen("개인 서버 이용 한도 안내", msg);
         }
       }
     } catch {
@@ -1257,8 +1292,8 @@
           claimAndEnter(code, savedCode);
         } else {
           showGateScreen(
-            "입장 번호를 입력해 주세요",
-            "다바르·로고스는 개인 서버 한도로 운영되어 초대받은 분께만 열려 있습니다. 안내받으신 입장 번호를 한 번만 입력해 주세요."
+            "다바르 · 로고스 입장",
+            "초대받으신 분께만 열린 무료 원어·주해 성경 웹 앱입니다. 카카오톡으로 함께 받으신 입장 번호를 한 번만 입력해 주세요."
           );
         }
       });
@@ -1267,8 +1302,8 @@
 
     if (!code) {
       showGateScreen(
-        "입장 번호를 입력해 주세요",
-        "다바르·로고스는 개인 서버 한도로 운영되어 초대받은 분께만 열려 있습니다. 안내받으신 입장 번호를 한 번만 입력해 주세요."
+        "다바르 · 로고스 입장",
+        "초대받으신 분께만 열린 무료 원어·주해 성경 웹 앱입니다. 카카오톡으로 함께 받으신 입장 번호를 한 번만 입력해 주세요."
       );
       return;
     }
@@ -1376,6 +1411,8 @@
 
     const buildShareText = (inv) => {
       const url = `${location.origin}${location.pathname}?gift=${encodeURIComponent(inv.code)}`;
+      const rawName = String(inv.name || "초대 손님").trim() || "초대 손님";
+      const addressee = formatAddressee(rawName);
       const notice = [
         "📖 앱 목적 및 자료 안내",
         "• 개인 묵상과 성경 통독에 도움을 드리고자, 구약 히브리어(WLC)·신약 헬라어(TR)·개역한글(KRV)을 함께 보고 듣도록 만든 앱입니다.",
@@ -1383,10 +1420,18 @@
         "• AI 정리 특성상 일부 표현이나 세부 해석이 완벽하지 않을 수 있으니, 정확한 확인은 앱 안의 BibleHub 원어·주석 대조 링크나 정통 주석서를 함께 참고해 주세요."
       ].join("\n");
 
+      const safetyNote = [
+        "🔒 안심하고 여셔도 됩니다",
+        "• 앱 파일(.apk) 설치·결제·회원가입·본인인증 없이 바로 보는 무료 웹 페이지입니다.",
+        "• 주소의 github.io는 개인 제작 앱을 올리는 무료 웹 호스팅 주소입니다.",
+        "• 링크를 누르면 음성 끊김 방지를 위해 Safari/Chrome으로 자동 이동하며, 아래 입장 번호만 한 번 입력하시면 됩니다.",
+        "• 나중에 뜨는 백업 창(별명·숫자 4자리)은 선택 사항이라 「나중에 하기」로 건너뛰셔도 됩니다."
+      ].join("\n");
+
       if (inv.expiresAt) {
-        return `${inv.name} 분들을 위해 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 앱을 공유합니다.\n\n${notice}\n\n※ 개인 서버 트래픽 한도로 인해 우리 모임 인원 기준(최대 ${inv.maxDevices}대), 등록 기간 내 최초 1회 등록할 수 있게 열어두었습니다. 링크를 누르면 자동으로 브라우저가 열리며 바로 이용하실 수 있습니다. (서버 과부하 방지를 위해 외부 방 전달은 정중히 사양합니다 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
+        return `${rawName} 분들을 위해 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 앱을 나눕니다.\n\n${notice}\n\n${safetyNote}\n\n※ 개인 서버 트래픽 한도로 인해 우리 모임 인원 기준(최대 ${inv.maxDevices}대), 등록 기간 내 최초 1회 등록할 수 있게 열어두었습니다. (서버 과부하 방지를 위해 외부 방 전달은 정중히 사양합니다 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
       }
-      return `${inv.name}님의 개인 묵상과 성경 통독에 작은 도움이 되길 바라며, 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 앱을 선물합니다.\n\n${notice}\n\n※ 개인 서버와 AI 음성 한도로 운영되어 본인 기기(최대 ${inv.maxDevices}대)만 등록되도록 설정되어 있습니다. 링크를 누르면 바로 이용하실 수 있습니다. (외부 공유는 삼가 주세요 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
+      return `${addressee}의 개인 묵상과 성경 통독에 작은 도움이 되길 바라며, 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 앱을 선물합니다.\n\n${notice}\n\n${safetyNote}\n\n※ 개인 서버와 AI 음성 한도로 운영되어 본인 기기(최대 ${inv.maxDevices}대)만 등록되도록 설정되어 있습니다. (외부 공유는 삼가 주세요 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
     };
 
     const loadList = async (pw) => {
