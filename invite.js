@@ -354,7 +354,6 @@
       const modal = document.createElement("div");
       modal.className = "inv-modal-backdrop open";
       const guideHtml = isIOS
-        const guideHtml = isIOS
         ? `
           <strong>[아이폰 홈 화면 추가]</strong><br/>
           1. Safari 하단 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br/>
