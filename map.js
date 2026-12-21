@@ -1,6 +1,6 @@
 // =============================================================================
-// map.js — 다바르 · 로고스 성경 역사 아틀라스 v3
-// (8대 시대 영토 · 12지파 · 출애굽/아브라함/포로귀환/바울 1~3차·로마압송 분리 · 지도 회전 · 뷰 유지)
+// map.js — 다바르 · 로고스 성경 역사 아틀라스 v4
+// (8대 시대 영토 · 12지파 · 출애굽/아브라함/포로귀환/바울 1~3차·로마압송 분리 · 뷰 유지 · 팝업 잘림 방지)
 // =============================================================================
 
 let bibleMap = null;
@@ -10,12 +10,11 @@ let mapTribesLayer = null;
 let mapRouteLayer = null;
 let mapBaseTileLayer = null;
 let mapAncientRefLayer = null;
-let mapStageEl = null;
+let mapLegendCtrl = null;
 
 let mapViewMode = "passage"; // "passage" | "theme:<id>" | "atlas" | "nt_atlas"
 let currentMapPlaces = [];
 let mapBaseMode = "ancient"; // "ancient" | "modern" | "satellite"
-let mapBearing = 0; // 지도 회전 각도 (0 ~ 359)
 let mapLayers = {
   territories: true,
   routes: true,
@@ -853,7 +852,7 @@ const HISTORICAL_ATLAS = {
           coords: [[32.50, 34.89], [33.56, 35.37], [36.26, 29.99], [34.93, 24.80], [35.94, 14.38], [37.07, 15.29], [40.82, 14.12], [41.90, 12.50]]
         }
       ],
-      places: [] // 차수별 PAUL_ROUTE_PLACES에서 동적으로 조합
+      places: []
     }
   ]
 };
@@ -886,10 +885,10 @@ function resolvePaulFilterByChapter(bookId, chapter) {
     if (c <= 21) return "paul3";
     return "paul4";
   }
-  if (b === 48) return "paul1"; // 갈라디아서
-  if (b === 52 || b === 53) return "paul2"; // 데살로니가전후서
-  if (b === 45 || b === 46 || b === 47) return "paul3"; // 로마서·고린도전후서
-  if (b === 49 || b === 50 || b === 51 || b === 57) return "paul4"; // 옥중서신
+  if (b === 48) return "paul1";
+  if (b === 52 || b === 53) return "paul2";
+  if (b === 45 || b === 46 || b === 47) return "paul3";
+  if (b === 49 || b === 50 || b === 51 || b === 57) return "paul4";
   return "paul1";
 }
 
@@ -934,17 +933,12 @@ function getPolygonCenter(coords) {
   return [sumLat / coords.length, sumLng / coords.length];
 }
 
-function wrapUpright(text) {
-  return `<span class="rot-upright">${escapeHtml(text)}</span>`;
-}
-
 function injectMapUpgradeStyles() {
   if (mapStyleInjected) return;
   mapStyleInjected = true;
   const st = document.createElement("style");
   st.id = "davarMapUpgradeStyles";
   st.textContent = `
-    /* iOS Safari에서 flex 자식들이 세로 0px로 압축되는 버그 원천 차단 */
     #mapModal .modal-body > * {
       flex-shrink: 0;
     }
@@ -966,7 +960,7 @@ function injectMapUpgradeStyles() {
       text-overflow: ellipsis;
     }
 
-    /* 2줄째: 8대 시대 가로 슬라이딩 바 (확실한 높이 + 부드러운 터치 스크롤) */
+    /* 2줄째: 8대 시대 가로 슬라이딩 바 */
     .map-theme-bar {
       display: flex;
       flex-wrap: nowrap;
@@ -1103,115 +1097,75 @@ function injectMapUpgradeStyles() {
       flex-shrink: 0;
     }
 
-    /* 회전 가능한 지도 캔버스 & 스테이지 */
-    #bibleMapCanvas {
-      --map-inv-rot: 0deg;
-      position: relative;
-      overflow: hidden;
-      touch-action: none;
-    }
     #bibleMapCanvas.map-modern-mode .leaflet-tile-pane {
       filter: none !important;
     }
-    .map-rot-stage {
-      position: absolute;
-      width: 160%;
-      height: 160%;
-      left: -30%;
-      top: -30%;
-      transform-origin: 50% 50%;
-      will-change: transform;
-      touch-action: none;
-    }
-    .rot-upright {
-      display: inline-block;
-      transform: rotate(var(--map-inv-rot, 0deg));
-      transform-origin: center center;
-    }
-    #bibleMapCanvas[data-rotated="1"] .leaflet-popup-content-wrapper {
-      transform: rotate(var(--map-inv-rot, 0deg));
-      transform-origin: center center;
-    }
-    #bibleMapCanvas[data-rotated="1"] .leaflet-popup-tip-container {
-      display: none;
-    }
 
-    /* 지도 고정 오버레이 컨트롤 (줌 · 회전 나침반 · 범례) */
-    .map-zoom-ctrl {
-      position: absolute;
-      left: 10px;
-      top: 10px;
-      z-index: 600;
-      display: flex;
-      flex-direction: column;
-      background: rgba(18, 24, 33, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 9px;
-      overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    /* 안내 팝업 잘림 방지 (컴팩트 폭 + 내부 스크롤 + 닫기 버튼 간격 확보) */
+    #bibleMapCanvas .leaflet-popup-content-wrapper {
+      max-width: 228px;
+      border-radius: 12px;
+      padding: 0;
     }
-    .map-zoom-ctrl button {
-      width: 30px;
-      height: 30px;
-      border-radius: 0;
-      background: transparent;
-      color: #f8fafc;
-      font-size: 1.05rem;
+    #bibleMapCanvas .leaflet-popup-content {
+      margin: 10px 12px;
+      max-height: 155px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      line-height: 1.48;
+      word-break: keep-all;
+    }
+    #bibleMapCanvas .leaflet-popup-close-button {
+      top: 5px;
+      right: 6px;
+      color: #94a3b8;
+      font-size: 16px;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+    }
+    .map-popup-box {
+      font-family: 'Noto Sans KR', sans-serif;
+      min-width: 145px;
+      max-width: 204px;
+    }
+    .map-popup-title {
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
+      color: #e2b07a;
+      font-size: 0.86rem;
+      line-height: 1.3;
+      padding-right: 18px;
+      margin-bottom: 3px;
     }
-    .map-zoom-ctrl button + button {
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    .map-popup-acc {
+      font-size: 0.66rem;
+      color: #94a3b8;
+      margin-bottom: 2px;
     }
-    .map-zoom-ctrl button:hover { background: rgba(255, 255, 255, 0.14); }
-
-    .map-rot-ctrl {
-      position: absolute;
-      right: 10px;
-      top: 10px;
-      z-index: 600;
-      display: inline-flex;
-      align-items: center;
-      background: rgba(18, 24, 33, 0.9);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(226, 176, 122, 0.35);
-      border-radius: 9px;
-      overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    .map-popup-mod {
+      font-size: 0.72rem;
+      color: #2dd4bf;
+      margin-bottom: 4px;
     }
-    .map-rot-ctrl button {
-      height: 30px;
-      padding: 0 8px;
-      border-radius: 0;
-      background: transparent;
-      color: #f8fafc;
-      font-size: 0.78rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
+    .map-popup-ev {
+      font-size: 0.75rem;
+      color: #e2e8f0;
+      line-height: 1.46;
     }
-    .map-rot-ctrl button + button {
-      border-left: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    .map-rot-ctrl button:hover { background: rgba(255, 255, 255, 0.14); }
-    .map-compass-needle {
+    .map-popup-jump {
       display: inline-block;
-      color: #f87171;
-      font-size: 0.68rem;
-      line-height: 1;
-      transition: transform 0.12s ease;
+      margin-top: 6px;
+      margin-right: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(96, 165, 250, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .map-fixed-legend {
-      position: absolute;
-      right: 10px;
-      bottom: 10px;
-      z-index: 600;
-    }
+    .map-popup-jump:hover { background: rgba(96, 165, 250, 0.35); color: #fff; }
 
     /* 영토 · 12지파 라벨 & 순서 마커 */
     .bible-terr-label {
@@ -1287,145 +1241,12 @@ function injectMapUpgradeStyles() {
       color: #0a0e14;
       margin-right: 4px;
     }
-    .map-popup-jump {
-      display: inline-block;
-      margin-top: 6px;
-      margin-right: 4px;
-      padding: 3px 8px;
-      border-radius: 99px;
-      background: rgba(96, 165, 250, 0.2);
-      border: 1px solid rgba(96, 165, 250, 0.45);
-      color: #93c5fd;
-      font-size: 0.71rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .map-popup-jump:hover { background: rgba(96, 165, 250, 0.35); color: #fff; }
   `;
   document.head.appendChild(st);
 }
 
 // -----------------------------------------------------------------------------
-// 3. 지도 회전 엔진 (버튼 + 2손가락 트위스트 + 회전 상태 드래그 방향 보정)
-// -----------------------------------------------------------------------------
-function setMapBearing(deg) {
-  let norm = ((Number(deg) || 0) % 360 + 360) % 360;
-  if (norm < 2 || norm > 358) norm = 0;
-  mapBearing = norm;
-
-  const canvas = $("bibleMapCanvas");
-  if (mapStageEl) {
-    mapStageEl.style.transform = `rotate(${mapBearing}deg)`;
-  }
-  if (canvas) {
-    canvas.style.setProperty("--map-inv-rot", `${-mapBearing}deg`);
-    canvas.dataset.rotated = mapBearing === 0 ? "0" : "1";
-  }
-
-  const needle = $("mapCompassNeedle");
-  const degLbl = $("mapRotDegLabel");
-  if (needle) needle.style.transform = `rotate(${mapBearing}deg)`;
-  if (degLbl) degLbl.textContent = mapBearing === 0 ? "N" : `${Math.round(mapBearing)}°`;
-
-  // 회전된 상태에서는 기본 Leaflet 드래그 대신 회전 보정 드래그를 사용
-  if (bibleMap && bibleMap.dragging) {
-    if (mapBearing === 0) {
-      if (!bibleMap.dragging.enabled()) bibleMap.dragging.enable();
-    } else {
-      if (bibleMap.dragging.enabled()) bibleMap.dragging.disable();
-    }
-  }
-}
-
-function bindMapRotationGestures(canvas) {
-  let rotPanActive = false;
-  let lastX = 0, lastY = 0;
-  let pinchStartAngle = null;
-  let pinchStartBearing = 0;
-  let pinchRotated = false;
-
-  const isOverlayUi = (target) =>
-    Boolean(target?.closest?.(".map-zoom-ctrl, .map-rot-ctrl, .map-fixed-legend, .leaflet-popup"));
-
-  const panRotated = (dx, dy) => {
-    if (!bibleMap) return;
-    const rad = (mapBearing * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const sx = dx * cos + dy * sin;
-    const sy = -dx * sin + dy * cos;
-    bibleMap.panBy([-sx, -sy], { animate: false });
-  };
-
-  // 마우스 드래그 (회전 각도 != 0 일 때만 개입)
-  canvas.addEventListener("mousedown", (e) => {
-    if (mapBearing === 0 || e.button !== 0 || isOverlayUi(e.target)) return;
-    rotPanActive = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (!rotPanActive || mapBearing === 0) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    panRotated(dx, dy);
-  });
-  window.addEventListener("mouseup", () => { rotPanActive = false; });
-
-  // 터치: 1손가락 회전 드래그 보정 + 2손가락 트위스트 회전
-  canvas.addEventListener("touchstart", (e) => {
-    if (isOverlayUi(e.target)) return;
-    if (e.touches.length === 2) {
-      rotPanActive = false;
-      const [t1, t2] = e.touches;
-      pinchStartAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
-      pinchStartBearing = mapBearing;
-      pinchRotated = false;
-    } else if (e.touches.length === 1 && mapBearing !== 0) {
-      rotPanActive = true;
-      lastX = e.touches[0].clientX;
-      lastY = e.touches[0].clientY;
-    }
-  }, { passive: true });
-
-  canvas.addEventListener("touchmove", (e) => {
-    if (isOverlayUi(e.target)) return;
-    if (e.touches.length === 2 && pinchStartAngle !== null) {
-      const [t1, t2] = e.touches;
-      const curAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX) * (180 / Math.PI);
-      let delta = curAngle - pinchStartAngle;
-      if (delta > 180) delta -= 360;
-      if (delta < -180) delta += 360;
-      if (pinchRotated || Math.abs(delta) > 5) {
-        pinchRotated = true;
-        setMapBearing(pinchStartBearing + delta);
-      }
-      return;
-    }
-    if (e.touches.length === 1 && rotPanActive && mapBearing !== 0) {
-      e.preventDefault();
-      const t = e.touches[0];
-      const dx = t.clientX - lastX;
-      const dy = t.clientY - lastY;
-      lastX = t.clientX;
-      lastY = t.clientY;
-      panRotated(dx, dy);
-    }
-  }, { passive: false });
-
-  const endTouch = () => {
-    rotPanActive = false;
-    pinchStartAngle = null;
-    pinchRotated = false;
-  };
-  canvas.addEventListener("touchend", endTouch, { passive: true });
-  canvas.addEventListener("touchcancel", endTouch, { passive: true });
-}
-
-// -----------------------------------------------------------------------------
-// 4. Leaflet 지도 초기화 & 배경 지도(고대 지형 / 현대 지도 / 위성) 전환
+// 3. Leaflet 지도 초기화 & 배경 지도(고대 지형 / 현대 지도 / 위성) 전환
 // -----------------------------------------------------------------------------
 function applyBasemap(mode) {
   mapBaseMode = mode || "ancient";
@@ -1467,8 +1288,7 @@ function applyBasemap(mode) {
 }
 
 function updateMapLegend() {
-  const el = $("mapFixedLegend");
-  if (!el) return;
+  if (!mapLegendCtrl || !mapLegendCtrl._container) return;
   const parts = [`<span><i class="bml-dot"></i>주요 지명</span>`];
   if (mapLayers.territories) {
     parts.push(`<span><i class="bml-ref" style="background:#a78bfa;border-color:#c4b5fd;"></i>시대 영역</span>`);
@@ -1479,7 +1299,7 @@ function updateMapLegend() {
   if (mapLayers.tribes) {
     parts.push(`<span><i class="bml-ref" style="background:#2dd4bf;border-color:#5eead4;"></i>12지파</span>`);
   }
-  el.innerHTML = parts.join("");
+  mapLegendCtrl._container.innerHTML = parts.join("");
 }
 
 function ensureLeafletMap() {
@@ -1492,26 +1312,8 @@ function ensureLeafletMap() {
     return null;
   }
   if (!bibleMap && canvas) {
-    canvas.innerHTML = `
-      <div id="bibleMapStage" class="map-rot-stage"></div>
-      <div class="map-zoom-ctrl">
-        <button type="button" data-map-zoom="in" title="지도 확대" aria-label="확대">+</button>
-        <button type="button" data-map-zoom="out" title="지도 축소" aria-label="축소">−</button>
-      </div>
-      <div class="map-rot-ctrl" role="group" aria-label="지도 회전">
-        <button type="button" data-map-rot="-15" title="왼쪽 15도 회전">↺</button>
-        <button type="button" data-map-rot="reset" id="btnMapCompass" title="정북(0°)으로 복귀">
-          <span class="map-compass-needle" id="mapCompassNeedle">▲</span>
-          <span id="mapRotDegLabel">N</span>
-        </button>
-        <button type="button" data-map-rot="15" title="오른쪽 15도 회전">↻</button>
-      </div>
-      <div class="bible-map-legend map-fixed-legend" id="mapFixedLegend"></div>
-    `;
-    mapStageEl = $("bibleMapStage");
-
-    bibleMap = L.map(mapStageEl, {
-      zoomControl: false,
+    bibleMap = L.map(canvas, {
+      zoomControl: true,
       attributionControl: false
     }).setView([31.95, 35.35], 7);
 
@@ -1543,7 +1345,7 @@ function ensureLeafletMap() {
     ];
     waterRefs.forEach(([label, lat, lng]) => {
       L.marker([lat, lng], { interactive: false, opacity: 0 })
-        .bindTooltip(wrapUpright(label), { permanent: true, direction: "center", className: "bible-water-label" })
+        .bindTooltip(escapeHtml(label), { permanent: true, direction: "center", className: "bible-water-label" })
         .addTo(mapAncientRefLayer);
     });
 
@@ -1564,7 +1366,7 @@ function ensureLeafletMap() {
         fillColor: "#475569",
         fillOpacity: 0.88,
         interactive: false
-      }).bindTooltip(wrapUpright(label), {
+      }).bindTooltip(escapeHtml(label), {
         permanent: true,
         direction: "right",
         offset: [5, 0],
@@ -1606,9 +1408,11 @@ function ensureLeafletMap() {
     mapRouteLayer = L.layerGroup().addTo(bibleMap);
     mapMarkersLayer = L.layerGroup().addTo(bibleMap);
 
-    bindMapRotationGestures(canvas);
+    mapLegendCtrl = L.control({ position: "bottomright" });
+    mapLegendCtrl.onAdd = () => L.DomUtil.create("div", "bible-map-legend");
+    mapLegendCtrl.addTo(bibleMap);
+
     applyBasemap(mapBaseMode);
-    setMapBearing(mapBearing);
     updateMapLegend();
   }
   setTimeout(() => { bibleMap && bibleMap.invalidateSize(true); }, 60);
@@ -1636,7 +1440,7 @@ function resolvePlaceCoords(p) {
 }
 
 // -----------------------------------------------------------------------------
-// 5. 영토 · 12지파 · 방향 화살표 경로 · 마커 렌더링
+// 4. 영토 · 12지파 · 방향 화살표 경로 · 마커 렌더링
 // -----------------------------------------------------------------------------
 function addRouteWithArrows(coords, color, dash, tooltipText, targetLayer) {
   if (!Array.isArray(coords) || coords.length < 2 || !targetLayer) return;
@@ -1647,7 +1451,7 @@ function addRouteWithArrows(coords, color, dash, tooltipText, targetLayer) {
     dashArray: dash || "7, 5",
     smoothFactor: 1.1
   }).addTo(targetLayer);
-  if (tooltipText) poly.bindTooltip(wrapUpright(tooltipText), { sticky: true });
+  if (tooltipText) poly.bindTooltip(escapeHtml(tooltipText), { sticky: true });
 
   for (let i = 0; i < coords.length - 1; i++) {
     const [lat1, lng1] = coords[i];
@@ -1688,11 +1492,11 @@ function renderOverlaysForPeriod(period, passagePlaces = null, paulFilter = null
         fillColor: t.fill || "#8b5cf6",
         fillOpacity: mapBaseMode === "satellite" ? 0.28 : 0.22
       }).addTo(mapTerrLayer);
-      polygon.bindTooltip(wrapUpright(t.name), { sticky: true });
+      polygon.bindTooltip(escapeHtml(t.name), { sticky: true });
 
       const center = getPolygonCenter(t.coords);
       L.marker(center, { interactive: false, opacity: 0 })
-        .bindTooltip(wrapUpright(t.name), {
+        .bindTooltip(escapeHtml(t.name), {
           permanent: true,
           direction: "center",
           className: "bible-terr-label"
@@ -1715,7 +1519,7 @@ function renderOverlaysForPeriod(period, passagePlaces = null, paulFilter = null
 
       const center = getPolygonCenter(tr.coords);
       L.marker(center, { interactive: false, opacity: 0 })
-        .bindTooltip(wrapUpright(tr.name), {
+        .bindTooltip(escapeHtml(tr.name), {
           permanent: true,
           direction: "center",
           className: "bible-tribe-label"
@@ -1743,28 +1547,6 @@ function renderOverlaysForPeriod(period, passagePlaces = null, paulFilter = null
   }
 
   updateMapLegend();
-}
-
-function fitVisibleMapBounds(bounds, singleMarker = null) {
-  if (!bibleMap || !bounds || !bounds.length) return;
-  bibleMap.invalidateSize(true);
-  if (bounds.length === 1) {
-    bibleMap.setView(bounds[0], 8);
-    if (singleMarker) singleMarker.openPopup();
-    return;
-  }
-  const canvas = $("bibleMapCanvas");
-  const cw = canvas?.clientWidth || 340;
-  const ch = canvas?.clientHeight || 320;
-  const sw = mapStageEl?.clientWidth || cw * 1.6;
-  const sh = mapStageEl?.clientHeight || ch * 1.6;
-  const padX = Math.max(36, Math.round((sw - cw) / 2) + 34);
-  const padY = Math.max(40, Math.round((sh - ch) / 2) + 44);
-  bibleMap.fitBounds(bounds, {
-    paddingTopLeft: [padX, padY],
-    paddingBottomRight: [padX, padY],
-    maxZoom: 9
-  });
 }
 
 function plotPlacesOnMap(places, markerColor = "#f59e0b", sequential = false, preserveView = false) {
@@ -1795,7 +1577,7 @@ function plotPlacesOnMap(places, markerColor = "#f59e0b", sequential = false, pr
         className: "",
         iconSize: [24, 24],
         iconAnchor: [12, 12],
-        html: `<div class="map-step-icon" style="background:${markerColor};"><span class="rot-upright">${idx + 1}</span></div>`
+        html: `<div class="map-step-icon" style="background:${markerColor};">${idx + 1}</div>`
       });
       marker = L.marker([p._lat, p._lng], { icon: stepIcon }).addTo(mapMarkersLayer);
     } else {
@@ -1809,7 +1591,10 @@ function plotPlacesOnMap(places, markerColor = "#f59e0b", sequential = false, pr
     }
 
     const accTag = p.accuracy
-      ? `<div style="font-size:0.68rem;color:#94a3b8;margin-bottom:2px;">${escapeHtml(p.accuracy)}</div>`
+      ? `<div class="map-popup-acc">${escapeHtml(p.accuracy)}</div>`
+      : "";
+    const modTag = p.modernLocation
+      ? `<div class="map-popup-mod">${escapeHtml(p.modernLocation)}</div>`
       : "";
     const jumpBtns = Array.isArray(p.verses) && p.verses.length
       ? `<div>${p.verses.map((vs) =>
@@ -1817,16 +1602,25 @@ function plotPlacesOnMap(places, markerColor = "#f59e0b", sequential = false, pr
         ).join("")}</div>`
       : "";
 
-    marker.bindPopup(`
-      <div style="font-family:'Noto Sans KR',sans-serif;min-width:175px;">
-        <div style="font-weight:700;color:#e2b07a;font-size:0.9rem;margin-bottom:2px;">${sequential ? `${idx + 1}. ` : ""}${escapeHtml(p.name)}</div>
+    marker.bindPopup(
+      `
+      <div class="map-popup-box">
+        <div class="map-popup-title">${sequential ? `${idx + 1}. ` : ""}${escapeHtml(p.name)}</div>
         ${accTag}
-        <div style="font-size:0.74rem;color:#2dd4bf;margin-bottom:4px;">${escapeHtml(p.modernLocation || "")}</div>
-        <div style="font-size:0.78rem;line-height:1.48;">${escapeHtml(p.event || "")}</div>
+        ${modTag}
+        <div class="map-popup-ev">${escapeHtml(p.event || "")}</div>
         ${jumpBtns}
       </div>
-    `);
-    marker.bindTooltip(wrapUpright(p.name), {
+      `,
+      {
+        maxWidth: 224,
+        minWidth: 150,
+        autoPan: true,
+        autoPanPaddingTopLeft: L.point(48, 14),
+        autoPanPaddingBottomRight: L.point(14, 36)
+      }
+    );
+    marker.bindTooltip(escapeHtml(p.name), {
       permanent: true,
       direction: "top",
       offset: [0, sequential ? -13 : -9],
@@ -1838,9 +1632,18 @@ function plotPlacesOnMap(places, markerColor = "#f59e0b", sequential = false, pr
   });
 
   if (!preserveView) {
-    const singleMarker = bounds.length === 1 ? valid[0]._marker : null;
-    fitVisibleMapBounds(bounds, singleMarker);
-    setTimeout(() => fitVisibleMapBounds(bounds, singleMarker), 280);
+    const fit = () => {
+      if (!bibleMap) return;
+      bibleMap.invalidateSize(true);
+      if (bounds.length === 1) {
+        bibleMap.setView(bounds[0], 8);
+        valid[0]._marker.openPopup();
+      } else {
+        bibleMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 9 });
+      }
+    };
+    fit();
+    setTimeout(fit, 280);
   }
 }
 
@@ -1914,7 +1717,7 @@ function renderPlaceCards(places, opts = {}) {
 }
 
 // -----------------------------------------------------------------------------
-// 6. 모달 상단 시대 선택 바 · 레이어 필터 · 바울 차수 필터 UI
+// 5. 모달 상단 시대 선택 바 · 레이어 필터 · 바울 차수 필터 UI
 // -----------------------------------------------------------------------------
 function ensureMapToolbars() {
   injectMapUpgradeStyles();
@@ -1957,7 +1760,7 @@ function ensureMapToolbars() {
     </div>
   `;
 
-  // 3) 바울 전도여행 차수 분리 바 ('초대교회·바울 선교' 시대 및 '신약·바울 전도여행' 탭 공통 표시)
+  // 3) 바울 전도여행 차수 분리 바
   let subBar = $("mapSubRouteBar");
   if (!subBar) {
     subBar = document.createElement("div");
@@ -1987,14 +1790,13 @@ function ensureMapToolbars() {
 }
 
 // -----------------------------------------------------------------------------
-// 7. 메인 모달 렌더링 & 이벤트 (preserveView 옵션으로 현재 지도 크기·위치 유지)
+// 6. 메인 모달 렌더링 & 이벤트 (preserveView 옵션으로 현재 지도 크기·위치 유지)
 // -----------------------------------------------------------------------------
 function renderPaulOrNtView(preserveView) {
   const paulPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "acts_paul");
   const gospelPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "gospels");
   const filter = activePaulFilter || "paul1";
 
-  // 예수님 사역 필터 (신약 탭)
   if (filter === "gospels" && gospelPeriod) {
     $("mapModalTitle").textContent = "신약 · 예수님 공생애 사역 지도";
     $("mapOverviewBox").innerHTML = `
@@ -2008,7 +1810,6 @@ function renderPaulOrNtView(preserveView) {
     return;
   }
 
-  // 바울 1차 / 2차 / 3차 / 로마 압송 개별 보기
   if (filter !== "all" && PAUL_ROUTE_PLACES[filter]) {
     const routeObj = paulPeriod.routes.find((r) => r.id === filter);
     const places = PAUL_ROUTE_PLACES[filter];
@@ -2025,7 +1826,6 @@ function renderPaulOrNtView(preserveView) {
     return;
   }
 
-  // 전체 비교 보기
   $("mapModalTitle").textContent = "신약 · 바울 전도여행 전체 비교";
   $("mapOverviewBox").innerHTML = `
     <div class="map-overview">
@@ -2051,7 +1851,6 @@ function renderMapModal(opts = {}) {
   $("btnMapNtAtlas")?.classList.toggle("active", mapViewMode === "nt_atlas");
   $("btnReMap").style.visibility = mapViewMode === "passage" ? "visible" : "hidden";
 
-  // A) 신약·바울 전도여행 탭 또는 '초대교회·바울 선교' 시대
   if (mapViewMode === "nt_atlas" || mapViewMode === "theme:acts_paul") {
     if (mapViewMode === "theme:acts_paul" && activePaulFilter === "gospels") {
       activePaulFilter = "paul1";
@@ -2061,7 +1860,6 @@ function renderMapModal(opts = {}) {
     return;
   }
 
-  // B) 그 외 7대 시대 역사 아틀라스 모드
   if (mapViewMode.startsWith("theme:")) {
     const pid = mapViewMode.slice(6);
     const period = HISTORICAL_ATLAS.periods.find((p) => p.id === pid);
@@ -2081,7 +1879,6 @@ function renderMapModal(opts = {}) {
     }
   }
 
-  // C) 구약 주요 성지 탭
   if (mapViewMode === "atlas") {
     $("mapModalTitle").textContent = "구약 주요 성지 지도 · 역사";
     $("mapOverviewBox").innerHTML = `
@@ -2097,7 +1894,6 @@ function renderMapModal(opts = {}) {
     return;
   }
 
-  // D) 현재 본문 지역·사건
   const curPeriod = resolvePeriodByChapter(state.bookId, state.chapter);
   $("mapModalTitle").textContent = `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
   if (!v) return;
@@ -2189,26 +1985,6 @@ function initMapEvents() {
   });
 
   $("mapModal").addEventListener("click", (e) => {
-    // 줌 버튼 (+ / -)
-    const zoomBtn = e.target.closest("[data-map-zoom]");
-    if (zoomBtn && bibleMap) {
-      e.stopPropagation();
-      if (zoomBtn.dataset.mapZoom === "in") bibleMap.zoomIn();
-      else bibleMap.zoomOut();
-      return;
-    }
-
-    // 회전 버튼 (↺ / N / ↻)
-    const rotBtn = e.target.closest("[data-map-rot]");
-    if (rotBtn) {
-      e.stopPropagation();
-      const act = rotBtn.dataset.mapRot;
-      if (act === "reset") setMapBearing(0);
-      else setMapBearing(mapBearing + Number(act));
-      return;
-    }
-
-    // 8대 시대 버튼
     const themeBtn = e.target.closest("[data-theme-id]");
     if (themeBtn) {
       const pid = themeBtn.dataset.themeId;
@@ -2223,7 +1999,6 @@ function initMapEvents() {
       return;
     }
 
-    // 레이어 토글 (현재 지도 크기·위치·회전 그대로 유지!)
     const layerBtn = e.target.closest("[data-map-layer]");
     if (layerBtn) {
       const key = layerBtn.dataset.mapLayer;
@@ -2234,7 +2009,6 @@ function initMapEvents() {
       return;
     }
 
-    // 지도 배경 전환 (현재 지도 크기·위치·회전 그대로 유지!)
     const baseBtn = e.target.closest("[data-map-base]");
     if (baseBtn) {
       applyBasemap(baseBtn.dataset.mapBase);
@@ -2242,15 +2016,13 @@ function initMapEvents() {
       return;
     }
 
-    // 바울 전도여행 차수 필터 (1차 · 2차 · 3차 · 로마 압송 · 예수님 사역 · 전체 비교)
     const paulBtn = e.target.closest("[data-paul-route]");
     if (paulBtn) {
-      activePaulFilter = paulBtn.dataset.paulRoute || "paul1";
+      activePaulFilter = paulBtn.dataset.paulRoute || "all";
       renderMapModal({ preserveView: false });
       return;
     }
 
-    // 구절 바로가기
     const jumpBtn = e.target.closest(".map-jump-verse");
     if (jumpBtn) {
       e.stopPropagation();
@@ -2291,7 +2063,7 @@ function initMapEvents() {
     if (modalBody) modalBody.scrollTo({ top: 0, behavior: "smooth" });
     if (bibleMap && !isNaN(lat) && !isNaN(lng)) {
       bibleMap.invalidateSize(true);
-      bibleMap.flyTo([lat, lng], Math.max(bibleMap.getZoom(), 8), { duration: 0.6 });
+      bibleMap.setView([lat, lng], Math.max(bibleMap.getZoom(), 8), { animate: false });
       if (p._marker) p._marker.openPopup();
     }
   });
