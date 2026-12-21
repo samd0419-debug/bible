@@ -698,6 +698,49 @@
       }
     });
   }
+// 5) 앱 화면 핀치 줌 · 더블탭 확대 방지 (성경 지도 #bibleMapCanvas는 확대 허용)
+  (function lockAppZoomExceptMap() {
+    const zoomStyle = document.createElement("style");
+    zoomStyle.textContent = `
+      html, body {
+        touch-action: pan-x pan-y;
+        -webkit-text-size-adjust: 100%;
+      }
+      #bibleMapCanvas.leaflet-container {
+        touch-action: none;
+      }
+    `;
+    document.head.appendChild(zoomStyle);
+
+    const isInsideMap = (target) => {
+      const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+      return Boolean(el && typeof el.closest === "function" && el.closest("#bibleMapCanvas"));
+    };
+
+    // iOS Safari 두 손가락 핀치 제스처 차단
+    ["gesturestart", "gesturechange", "gestureend"].forEach((evt) => {
+      document.addEventListener(
+        evt,
+        (e) => {
+          if (!isInsideMap(e.target)) {
+            e.preventDefault();
+          }
+        },
+        { passive: false }
+      );
+    });
+
+    // 멀티터치(두 손가락 이상) 확대 차단 — 한 손가락 스크롤 · 형광펜 스와이프는 유지
+    document.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches && e.touches.length > 1 && !isInsideMap(e.target)) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+  })();
 
   function init() {
     mountAdminInviteManager();
