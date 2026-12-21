@@ -354,10 +354,11 @@
       const modal = document.createElement("div");
       modal.className = "inv-modal-backdrop open";
       const guideHtml = isIOS
+        const guideHtml = isIOS
         ? `
           <strong>[아이폰 홈 화면 추가]</strong><br/>
           1. Safari 하단 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br/>
-          2. <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르세요.<br/>
+          2. 공유 창이 뜨면 <strong>화면을 위로 올려</strong> <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르세요.<br/>
           3. 추가된 아이콘을 처음 열 때 입장 번호 <strong>${escapeHtml(code)}</strong>만 입력하면 끝!
         `
         : `
