@@ -1,5 +1,5 @@
 // =============================================================================
-// invite.js — 다바르 · 로고스 초간단 초대 (카톡 자동 탈출 · 쉬운 입장 번호 · 목록 삭제)
+// invite.js — 다바르 · 로고스 초대 관리 · 1회 인증 유지 · R2 클라우드 백업(통독/밑줄/위치) · 줌 잠금
 // =============================================================================
 (function () {
   const INVITE_WORKER_URL = "https://davar-bible-proxy.samd0419.workers.dev";
@@ -8,7 +8,11 @@
   const LS_INVITE_CODE = "davar_invite_code_v1";
   const LS_INVITE_NAME = "davar_invite_name_v1";
   const LS_BANNER_DISMISSED = "davar_install_banner_hide_v1";
-  const SS_ADMIN_PASS = "davar_invite_admin_pass";
+  const LS_ADMIN_PASS = "davar_invite_admin_pass_v1";
+  const SS_ADMIN_PASS_LEGACY = "davar_invite_admin_pass";
+  const LS_SYNC_PROFILE = "davar_sync_profile_v1";
+  const LS_POS_TS = "davar_pos_ts_v1";
+  const SS_SYNC_LATER = "davar_sync_prompt_later";
 
   let deferredInstallPrompt = null;
 
@@ -41,6 +45,53 @@
       localStorage.setItem(LS_DEVICE_ID, id);
     }
     return id;
+  }
+
+  function getSavedAdminPass() {
+    let pw = localStorage.getItem(LS_ADMIN_PASS) || "";
+    if (!pw) {
+      const legacy = sessionStorage.getItem(SS_ADMIN_PASS_LEGACY) || "";
+      if (legacy) {
+        localStorage.setItem(LS_ADMIN_PASS, legacy);
+        sessionStorage.removeItem(SS_ADMIN_PASS_LEGACY);
+        pw = legacy;
+      }
+    }
+    if (!pw) {
+      try {
+        if (typeof adminToken !== "undefined" && adminToken) {
+          pw = String(adminToken).trim();
+          if (pw) localStorage.setItem(LS_ADMIN_PASS, pw);
+        }
+      } catch {}
+    }
+    return pw.trim();
+  }
+
+  function saveAdminPass(pw, syncToApp = true) {
+    const clean = String(pw || "").trim();
+    if (!clean) return;
+    localStorage.setItem(LS_ADMIN_PASS, clean);
+    sessionStorage.setItem(SS_ADMIN_PASS_LEGACY, clean);
+    if (syncToApp) {
+      try {
+        if (typeof window.setAdminMode === "function" && (typeof isAdmin === "undefined" || !isAdmin)) {
+          window.setAdminMode(true, clean);
+        }
+      } catch {}
+    }
+  }
+
+  function clearAdminPass(syncToApp = true) {
+    localStorage.removeItem(LS_ADMIN_PASS);
+    sessionStorage.removeItem(SS_ADMIN_PASS_LEGACY);
+    if (syncToApp) {
+      try {
+        if (typeof window.setAdminMode === "function" && typeof isAdmin !== "undefined" && isAdmin) {
+          window.setAdminMode(false);
+        }
+      } catch {}
+    }
   }
 
   function extractInviteCode(input) {
@@ -80,6 +131,32 @@
     }
     fallbackCopy(text);
     return Promise.resolve();
+  }
+
+  async function makeSyncHash(name, phone4) {
+    const normName = String(name || "").trim().replace(/\s+/g, "").toLowerCase();
+    const normPhone = String(phone4 || "").replace(/\D/g, "").slice(-4);
+    const data = new TextEncoder().encode(`davar-sync-v1|${normName}|${normPhone}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  function getSyncProfile() {
+    try {
+      const raw = localStorage.getItem(LS_SYNC_PROFILE);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.hash && parsed.name) return parsed;
+    } catch {}
+    return null;
+  }
+
+  function saveSyncProfile(profile) {
+    try {
+      localStorage.setItem(LS_SYNC_PROFILE, JSON.stringify(profile));
+    } catch {}
   }
 
   const style = document.createElement("style");
@@ -150,10 +227,11 @@
     }
     .inv-modal-backdrop {
       position: fixed; inset: 0; z-index: 99990;
-      background: rgba(5, 8, 14, 0.8); backdrop-filter: blur(6px);
+      background: rgba(5, 8, 14, 0.82); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .inv-modal-backdrop.open { display: flex; }
+    .inv-modal-backdrop.sync-top { z-index: 99995; }
     .inv-modal {
       width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto;
       background: #121923; border: 1px solid rgba(255,255,255,0.12);
@@ -183,6 +261,11 @@
       color: #06201d; font-weight: 700; font-size: 0.92rem; cursor: pointer;
     }
     .inv-btn-create:disabled { opacity: 0.6; cursor: default; }
+    .inv-btn-secondary {
+      width: 100%; padding: 10px; border-radius: 10px; margin-top: 8px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+      color: #cbd5e1; font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    }
     .inv-result-box {
       display: none; margin-top: 12px; padding: 12px; border-radius: 10px;
       background: rgba(45,212,191,0.08); border: 1px solid rgba(45,212,191,0.28);
@@ -202,25 +285,702 @@
     .inv-btn-copy { background: rgba(96,165,250,0.18); color: #93c5fd; }
     .inv-btn-revoke { background: rgba(251,191,36,0.18); color: #fcd34d; }
     .inv-btn-del { background: rgba(248,113,113,0.2); color: #fca5a5; }
+    .inv-m-foot {
+      margin-top: 14px; padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.08); text-align: right;
+    }
+    .inv-btn-logout {
+      background: none; border: none; color: #94a3b8;
+      font-size: 0.76rem; text-decoration: underline; cursor: pointer;
+    }
     .inv-guide-box {
       text-align: left; background: #0b1018; border-radius: 12px;
       padding: 14px; margin: 12px 0; font-size: 0.85rem; line-height: 1.7; color: #cbd5e1;
     }
     .inv-guide-box strong { color: #f3cfa2; }
+    .inv-sync-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; margin-bottom: 10px; border-radius: 11px;
+      background: rgba(45, 212, 191, 0.08);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      font-size: 0.78rem; color: #cbd5e1;
+    }
+    .inv-sync-bar.unlinked {
+      background: rgba(226, 176, 122, 0.08);
+      border-color: rgba(226, 176, 122, 0.28);
+    }
+    .inv-sync-info { line-height: 1.4; }
+    .inv-sync-info strong { color: #2dd4bf; }
+    .inv-sync-bar.unlinked .inv-sync-info strong { color: #f3cfa2; }
+    .inv-sync-sub { font-size: 0.7rem; color: #94a3b8; display: block; margin-top: 2px; }
+    .inv-sync-btns { display: flex; gap: 5px; flex-shrink: 0; }
+    .inv-sync-found {
+      background: #0b1018; border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 12px; padding: 14px; margin: 12px 0;
+      font-size: 0.84rem; line-height: 1.65; color: #cbd5e1; text-align: left;
+    }
+    .inv-sync-found strong { color: #2dd4bf; }
     #btnOpenInviteMgr.inv-force-show { display: inline-flex !important; }
   `;
   document.head.appendChild(style);
 
-  async function verifyAdminPass(pw) {
+  // ===========================================================================
+  // 0. R2 클라우드 백업 엔진 (통독 기록 · 형광펜 밑줄 · 마지막 읽은 위치)
+  // ===========================================================================
+  let syncApplying = false;
+  let syncInitialDone = false;
+  let syncPushTimer = null;
+  let syncLastSavedText = "";
+  const pendingRemovedChapters = new Set();
+  const pendingRemovedHighlights = new Map(); // key "b::w" -> { b, w }
+
+  function cloneObj(obj) {
+    try {
+      return JSON.parse(JSON.stringify(obj || {}));
+    } catch {
+      return {};
+    }
+  }
+
+  function getAppProgress() {
+    try {
+      return typeof readProgress !== "undefined" && readProgress ? readProgress : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getAppHighlights() {
+    try {
+      return typeof freeHighlights !== "undefined" && freeHighlights ? freeHighlights : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getAppPositions() {
+    const readJson = (k) => {
+      try {
+        return JSON.parse(localStorage.getItem(k));
+      } catch {
+        return null;
+      }
+    };
+    return {
+      main: readJson("davar_pos"),
+      ot: readJson("davar_pos_ot"),
+      nt: readJson("davar_pos_nt"),
+      updatedAt: Number(localStorage.getItem(LS_POS_TS) || 0),
+    };
+  }
+
+  function countProgressChapters(prog) {
+    let total = 0;
+    if (!prog || typeof prog !== "object") return 0;
+    for (const arr of Object.values(prog)) {
+      if (Array.isArray(arr)) total += arr.length;
+    }
+    return total;
+  }
+
+  function countHighlightWords(hl) {
+    let total = 0;
+    if (!hl || typeof hl !== "object") return 0;
+    for (const words of Object.values(hl)) {
+      if (words && typeof words === "object") total += Object.keys(words).length;
+    }
+    return total;
+  }
+
+  function formatKstShort(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "";
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${m}/${day} ${hh}:${mm}`;
+  }
+
+  let prevProgSnapshot = cloneObj(getAppProgress());
+  let prevHlSnapshot = cloneObj(getAppHighlights());
+
+  function getSyncAuth() {
+    const adminPw = getSavedAdminPass();
+    if (adminPw) {
+      return { mode: "admin", adminPw };
+    }
+    const profile = getSyncProfile();
+    const code = extractInviteCode(localStorage.getItem(LS_INVITE_CODE) || "");
+    if (profile && profile.hash && code) {
+      return { mode: "user", code, deviceId: getDeviceId(), userHash: profile.hash, profile };
+    }
+    return null;
+  }
+
+  function mergeClientData(remote, localProg, localHl) {
+    const mergedProg = {};
+    const addProg = (obj) => {
+      if (!obj || typeof obj !== "object") return;
+      for (const [bk, arr] of Object.entries(obj)) {
+        if (!Array.isArray(arr)) continue;
+        if (!mergedProg[bk]) mergedProg[bk] = new Set();
+        arr.forEach((c) => mergedProg[bk].add(Number(c)));
+      }
+    };
+    addProg(remote?.readProgress);
+    addProg(localProg);
+    const outProg = {};
+    for (const [bk, set] of Object.entries(mergedProg)) {
+      if (set.size > 0) outProg[bk] = Array.from(set).sort((a, b) => a - b);
+    }
+
+    const outHl = cloneObj(remote?.freeHighlights);
+    if (localHl && typeof localHl === "object") {
+      for (const [blockId, words] of Object.entries(localHl)) {
+        if (!words || typeof words !== "object") continue;
+        if (!outHl[blockId]) outHl[blockId] = {};
+        for (const [wi, color] of Object.entries(words)) {
+          if (color) outHl[blockId][wi] = color;
+        }
+      }
+    }
+    return { readProgress: outProg, freeHighlights: outHl };
+  }
+
+  function applySyncedDataToApp(data, allowMovePos = false) {
+    if (!data || typeof data !== "object") return;
+    syncApplying = true;
+    try {
+      if (typeof readProgress !== "undefined" && data.readProgress && typeof data.readProgress === "object") {
+        readProgress = cloneObj(data.readProgress);
+        if (typeof window.saveProgress === "function") window.saveProgress();
+        if (typeof window.updateProgressUi === "function") window.updateProgressUi();
+      }
+      if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.freeHighlights === "object") {
+        freeHighlights = cloneObj(data.freeHighlights);
+        if (typeof window.saveHighlights === "function") window.saveHighlights();
+        if (typeof state !== "undefined" && Array.isArray(state.verses) && state.verses.length) {
+          if (typeof window.renderList === "function") window.renderList();
+          if (typeof window.renderPaja === "function") window.renderPaja();
+          if (typeof window.renderTheo === "function") window.renderTheo();
+        }
+      }
+      if (data.positions && typeof data.positions === "object") {
+        const remoteTs = Number(data.positions.updatedAt || 0);
+        const localTs = Number(localStorage.getItem(LS_POS_TS) || 0);
+        if (data.positions.ot) localStorage.setItem("davar_pos_ot", JSON.stringify(data.positions.ot));
+        if (data.positions.nt) localStorage.setItem("davar_pos_nt", JSON.stringify(data.positions.nt));
+        if (data.positions.main && Number(data.positions.main.b) && (!localTs || remoteTs > localTs)) {
+          localStorage.setItem("davar_pos", JSON.stringify(data.positions.main));
+          localStorage.setItem(LS_POS_TS, String(remoteTs || Date.now()));
+          if (
+            allowMovePos &&
+            document.body.classList.contains("cover-open") &&
+            typeof window.loadChapter === "function"
+          ) {
+            window.loadChapter(
+              data.positions.main.b,
+              data.positions.main.c || 1,
+              data.positions.main.v || 1,
+              true,
+              false
+            );
+          }
+        }
+      }
+      prevProgSnapshot = cloneObj(getAppProgress());
+      prevHlSnapshot = cloneObj(getAppHighlights());
+    } finally {
+      syncApplying = false;
+    }
+  }
+
+  async function apiSyncRequest(endpoint, auth, extraBody = {}, keepalive = false) {
+    const headers = { "Content-Type": "application/json" };
+    const body = { ...extraBody };
+    if (auth.mode === "admin") {
+      headers["X-Admin-Key"] = auth.adminPw;
+    } else {
+      body.code = auth.code;
+      body.deviceId = auth.deviceId;
+      body.userHash = auth.userHash;
+    }
+    const res = await fetch(`${INVITE_WORKER_URL}${endpoint}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      keepalive: Boolean(keepalive),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok && data.ok, status: res.status, data };
+  }
+
+  async function pushSyncNow(keepalive = false) {
+    clearTimeout(syncPushTimer);
+    syncPushTimer = null;
+    if (!navigator.onLine) return false;
+    const auth = getSyncAuth();
+    if (!auth) return false;
+
+    const delChapters = Array.from(pendingRemovedChapters);
+    const delHighlights = Array.from(pendingRemovedHighlights.values());
+    pendingRemovedChapters.clear();
+    pendingRemovedHighlights.clear();
+
+    const payload = {
+      readProgress: getAppProgress(),
+      freeHighlights: getAppHighlights(),
+      positions: getAppPositions(),
+      deletions: { chapters: delChapters, highlights: delHighlights },
+    };
+
+    try {
+      const r = await apiSyncRequest("/sync-save", auth, payload, keepalive);
+      if (r.ok && r.data?.data) {
+        if (!keepalive) {
+          applySyncedDataToApp(r.data.data, false);
+        }
+        syncLastSavedText = `최근 백업: ${formatKstShort(r.data.data.updatedAt) || "방금"}`;
+        renderSyncStatusBar();
+        return true;
+      }
+    } catch {
+      // 실패 시 삭제 큐 복구
+      delChapters.forEach((c) => pendingRemovedChapters.add(c));
+      delHighlights.forEach((h) => pendingRemovedHighlights.set(`${h.b}::${h.w}`, h));
+    }
+    return false;
+  }
+
+  function scheduleSyncPush(delayMs = 1200) {
+    if (!getSyncAuth()) return;
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(() => {
+      pushSyncNow(false);
+    }, delayMs);
+  }
+
+  async function pullAndMergeSync(allowMovePos = true) {
+    if (!navigator.onLine) {
+      syncInitialDone = true;
+      renderSyncStatusBar();
+      return;
+    }
+    const auth = getSyncAuth();
+    if (!auth) {
+      syncInitialDone = true;
+      renderSyncStatusBar();
+      return;
+    }
+
+    try {
+      const r = await apiSyncRequest("/sync-get", auth);
+      if (!r.ok) {
+        syncInitialDone = true;
+        renderSyncStatusBar();
+        return;
+      }
+
+      const localProg = getAppProgress();
+      const localHl = getAppHighlights();
+      const localHasData = countProgressChapters(localProg) > 0 || countHighlightWords(localHl) > 0;
+
+      if (r.data?.exists && r.data?.data) {
+        const remote = r.data.data;
+        const merged = mergeClientData(remote, localProg, localHl);
+        applySyncedDataToApp(
+          {
+            readProgress: merged.readProgress,
+            freeHighlights: merged.freeHighlights,
+            positions: remote.positions,
+          },
+          allowMovePos
+        );
+        syncLastSavedText = `최근 백업: ${formatKstShort(remote.updatedAt) || "완료"}`;
+
+        // 로컬에만 있던 신규 기록이 있었다면 서버에도 반영
+        const remoteJson = JSON.stringify({
+          p: remote.readProgress || {},
+          h: remote.freeHighlights || {},
+        });
+        const mergedJson = JSON.stringify({
+          p: merged.readProgress || {},
+          h: merged.freeHighlights || {},
+        });
+        if (remoteJson !== mergedJson) {
+          await pushSyncNow(false);
+        }
+      } else if (localHasData || auth.mode === "admin") {
+        // 서버에 첫 저장 (기존 기기 누적 기록 자동 이관)
+        await pushSyncNow(false);
+      }
+    } catch {}
+    syncInitialDone = true;
+    renderSyncStatusBar();
+  }
+
+  // 앱 저장 함수 후킹 (app.js 수정 없이 통독·형광펜·위치·관리자 모드 자동 감지)
+  function installAppHooks() {
+    if (typeof window.saveProgress === "function") {
+      const origSaveProgress = window.saveProgress;
+      window.saveProgress = function () {
+        origSaveProgress.apply(this, arguments);
+        if (syncApplying) return;
+
+        const cur = getAppProgress();
+        // 삭제된 장 계산 (체크 해제 · 권 초기화 · 전체 초기화)
+        for (const [bk, prevArr] of Object.entries(prevProgSnapshot)) {
+          if (!Array.isArray(prevArr)) continue;
+          const curSet = new Set(Array.isArray(cur[bk]) ? cur[bk] : []);
+          for (const ch of prevArr) {
+            if (!curSet.has(ch)) pendingRemovedChapters.add(`${bk}-${ch}`);
+          }
+        }
+        // 다시 추가된 장은 삭제 큐에서 제거
+        for (const [bk, curArr] of Object.entries(cur)) {
+          if (!Array.isArray(curArr)) continue;
+          for (const ch of curArr) {
+            pendingRemovedChapters.delete(`${bk}-${ch}`);
+          }
+        }
+        prevProgSnapshot = cloneObj(cur);
+        scheduleSyncPush(900);
+      };
+    }
+
+    if (typeof window.saveHighlights === "function") {
+      const origSaveHighlights = window.saveHighlights;
+      window.saveHighlights = function () {
+        origSaveHighlights.apply(this, arguments);
+        if (syncApplying) return;
+
+        const cur = getAppHighlights();
+        for (const [blockId, prevWords] of Object.entries(prevHlSnapshot)) {
+          if (!prevWords || typeof prevWords !== "object") continue;
+          const curWords = cur[blockId] || {};
+          for (const wi of Object.keys(prevWords)) {
+            if (!curWords[wi]) {
+              pendingRemovedHighlights.set(`${blockId}::${wi}`, { b: blockId, w: wi });
+            }
+          }
+        }
+        for (const [blockId, curWords] of Object.entries(cur)) {
+          if (!curWords || typeof curWords !== "object") continue;
+          for (const wi of Object.keys(curWords)) {
+            if (curWords[wi]) pendingRemovedHighlights.delete(`${blockId}::${wi}`);
+          }
+        }
+        prevHlSnapshot = cloneObj(cur);
+        scheduleSyncPush(1200);
+      };
+    }
+
+    if (typeof window.savePos === "function") {
+      const origSavePos = window.savePos;
+      window.savePos = function () {
+        origSavePos.apply(this, arguments);
+        if (syncApplying || !syncInitialDone) return;
+        try {
+          localStorage.setItem(LS_POS_TS, String(Date.now()));
+        } catch {}
+        scheduleSyncPush(2500);
+      };
+    }
+
+    if (typeof window.setAdminMode === "function") {
+      const origSetAdmin = window.setAdminMode;
+      window.setAdminMode = function (on, token) {
+        origSetAdmin.apply(this, arguments);
+        if (on && token) {
+          saveAdminPass(token, false);
+          revealGiftButton();
+          pullAndMergeSync(false);
+        } else if (!on) {
+          clearAdminPass(false);
+          hideGiftButton();
+          renderSyncStatusBar();
+        }
+      };
+    }
+
+    // 앱을 백그라운드로 내리거나 닫을 때 대기 중인 변경 사항 즉시 전송
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && syncPushTimer) {
+        pushSyncNow(true);
+      }
+    });
+  }
+
+  // 통독 기록 모달(#progModal) 상단 클라우드 백업 상태 바
+  function renderSyncStatusBar() {
+    const modalBody = document.querySelector("#progModal .modal-body");
+    if (!modalBody) return;
+
+    let bar = document.getElementById("invSyncBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "invSyncBar";
+      modalBody.insertBefore(bar, modalBody.firstChild);
+    }
+
+    const adminPw = getSavedAdminPass();
+    if (adminPw) {
+      bar.className = "inv-sync-bar";
+      bar.innerHTML = `
+        <div class="inv-sync-info">
+          <strong>☁️ 관리자 클라우드 자동 백업</strong>
+          <span class="inv-sync-sub">${escapeHtml(syncLastSavedText || "통독 기록·밑줄·위치 자동 저장 중")}</span>
+        </div>
+        <div class="inv-sync-btns">
+          <button class="inv-btn-mini inv-btn-copy" id="btnInvSyncNow">지금 동기화</button>
+        </div>
+      `;
+      document.getElementById("btnInvSyncNow")?.addEventListener("click", async (e) => {
+        e.currentTarget.textContent = "동기화 중...";
+        await pullAndMergeSync(false);
+        await pushSyncNow(false);
+      });
+      return;
+    }
+
+    const profile = getSyncProfile();
+    if (profile) {
+      bar.className = "inv-sync-bar";
+      bar.innerHTML = `
+        <div class="inv-sync-info">
+          <strong>☁️ 백업 연결됨: ${escapeHtml(profile.name)} (${escapeHtml(profile.phone4 || "****")})</strong>
+          <span class="inv-sync-sub">${escapeHtml(syncLastSavedText || "통독 기록·밑줄·위치 자동 저장 중")}</span>
+        </div>
+        <div class="inv-sync-btns">
+          <button class="inv-btn-mini inv-btn-copy" id="btnInvSyncNow">동기화</button>
+          <button class="inv-btn-mini inv-btn-revoke" id="btnInvSyncChange">변경</button>
+        </div>
+      `;
+      document.getElementById("btnInvSyncNow")?.addEventListener("click", async (e) => {
+        e.currentTarget.textContent = "중...";
+        await pullAndMergeSync(false);
+        await pushSyncNow(false);
+      });
+      document.getElementById("btnInvSyncChange")?.addEventListener("click", () => {
+        openSyncRegisterModal(true);
+      });
+      return;
+    }
+
+    bar.className = "inv-sync-bar unlinked";
+    bar.innerHTML = `
+      <div class="inv-sync-info">
+        <strong>☁️ 기기 변경 대비 백업 미설정</strong>
+        <span class="inv-sync-sub">이름·뒷 4자리만 등록하면 폰을 바꿔도 기록이 유지됩니다</span>
+      </div>
+      <div class="inv-sync-btns">
+        <button class="inv-btn-mini inv-btn-copy" id="btnInvSyncSetup">등록하기</button>
+      </div>
+    `;
+    document.getElementById("btnInvSyncSetup")?.addEventListener("click", () => {
+      openSyncRegisterModal(true);
+    });
+  }
+
+  // 일반 사용자용 최초 1회 이름 + 휴대폰 뒷 4자리 등록 모달 (동명이인 충돌 확인 포함)
+  function openSyncRegisterModal(forceOpen = false) {
+    if (getSavedAdminPass()) return;
+    if (!forceOpen && (getSyncProfile() || sessionStorage.getItem(SS_SYNC_LATER))) return;
+    const code = extractInviteCode(localStorage.getItem(LS_INVITE_CODE) || "");
+    if (!code) return;
+    if (document.getElementById("invSyncModal")) return;
+
+    const existingProfile = getSyncProfile();
+    const wrap = document.createElement("div");
+    wrap.id = "invSyncModal";
+    wrap.className = "inv-modal-backdrop sync-top open";
+    wrap.innerHTML = `
+      <div class="inv-modal" style="text-align:center;">
+        <div class="inv-m-head">
+          <h3 class="inv-m-title">통독 기록 · 밑줄 자동 백업</h3>
+          <button class="inv-m-close" id="btnCloseSyncModal">×</button>
+        </div>
+
+        <div id="invSyncStepInput">
+          <p class="inv-gate-desc" style="margin-bottom:14px;text-align:left;">
+            휴대폰을 바꾸거나 다른 기기에서도 <strong>통독 기록·형광펜 밑줄·읽던 위치</strong>가 그대로 이어지도록 이름과 휴대폰 뒷 4자리를 한 번만 등록해 주세요.
+          </p>
+          <div class="inv-row">
+            <div class="inv-field">
+              <label class="inv-label" for="invSyncName">이름 (또는 별명)</label>
+              <input id="invSyncName" class="inv-input" placeholder="예: 홍길동" value="${escapeHtml(existingProfile?.name || "")}" />
+            </div>
+            <div class="inv-field" style="max-width:130px;">
+              <label class="inv-label" for="invSyncPhone4">휴대폰 뒷 4자리</label>
+              <input id="invSyncPhone4" class="inv-input" type="tel" inputmode="numeric" maxlength="4" placeholder="예: 4829" value="${escapeHtml(existingProfile?.phone4 || "")}" />
+            </div>
+          </div>
+          <div id="invSyncErr" class="inv-gate-err"></div>
+          <button class="inv-btn-create" id="btnInvSyncSubmit">백업 시작하기</button>
+          <button class="inv-btn-secondary" id="btnInvSyncLater">나중에 하기</button>
+        </div>
+
+        <div id="invSyncStepConfirm" style="display:none;">
+          <div class="inv-sync-found" id="invSyncFoundInfo"></div>
+          <button class="inv-btn-create" id="btnInvSyncUseExisting">내 기록 불러와 이어 쓰기</button>
+          <button class="inv-btn-secondary" id="btnInvSyncOtherPerson">다른 분 기록이에요 (이름·번호 다르게 입력)</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+
+    const stepInput = document.getElementById("invSyncStepInput");
+    const stepConfirm = document.getElementById("invSyncStepConfirm");
+    const nameEl = document.getElementById("invSyncName");
+    const phoneEl = document.getElementById("invSyncPhone4");
+    const errEl = document.getElementById("invSyncErr");
+    const submitBtn = document.getElementById("btnInvSyncSubmit");
+
+    let pendingCandidate = null;
+
+    const closeModal = (rememberLater) => {
+      if (rememberLater) sessionStorage.setItem(SS_SYNC_LATER, "1");
+      wrap.remove();
+    };
+
+    document.getElementById("btnCloseSyncModal").addEventListener("click", () => closeModal(true));
+    document.getElementById("btnInvSyncLater").addEventListener("click", () => closeModal(true));
+
+    const finishConnect = async (candidate, remoteData) => {
+      saveSyncProfile({
+        name: candidate.name,
+        phone4: candidate.phone4,
+        hash: candidate.hash,
+      });
+      if (remoteData) {
+        const merged = mergeClientData(remoteData, getAppProgress(), getAppHighlights());
+        applySyncedDataToApp(
+          {
+            readProgress: merged.readProgress,
+            freeHighlights: merged.freeHighlights,
+            positions: remoteData.positions,
+          },
+          true
+        );
+      }
+      await pushSyncNow(false);
+      syncInitialDone = true;
+      renderSyncStatusBar();
+      closeModal(false);
+    };
+
+    submitBtn.addEventListener("click", async () => {
+      const name = (nameEl.value || "").trim();
+      const phone4 = (phoneEl.value || "").replace(/\D/g, "");
+      if (name.length < 1) {
+        errEl.textContent = "이름(또는 별명)을 입력해 주세요.";
+        nameEl.focus();
+        return;
+      }
+      if (phone4.length !== 4) {
+        errEl.textContent = "휴대폰 뒷자리 숫자 4자리를 입력해 주세요.";
+        phoneEl.focus();
+        return;
+      }
+
+      errEl.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "확인 중...";
+      try {
+        const hash = await makeSyncHash(name, phone4);
+        const auth = { mode: "user", code, deviceId: getDeviceId(), userHash: hash };
+        const res = await apiSyncRequest("/sync-get", auth);
+        if (!res.ok) {
+          errEl.textContent = res.data?.error || "서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "백업 시작하기";
+          return;
+        }
+
+        const candidate = { name, phone4, hash };
+        if (res.data?.exists && res.data?.data) {
+          pendingCandidate = { candidate, remoteData: res.data.data };
+          const chCnt = countProgressChapters(res.data.data.readProgress);
+          const hlCnt = countHighlightWords(res.data.data.freeHighlights);
+          const dt = formatKstShort(res.data.data.updatedAt);
+          document.getElementById("invSyncFoundInfo").innerHTML = `
+            <strong>기존 백업 기록을 찾았습니다!</strong><br/>
+            • 통독 완료: <strong>${chCnt}장</strong><br/>
+            • 형광펜 밑줄: <strong>${hlCnt}단어</strong><br/>
+            ${dt ? `• 최근 저장: ${escapeHtml(dt)}<br/>` : ""}
+            <span style="font-size:0.78rem;color:#94a3b8;">본인 기록이 맞으면 현재 기기의 기록과 안전하게 합쳐집니다.</span>
+          `;
+          stepInput.style.display = "none";
+          stepConfirm.style.display = "block";
+        } else {
+          await finishConnect(candidate, null);
+          alert("클라우드 백업이 시작되었습니다! 이제 기기를 바꿔도 통독 기록과 밑줄이 유지됩니다.");
+        }
+      } catch {
+        errEl.textContent = "인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "백업 시작하기";
+      }
+    });
+
+    document.getElementById("btnInvSyncUseExisting").addEventListener("click", async (e) => {
+      if (!pendingCandidate) return;
+      e.currentTarget.disabled = true;
+      e.currentTarget.textContent = "불러오는 중...";
+      await finishConnect(pendingCandidate.candidate, pendingCandidate.remoteData);
+      alert("기존 통독 기록과 밑줄을 불러와 연결했습니다!");
+    });
+
+    document.getElementById("btnInvSyncOtherPerson").addEventListener("click", () => {
+      pendingCandidate = null;
+      stepConfirm.style.display = "none";
+      stepInput.style.display = "block";
+      errEl.textContent = "이름 뒤에 별명(예: 홍길동2)을 붙이거나 다른 4자리 번호를 입력해 주세요.";
+      nameEl.focus();
+    });
+  }
+
+  function bindSyncTriggers() {
+    document.getElementById("btnToggleComplete")?.addEventListener("click", () => {
+      setTimeout(() => openSyncRegisterModal(false), 180);
+    });
+    document.getElementById("btnOpenProg")?.addEventListener("click", () => {
+      renderSyncStatusBar();
+      setTimeout(() => openSyncRegisterModal(false), 120);
+    });
+    document.getElementById("btnCoverProg")?.addEventListener("click", () => {
+      renderSyncStatusBar();
+      setTimeout(() => openSyncRegisterModal(false), 120);
+    });
+    document.getElementById("btnHlDone")?.addEventListener("click", () => {
+      if (countHighlightWords(getAppHighlights()) > 0) {
+        setTimeout(() => openSyncRegisterModal(false), 150);
+      }
+    });
+  }
+
+  // ===========================================================================
+  // 1. 관리자 검증 · 입장 화면 · 설치 배너 · 카톡 자동 탈출
+  // ===========================================================================
+  async function checkAdminPassStatus(pw) {
     try {
       const res = await fetch(`${INVITE_WORKER_URL}/admin-verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Admin-Key": pw },
       });
-      return res.ok;
+      if (res.ok) return "ok";
+      if (res.status === 401 || res.status === 403) return "invalid";
+      return "error";
     } catch {
-      return false;
+      return "error";
     }
+  }
+
+  async function verifyAdminPass(pw) {
+    return (await checkAdminPassStatus(pw)) === "ok";
   }
 
   function revealGiftButton() {
@@ -228,7 +988,11 @@
     if (b) b.classList.add("inv-force-show");
   }
 
-  // 1) 입장 번호 입력 화면 (차단/미등록 시)
+  function hideGiftButton() {
+    const b = document.getElementById("btnOpenInviteMgr");
+    if (b) b.classList.remove("inv-force-show");
+  }
+
   function showGateScreen(title, desc) {
     const old = document.getElementById("invGateBackdrop");
     if (old) old.remove();
@@ -287,13 +1051,14 @@
     });
 
     document.getElementById("btnInvGateAdmin").addEventListener("click", async () => {
-      const pw = prompt("관리자 비밀번호를 입력하세요:");
+      const pw = prompt("관리자 비밀번호를 입력하세요 (한 번만 입력하면 이 기기에 저장됩니다):");
       if (!pw) return;
       const ok = await verifyAdminPass(pw);
       if (ok) {
-        sessionStorage.setItem(SS_ADMIN_PASS, pw);
+        saveAdminPass(pw, true);
         revealGiftButton();
         div.remove();
+        pullAndMergeSync(true);
       } else {
         alert("비밀번호가 일치하지 않습니다.");
       }
@@ -302,15 +1067,17 @@
 
   function showWelcomeBadge(name) {
     const coverBadge = document.querySelector(".cover-badge");
-    if (!coverBadge || document.getElementById("invWelcomePill")) return;
-    const pill = document.createElement("div");
-    pill.id = "invWelcomePill";
-    pill.className = "inv-welcome-pill";
+    if (!coverBadge) return;
+    let pill = document.getElementById("invWelcomePill");
+    if (!pill) {
+      pill = document.createElement("div");
+      pill.id = "invWelcomePill";
+      pill.className = "inv-welcome-pill";
+      coverBadge.parentNode.insertBefore(pill, coverBadge);
+    }
     pill.textContent = `${name}님을 위해 준비한 말씀 선물`;
-    coverBadge.parentNode.insertBefore(pill, coverBadge);
   }
 
-  // 2) 비강제 상단 미니 설치 배너 (안드로이드 원클릭 / 아이폰 선택 안내)
   function showOptionalInstallBanner(code) {
     if (isStandaloneMode() || localStorage.getItem(LS_BANNER_DISMISSED)) return;
     if (document.getElementById("invInstallBanner")) return;
@@ -358,7 +1125,7 @@
           <strong>[아이폰 홈 화면 추가]</strong><br/>
           1. Safari 하단 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br/>
           2. 공유 창이 뜨면 <strong>화면을 위로 올려</strong> <strong>「홈 화면에 추가」 → 「추가」</strong>를 누르세요.<br/>
-          3. 추가된 아이콘을 처음 열 때 입장 번호 <strong>${escapeHtml(code)}</strong>만 입력하면 끝!
+          3. 추가된 아이콘을 처음 열 때 입장 번호 <strong>${escapeHtml(code)}</strong>만 한 번 입력하면 다음부터 바로 열립니다!
         `
         : `
           <strong>[안드로이드 홈 화면 추가]</strong><br/>
@@ -377,7 +1144,6 @@
     });
   }
 
-  // 3) 카카오톡 자동 탈출 (Safari / Chrome으로 즉시 넘김)
   function handleKakaoAutoEscape(onProceedHere) {
     const externalUrl = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`;
     const ua = navigator.userAgent || "";
@@ -431,7 +1197,11 @@
         showWelcomeBadge(data.name || "초대 손님");
         if (options.onSuccess) options.onSuccess(data);
         showOptionalInstallBanner(code);
+        pullAndMergeSync(true);
       } else {
+        if (res.status === 403 && savedCode && code === savedCode) {
+          localStorage.removeItem(LS_INVITE_CODE);
+        }
         const msg =
           data.error ||
           "본 초대는 허용된 기기 수 또는 등록 기간이 마감되었습니다. 개인 서버의 안정적인 운영을 위해 초대받은 분께만 열려 있는 점 양해 부탁드립니다.";
@@ -452,8 +1222,24 @@
   }
 
   async function checkInviteAccess() {
-    if (sessionStorage.getItem(SS_ADMIN_PASS)) {
+    const savedAdminPw = getSavedAdminPass();
+    if (savedAdminPw) {
+      saveAdminPass(savedAdminPw, true);
       revealGiftButton();
+      pullAndMergeSync(true);
+      checkAdminPassStatus(savedAdminPw).then((st) => {
+        if (st === "invalid") {
+          clearAdminPass(true);
+          hideGiftButton();
+          const savedCode = extractInviteCode(localStorage.getItem(LS_INVITE_CODE) || "");
+          if (!savedCode) {
+            showGateScreen(
+              "관리자 재인증 필요",
+              "관리자 비밀번호가 변경되었습니다. 다시 입력해 주세요."
+            );
+          }
+        }
+      });
       return;
     }
 
@@ -472,7 +1258,7 @@
         } else {
           showGateScreen(
             "입장 번호를 입력해 주세요",
-            "다바르·로고스는 개인 서버 한도로 운영되어 초대받은 분께만 열려 있습니다. 안내받으신 입장 번호를 입력해 주세요."
+            "다바르·로고스는 개인 서버 한도로 운영되어 초대받은 분께만 열려 있습니다. 안내받으신 입장 번호를 한 번만 입력해 주세요."
           );
         }
       });
@@ -482,15 +1268,22 @@
     if (!code) {
       showGateScreen(
         "입장 번호를 입력해 주세요",
-        "다바르·로고스는 개인 서버 한도로 운영되어 초대받은 분께만 열려 있습니다. 안내받으신 입장 번호를 입력해 주세요."
+        "다바르·로고스는 개인 서버 한도로 운영되어 초대받은 분께만 열려 있습니다. 안내받으신 입장 번호를 한 번만 입력해 주세요."
       );
       return;
+    }
+
+    if (savedCode && !urlCode) {
+      const savedName = localStorage.getItem(LS_INVITE_NAME);
+      if (savedName) showWelcomeBadge(savedName);
     }
 
     claimAndEnter(code, savedCode);
   }
 
-  // 4) 관리자용 선물 링크 발급 · 차단 · 삭제 모달
+  // ===========================================================================
+  // 2. 관리자용 선물 링크 발급 · 차단 · 삭제 모달
+  // ===========================================================================
   function mountAdminInviteManager() {
     const actions = document.querySelector(".top-actions");
     const adminBadge = document.getElementById("btnAdminBadge");
@@ -506,9 +1299,18 @@
     btn.style.borderColor = "rgba(45, 212, 191, 0.45)";
     adminBadge.insertAdjacentElement("afterend", btn);
 
-    if (sessionStorage.getItem(SS_ADMIN_PASS)) {
-      btn.classList.add("inv-force-show");
-    }
+    const syncGiftBtn = () => {
+      const st = window.getComputedStyle(adminBadge);
+      const appAdminOn = st.display !== "none" && st.visibility !== "hidden";
+      const invAdminOn = Boolean(getSavedAdminPass());
+      btn.classList.toggle("inv-force-show", appAdminOn || invAdminOn);
+    };
+
+    syncGiftBtn();
+    const obs = new MutationObserver(syncGiftBtn);
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    obs.observe(adminBadge, { attributes: true, attributeFilter: ["class", "style"] });
+    setTimeout(syncGiftBtn, 400);
 
     const modal = document.createElement("div");
     modal.className = "inv-modal-backdrop";
@@ -549,16 +1351,21 @@
 
         <div class="inv-result-box" id="invResultBox"></div>
         <div class="inv-list" id="invList"></div>
+
+        <div class="inv-m-foot">
+          <button class="inv-btn-logout" id="btnInvAdminLogout">이 기기 관리자 해제</button>
+        </div>
       </div>
     `;
     document.body.appendChild(modal);
 
     const getAdminPw = async () => {
-      let pw = sessionStorage.getItem(SS_ADMIN_PASS);
+      let pw = getSavedAdminPass();
       if (!pw) {
         pw = prompt("관리자 비밀번호를 한 번만 입력해 주세요:");
         if (pw && (await verifyAdminPass(pw))) {
-          sessionStorage.setItem(SS_ADMIN_PASS, pw);
+          saveAdminPass(pw, true);
+          syncGiftBtn();
         } else {
           alert("관리자 인증에 실패했습니다.");
           return null;
@@ -581,6 +1388,12 @@
       const res = await fetch(`${INVITE_WORKER_URL}/invite-list`, {
         headers: { "X-Admin-Key": pw },
       });
+      if (res.status === 401 || res.status === 403) {
+        clearAdminPass(true);
+        syncGiftBtn();
+        listEl.innerHTML = `<div style="font-size:0.8rem;color:#fca5a5;">관리자 인증이 만료되었습니다. 창을 닫고 다시 눌러 주세요.</div>`;
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!data.ok) {
         listEl.innerHTML = `<div style="font-size:0.8rem;color:#fca5a5;">목록 조회 실패: ${escapeHtml(data.error || "권한 오류")}</div>`;
@@ -661,6 +1474,14 @@
       loadList(pw);
     });
     document.getElementById("btnCloseInvMgr").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("btnInvAdminLogout").addEventListener("click", () => {
+      if (!confirm("이 기기에서 저장된 관리자 인증을 해제할까요?")) return;
+      clearAdminPass(true);
+      modal.classList.remove("open");
+      syncGiftBtn();
+      renderSyncStatusBar();
+      alert("관리자 인증이 해제되었습니다.");
+    });
     document.getElementById("btnPreset1to1").addEventListener("click", () => {
       document.getElementById("invMaxDev").value = 2;
       document.getElementById("invHours").value = 0;
@@ -698,7 +1519,10 @@
       }
     });
   }
-// 5) 앱 화면 핀치 줌 · 더블탭 확대 방지 (성경 지도 #bibleMapCanvas는 확대 허용)
+
+  // ===========================================================================
+  // 3. 앱 화면 핀치 줌 · 더블탭 확대 방지 (성경 지도 #bibleMapCanvas는 허용)
+  // ===========================================================================
   (function lockAppZoomExceptMap() {
     const zoomStyle = document.createElement("style");
     zoomStyle.textContent = `
@@ -717,20 +1541,16 @@
       return Boolean(el && typeof el.closest === "function" && el.closest("#bibleMapCanvas"));
     };
 
-    // iOS Safari 두 손가락 핀치 제스처 차단
     ["gesturestart", "gesturechange", "gestureend"].forEach((evt) => {
       document.addEventListener(
         evt,
         (e) => {
-          if (!isInsideMap(e.target)) {
-            e.preventDefault();
-          }
+          if (!isInsideMap(e.target)) e.preventDefault();
         },
         { passive: false }
       );
     });
 
-    // 멀티터치(두 손가락 이상) 확대 차단 — 한 손가락 스크롤 · 형광펜 스와이프는 유지
     document.addEventListener(
       "touchmove",
       (e) => {
@@ -742,8 +1562,13 @@
     );
   })();
 
+  // 앱 저장 함수 후킹은 즉시 실행
+  installAppHooks();
+
   function init() {
     mountAdminInviteManager();
+    bindSyncTriggers();
+    renderSyncStatusBar();
     checkInviteAccess();
   }
 
