@@ -1412,26 +1412,19 @@
     const buildShareText = (inv) => {
       const url = `${location.origin}${location.pathname}?gift=${encodeURIComponent(inv.code)}`;
       const rawName = String(inv.name || "초대 손님").trim() || "초대 손님";
-      const addressee = formatAddressee(rawName);
-      const notice = [
-        "📖 앱 목적 및 자료 안내",
-        "• 개인 묵상과 성경 통독에 도움을 드리고자, 구약 히브리어(WLC)·신약 헬라어(TR)·개역한글(KRV)을 함께 보고 듣도록 만든 앱입니다.",
-        "• 원어 풀이와 주해·역사적 배경은 공개 성경 주석 DB(HelloAO)와 매튜 헨리·칼빈·카일과 델리취 등 정통 개혁주의 주석 전통을 참고해 AI가 정리한 학습 보조 자료입니다.",
-        "• AI 정리 특성상 일부 표현이나 세부 해석이 완벽하지 않을 수 있으니, 정확한 확인은 앱 안의 BibleHub 원어·주석 대조 링크나 정통 주석서를 함께 참고해 주세요."
-      ].join("\n");
-
-      const safetyNote = [
-        "🔒 안심하고 여셔도 됩니다",
-        "• 앱 파일(.apk) 설치·결제·회원가입·본인인증 없이 바로 보는 무료 웹 페이지입니다.",
-        "• 주소의 github.io는 개인 제작 앱을 올리는 무료 웹 호스팅 주소입니다.",
-        "• 링크를 누르면 음성 끊김 방지를 위해 Safari/Chrome으로 자동 이동하며, 아래 입장 번호만 한 번 입력하시면 됩니다.",
-        "• 나중에 뜨는 백업 창(별명·숫자 4자리)은 선택 사항이라 「나중에 하기」로 건너뛰셔도 됩니다."
+      const addressee = /님$/.test(rawName) ? rawName : `${rawName}님`;
+      const body = [
+        "📖 구약 히브리어·신약 헬라어·개역한글과 정통 개혁주의 주석을 참고해 AI가 정리한 학습 보조 자료입니다. (세부 확인은 앱 내 원문 대조 링크 참고)",
+        "",
+        "🔒 안심 안내",
+        "• 설치(.apk)·결제·가입 없는 무료 웹(github.io)입니다.",
+        "• 음성 끊김 방지로 Safari/Chrome이 열리며, 백업 창은 건너뛰셔도 됩니다."
       ].join("\n");
 
       if (inv.expiresAt) {
-        return `${rawName} 분들을 위해 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 앱을 나눕니다.\n\n${notice}\n\n${safetyNote}\n\n※ 개인 서버 트래픽 한도로 인해 우리 모임 인원 기준(최대 ${inv.maxDevices}대), 등록 기간 내 최초 1회 등록할 수 있게 열어두었습니다. (서버 과부하 방지를 위해 외부 방 전달은 정중히 사양합니다 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
+        return `${rawName} 분들을 위해 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 웹 앱을 나눕니다.\n\n${body}\n\n※ 모임 인원 기준 최대 ${inv.maxDevices}대·기간 내 1회 등록 (외부 방 전달 사양 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
       }
-      return `${addressee}의 개인 묵상과 성경 통독에 작은 도움이 되길 바라며, 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 앱을 선물합니다.\n\n${notice}\n\n${safetyNote}\n\n※ 개인 서버와 AI 음성 한도로 운영되어 본인 기기(최대 ${inv.maxDevices}대)만 등록되도록 설정되어 있습니다. (외부 공유는 삼가 주세요 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
+      return `${addressee}의 묵상과 통독에 도움이 되길 바라며, 직접 만든 「다바르 · 로고스」 원어·주해 오디오 성경 웹 앱을 선물합니다.\n\n${body}\n\n※ 개인 서버 한도: 최대 ${inv.maxDevices}대 (외부 공유 삼가 🙏)\n\n▶ 바로 열기: ${url}\n▶ 입장 번호: ${inv.code}`;
     };
 
     const loadList = async (pw) => {
