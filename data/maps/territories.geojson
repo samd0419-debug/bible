@@ -1,0 +1,61 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "periodId": "united-monarchy",
+        "name": "다윗 · 솔로몬 통일왕국 핵심 영토 (단 ~ 브엘세바)",
+        "fillColor": "#8b5cf6",
+        "strokeColor": "#c4b5fd"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              35.1,
+              33.1
+            ],
+            [
+              35.75,
+              33.3
+            ],
+            [
+              35.95,
+              32.6
+            ],
+            [
+              35.85,
+              31.8
+            ],
+            [
+              35.55,
+              31.1
+            ],
+            [
+              34.7,
+              31.1
+            ],
+            [
+              34.55,
+              31.5
+            ],
+            [
+              34.8,
+              32.1
+            ],
+            [
+              34.95,
+              32.8
+            ],
+            [
+              35.1,
+              33.1
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

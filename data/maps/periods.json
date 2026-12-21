@@ -1,0 +1,81 @@
+[
+  {
+    "id": "abraham-journey",
+    "title": "아브라함의 여정",
+    "shortTitle": "아브라함",
+    "testament": "ot",
+    "bookIds": [
+      1
+    ],
+    "chapterRange": [
+      11,
+      25
+    ],
+    "color": "#f59e0b",
+    "summary": "갈대아 우르에서 출발해 유프라테스 강을 따라 하란을 거쳐, 가나안 언약의 땅(세겜·벧엘·헤브론·브엘세바)에 이르는 믿음의 여정입니다."
+  },
+  {
+    "id": "exodus-wilderness",
+    "title": "출애굽 · 광야 여정",
+    "shortTitle": "출애굽",
+    "testament": "ot",
+    "bookIds": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "chapterRange": [
+      1,
+      40
+    ],
+    "color": "#38bdf8",
+    "summary": "애굽 고센 땅을 떠나 시내산에서 언약을 맺고, 가데스 바네아와 요단 동편 느보산을 거쳐 가나안 문턱(여리고 맞은편)에 이르는 구속사 경로입니다."
+  },
+  {
+    "id": "united-monarchy",
+    "title": "다윗 · 솔로몬 왕국",
+    "shortTitle": "다윗·솔로몬",
+    "testament": "ot",
+    "bookIds": [
+      10,
+      11,
+      13,
+      14
+    ],
+    "chapterRange": [
+      1,
+      36
+    ],
+    "color": "#a78bfa",
+    "summary": "헤브론에서 시작해 예루살렘을 수도로 삼고, 북쪽 단에서 남쪽 브엘세바까지 통일왕국을 세운 다윗과 솔로몬 시대의 영토와 핵심 성읍입니다."
+  },
+  {
+    "id": "paul-missions",
+    "title": "바울의 선교 여행",
+    "shortTitle": "바울 선교",
+    "testament": "nt",
+    "bookIds": [
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ],
+    "chapterRange": [
+      1,
+      28
+    ],
+    "color": "#34d399",
+    "summary": "수리아 안디옥에서 파송되어 구브로·소아시아·마게도냐·아가야를 거쳐 제국의 수도 로마까지 복음을 전한 사도 바울의 주요 선교 거점과 항로입니다."
+  }
+]

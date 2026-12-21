@@ -1,11 +1,54 @@
 // =============================================================================
-// map.js — Leaflet 성경 지도 렌더링 및 구약 성지·본문 지명 제어
+// map.js — Leaflet 성경 역사 아틀라스 (4대 테마 자동 연동 + 영토/경로 + 본문 지명)
 // =============================================================================
 
 let bibleMap = null;
 let mapMarkersLayer = null;
-let mapViewMode = "passage"; // "passage" | "atlas"
+let mapOverlayLayer = null;
+let mapViewMode = "passage"; // "passage" | "theme:<id>" | "atlas" | "nt_atlas"
 let currentMapPlaces = [];
+
+let atlasData = null;
+let atlasLoadPromise = null;
+
+async function loadHistoricalAtlas() {
+  if (atlasData) return atlasData;
+  if (atlasLoadPromise) return atlasLoadPromise;
+  atlasLoadPromise = (async () => {
+    try {
+      const [periodsRes, placesRes, routesRes, terrRes] = await Promise.all([
+        fetch("./data/maps/periods.json"),
+        fetch("./data/maps/places.json"),
+        fetch("./data/maps/routes.geojson"),
+        fetch("./data/maps/territories.geojson")
+      ]);
+      if (!periodsRes.ok || !placesRes.ok) return null;
+      const periods = await periodsRes.json();
+      const places = await placesRes.json();
+      const routes = routesRes.ok ? await routesRes.json() : { type: "FeatureCollection", features: [] };
+      const territories = terrRes.ok ? await terrRes.json() : { type: "FeatureCollection", features: [] };
+      atlasData = { periods, places, routes, territories };
+      return atlasData;
+    } catch (err) {
+      console.warn("Historical atlas load skipped:", err?.message || err);
+      return null;
+    }
+  })();
+  return atlasLoadPromise;
+}
+
+function resolvePeriodByChapter(bookId, chapter) {
+  if (!atlasData || !Array.isArray(atlasData.periods)) return null;
+  const b = Number(bookId), c = Number(chapter);
+  return atlasData.periods.find((p) => {
+    const inBook = Array.isArray(p.bookIds) && p.bookIds.includes(b);
+    if (!inBook) return false;
+    if (Array.isArray(p.chapterRange) && p.chapterRange.length === 2) {
+      return c >= p.chapterRange[0] && c <= p.chapterRange[1];
+    }
+    return true;
+  }) || null;
+}
 
 function ensureLeafletMap() {
   if (typeof L === "undefined") {
@@ -73,7 +116,6 @@ function ensureLeafletMap() {
         .addTo(localAtlasLayer);
     });
 
-    // 주요 기준 성읍 (일반 성도가 위치를 가늠하는 나침반 역할)
     const refCities = [
       ["예루살렘", 31.7781, 35.2354],
       ["여리고", 31.8711, 35.4444],
@@ -98,7 +140,7 @@ function ensureLeafletMap() {
       }).addTo(localAtlasLayer);
     });
 
-    // 4) 고대 근동 대권역 레이어 (구약 전체 성지 축소 시 표시)
+    // 4) 고대 근동 대권역 레이어 (축소 시 표시)
     const wideAtlasLayer = L.layerGroup();
     const wideRegions = [
       ["애 굽", 29.8, 31.2],
@@ -136,11 +178,12 @@ function ensureLeafletMap() {
     const legend = L.control({ position: "bottomright" });
     legend.onAdd = () => {
       const div = L.DomUtil.create("div", "bible-map-legend");
-      div.innerHTML = `<span><i class="bml-dot"></i>본문 위치</span><span><i class="bml-line"></i>주요 강</span><span><i class="bml-ref"></i>기준 성읍</span>`;
+      div.innerHTML = `<span><i class="bml-dot"></i>주요 지명</span><span><i class="bml-line"></i>강·경로</span><span><i class="bml-ref"></i>기준 성읍</span>`;
       return div;
     };
     legend.addTo(bibleMap);
 
+    mapOverlayLayer = L.layerGroup().addTo(bibleMap);
     mapMarkersLayer = L.layerGroup().addTo(bibleMap);
   }
   setTimeout(() => { bibleMap && bibleMap.invalidateSize(true); }, 60);
@@ -149,6 +192,10 @@ function ensureLeafletMap() {
 }
 
 function resolvePlaceCoords(p) {
+  // 검증된 정적 데이터(data/maps/places.json)는 자체 좌표를 최우선 사용
+  if (p && p.id && typeof p.lat === "number" && typeof p.lng === "number") {
+    return [p.lat, p.lng];
+  }
   const name = String(p?.name || "").trim();
   if (name) {
     for (const entry of BIBLICAL_COORDS) {
@@ -164,7 +211,55 @@ function resolvePlaceCoords(p) {
   return null;
 }
 
-function plotPlacesOnMap(places) {
+function renderThemeOverlays(periodId) {
+  const map = ensureLeafletMap();
+  if (!map || !mapOverlayLayer) return;
+  mapOverlayLayer.clearLayers();
+  if (!periodId || !atlasData) return;
+
+  // 1) 영토 폴리곤 (territories.geojson)
+  const terrFeatures = (atlasData.territories?.features || []).filter(
+    f => f?.properties?.periodId === periodId
+  );
+  if (terrFeatures.length) {
+    L.geoJSON({ type: "FeatureCollection", features: terrFeatures }, {
+      style: (f) => ({
+        color: f.properties?.strokeColor || "#c4b5fd",
+        weight: 2,
+        opacity: 0.85,
+        fillColor: f.properties?.fillColor || "#8b5cf6",
+        fillOpacity: 0.24
+      }),
+      onEachFeature: (f, layer) => {
+        if (f.properties?.name) {
+          layer.bindTooltip(escapeHtml(f.properties.name), { sticky: true });
+        }
+      }
+    }).addTo(mapOverlayLayer);
+  }
+
+  // 2) 이동·선교 경로선 (routes.geojson)
+  const routeFeatures = (atlasData.routes?.features || []).filter(
+    f => f?.properties?.periodId === periodId
+  );
+  if (routeFeatures.length) {
+    L.geoJSON({ type: "FeatureCollection", features: routeFeatures }, {
+      style: (f) => ({
+        color: f.properties?.color || "#f59e0b",
+        weight: 3.2,
+        opacity: 0.9,
+        dashArray: f.properties?.dash || "6, 6"
+      }),
+      onEachFeature: (f, layer) => {
+        if (f.properties?.name) {
+          layer.bindTooltip(escapeHtml(f.properties.name), { sticky: true });
+        }
+      }
+    }).addTo(mapOverlayLayer);
+  }
+}
+
+function plotPlacesOnMap(places, markerColor = "#f59e0b") {
   const map = ensureLeafletMap();
   if (!map || !mapMarkersLayer) return;
   mapMarkersLayer.clearLayers();
@@ -187,12 +282,16 @@ function plotPlacesOnMap(places) {
       radius: 8,
       color: "#0f172a",
       weight: 2.5,
-      fillColor: "#f59e0b",
+      fillColor: markerColor,
       fillOpacity: 1
     }).addTo(mapMarkersLayer);
+    const accTag = p.accuracy
+      ? `<div style="font-size:0.68rem;color:#94a3b8;margin-bottom:3px;">${escapeHtml(p.accuracy)}</div>`
+      : "";
     marker.bindPopup(`
-      <div style="font-family:'Noto Sans KR',sans-serif;min-width:160px;">
-        <div style="font-weight:700;color:#e2b07a;font-size:0.9rem;margin-bottom:3px;">${escapeHtml(p.name)}</div>
+      <div style="font-family:'Noto Sans KR',sans-serif;min-width:170px;">
+        <div style="font-weight:700;color:#e2b07a;font-size:0.9rem;margin-bottom:2px;">${escapeHtml(p.name)}</div>
+        ${accTag}
         <div style="font-size:0.74rem;color:#2dd4bf;margin-bottom:4px;">${escapeHtml(p.modernLocation || "")}</div>
         <div style="font-size:0.78rem;line-height:1.45;">${escapeHtml(p.event || "")}</div>
       </div>
@@ -215,7 +314,7 @@ function plotPlacesOnMap(places) {
       bibleMap.setView(bounds[0], 8);
       valid[0]._marker.openPopup();
     } else {
-      bibleMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 9 });
+      bibleMap.fitBounds(bounds, { padding: [38, 38], maxZoom: 9 });
     }
   };
   fit();
@@ -231,36 +330,89 @@ function highlightPlaceCard(idx) {
 function renderPlaceCards(places) {
   currentMapPlaces = places || [];
   if (!currentMapPlaces.length) {
-    $("mapPlaceList").innerHTML = `<div class="empty-box">표시할 지명 정보가 없습니다. 상단의 <strong>구약 주요 성지 전체</strong> 탭에서 주요 지역을 살펴보실 수 있습니다.</div>`;
+    $("mapPlaceList").innerHTML = `<div class="empty-box">표시할 지명 정보가 없습니다. 상단의 역사 테마나 구약·신약 성지 탭을 선택해 살펴보실 수 있습니다.</div>`;
     return;
   }
-  $("mapPlaceList").innerHTML = currentMapPlaces.map((p, i) => `
-    <div class="place-card" data-pidx="${i}">
-      <div class="place-head">
-        <span class="place-name">📍 ${escapeHtml(p.name)}</span>
-        ${p.modernLocation ? `<span class="place-modern">${escapeHtml(p.modernLocation)}</span>` : ""}
+  $("mapPlaceList").innerHTML = currentMapPlaces.map((p, i) => {
+    const personsHtml = Array.isArray(p.persons) && p.persons.length
+      ? `<div style="font-size:0.76rem;color:#cbd5e1;margin-top:4px;"><strong>관련 인물:</strong> ${escapeHtml(p.persons.join(", "))}</div>`
+      : "";
+    const accHtml = p.accuracy
+      ? `<span style="font-size:0.68rem;color:#94a3b8;background:rgba(148,163,184,0.12);padding:2px 7px;border-radius:99px;">${escapeHtml(p.accuracy)}</span>`
+      : "";
+    const versesHtml = Array.isArray(p.verses) && p.verses.length
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;">${p.verses.map(vs =>
+          `<button type="button" class="badge map-jump-verse" data-jb="${vs.b}" data-jc="${vs.c}" data-jv="${vs.v || 1}" style="cursor:pointer;margin:0;">📖 ${escapeHtml(vs.label)} 바로가기</button>`
+        ).join("")}</div>`
+      : "";
+    return `
+      <div class="place-card" data-pidx="${i}">
+        <div class="place-head">
+          <span class="place-name">📍 ${escapeHtml(p.name)}</span>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+            ${accHtml}
+            ${p.modernLocation ? `<span class="place-modern">${escapeHtml(p.modernLocation)}</span>` : ""}
+          </div>
+        </div>
+        <div class="place-event">${escapeHtml(p.event || "")}</div>
+        <div class="place-hist">${escapeHtml(p.historicalBackground || "")}</div>
+        ${personsHtml}
+        ${versesHtml}
       </div>
-      <div class="place-event">${escapeHtml(p.event || "")}</div>
-      <div class="place-hist">${escapeHtml(p.historicalBackground || "")}</div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
+}
+
+function renderThemeBar() {
+  const tabsContainer = document.querySelector("#mapModal .map-tabs");
+  if (!tabsContainer || !atlasData || !Array.isArray(atlasData.periods)) return;
+  let bar = $("mapThemeBar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "mapThemeBar";
+    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%;";
+    tabsContainer.insertAdjacentElement("afterend", bar);
+  }
+  bar.innerHTML = atlasData.periods.map(p => {
+    const active = mapViewMode === `theme:${p.id}`;
+    return `<button type="button" class="map-tab-btn${active ? " active" : ""}" data-theme-id="${escapeHtml(p.id)}" style="font-size:0.74rem;padding:4px 9px;border:1px solid ${active ? p.color : "var(--border)"};">${escapeHtml(p.title)}</button>`;
+  }).join("");
 }
 
 function renderMapModal() {
   const v = getVerse();
   const b = getBook();
-  $("mapModalTitle").textContent = mapViewMode === "atlas"
-    ? "구약 주요 성지 지도 · 역사"
-    : mapViewMode === "nt_atlas"
-      ? "신약 · 바울 전도여행 지도 · 역사"
-      : `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
+  renderThemeBar();
 
   $("btnMapPassage").classList.toggle("active", mapViewMode === "passage");
   $("btnMapAtlas").classList.toggle("active", mapViewMode === "atlas");
   $("btnMapNtAtlas")?.classList.toggle("active", mapViewMode === "nt_atlas");
   $("btnReMap").style.visibility = mapViewMode === "passage" ? "visible" : "hidden";
 
+  // 1) 역사 테마 모드 (아브라함 · 출애굽 · 다윗·솔로몬 · 바울 선교)
+  if (mapViewMode.startsWith("theme:") && atlasData) {
+    const pid = mapViewMode.slice(6);
+    const period = atlasData.periods.find(p => p.id === pid);
+    if (period) {
+      $("mapModalTitle").textContent = `${period.title} · 역사 지도`;
+      const places = (atlasData.places || []).filter(pl => Array.isArray(pl.periodIds) && pl.periodIds.includes(pid));
+      $("mapOverviewBox").innerHTML = `
+        <div class="map-overview">
+          <h4>${escapeHtml(period.title)}</h4>
+          ${escapeHtml(period.summary)}
+        </div>`;
+      renderThemeOverlays(pid);
+      renderPlaceCards(places);
+      plotPlacesOnMap(places, period.color || "#f59e0b");
+      return;
+    }
+  }
+
+  // 테마가 아닌 모드에서는 영토/경로 오버레이 초기화
+  renderThemeOverlays(null);
+
   if (mapViewMode === "atlas") {
+    $("mapModalTitle").textContent = "구약 주요 성지 지도 · 역사";
     $("mapOverviewBox").innerHTML = `
       <div class="map-overview">
         <h4>구약 성경 주요 성지 안내</h4>
@@ -272,6 +424,7 @@ function renderMapModal() {
   }
 
   if (mapViewMode === "nt_atlas") {
+    $("mapModalTitle").textContent = "신약 · 바울 전도여행 지도 · 역사";
     $("mapOverviewBox").innerHTML = `
       <div class="map-overview">
         <h4>신약 성경 · 바울 전도여행 주요 성지</h4>
@@ -282,6 +435,7 @@ function renderMapModal() {
     return;
   }
 
+  $("mapModalTitle").textContent = `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
   if (!v) return;
   const k = `${state.bookId}-${state.chapter}-${v.verse}`;
   const loading = inFlight.map.has(k);
@@ -321,16 +475,21 @@ function renderMapModal() {
 }
 
 async function openMapModal() {
-  mapViewMode = "passage";
   $("mapModal").classList.add("open");
+  await loadHistoricalAtlas();
+  const matchedPeriod = resolvePeriodByChapter(state.bookId, state.chapter);
+  mapViewMode = matchedPeriod ? `theme:${matchedPeriod.id}` : "passage";
   renderMapModal();
-  const v = getVerse();
-  if (v && !getSaved("map", v) && navigator.onLine) {
-    try {
-      const p = requestAi("map", state.bookId, state.chapter, v);
-      renderMapModal();
-      await p;
-    } catch {}
+
+  if (mapViewMode === "passage") {
+    const v = getVerse();
+    if (v && !getSaved("map", v) && navigator.onLine) {
+      try {
+        const p = requestAi("map", state.bookId, state.chapter, v);
+        renderMapModal();
+        await p;
+      } catch {}
+    }
   }
 }
 function closeMapModal() {
@@ -344,6 +503,25 @@ function initMapEvents() {
   $("btnMapPassage").addEventListener("click", () => { mapViewMode = "passage"; renderMapModal(); });
   $("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; renderMapModal(); });
   $("btnMapNtAtlas")?.addEventListener("click", () => { mapViewMode = "nt_atlas"; renderMapModal(); });
+
+  $("mapModal").addEventListener("click", (e) => {
+    const themeBtn = e.target.closest("[data-theme-id]");
+    if (themeBtn) {
+      mapViewMode = `theme:${themeBtn.dataset.themeId}`;
+      renderMapModal();
+      return;
+    }
+    const jumpBtn = e.target.closest(".map-jump-verse");
+    if (jumpBtn) {
+      e.stopPropagation();
+      const jb = Number(jumpBtn.dataset.jb);
+      const jc = Number(jumpBtn.dataset.jc);
+      const jv = Number(jumpBtn.dataset.jv) || 1;
+      closeMapModal();
+      loadChapter(jb, jc, jv, true, false);
+    }
+  });
+
   $("btnReMap").addEventListener("click", async () => {
     const v = getVerse();
     if (!v) return;
@@ -360,6 +538,7 @@ function initMapEvents() {
     }
   });
   $("mapPlaceList").addEventListener("click", (e) => {
+    if (e.target.closest(".map-jump-verse")) return;
     const card = e.target.closest(".place-card");
     if (!card) return;
     const idx = Number(card.dataset.pidx);
