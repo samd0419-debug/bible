@@ -76,12 +76,13 @@ function expandBookAbbr(text) {
   return String(text).replace(BOOK_ABBR_RE, (_, pre, abbr) => pre + BOOK_ABBR_MAP[abbr] + " ");
 }
 
-// "1:4는" -> "1:4은", "1:4가" -> "1:4이" 등 조사 보정 및 '입다가의' 같은 인물명 조사 오기 자동 정리
+// "1:4는" -> "1:4은", "1:4가" -> "1:4이" 등 조사 보정, '입다가의' 오기 정리 및 '뒤절 -> 뒷절' 사이시옷 보정
 function fixVerseParticles(text) {
   if (!text) return "";
   const map = { "는": "은", "가": "이", "를": "을", "와": "과", "랑": "이랑", "으로": "로" };
   return String(text)
     .replace(/입다가(가|는|를|의|에게|와|도|만|라는|이)(?=[\s.,?!)'"”’]|$)/g, "입다$1")
+    .replace(/뒤(절|장|구절|부분)/g, "뒷$1")
     .replace(
       /(\d+\s*[:：]\s*\d+(?:\s*[-~–]\s*\d+)?)\s*(으로|는|가|를|와|랑)(?=\s|[.,?!)'"”’]|$)/g,
       (_, ref, josa) => `${ref}${map[josa] || josa}`
