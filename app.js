@@ -961,13 +961,14 @@ function getShortMeaning(meaning) {
   return first || String(meaning).trim();
 }
 
-// 한글 발음 자모 분해·정규화 (히브리어 겹자음·음차 변이 비교용: 예 '쉴라흐' vs '쉬라흐')
+// 한글 발음 자모 분해·정규화 (히브리어 겹자음·음차 변이 비교용: 예 '쉴라흐' vs '쉬라흐', '에트' vs '앳')
 function normalizeKoPronJamo(str) {
   if (!str) return "";
   const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
   const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
   const JONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-  const mapJamo = (j) => {
+  const mapJamo = (j, isJong = false) => {
+    if (isJong && (j === "ㄷ" || j === "ㅅ" || j === "ㅆ" || j === "ㅈ" || j === "ㅊ" || j === "ㅌ")) return "ㅌ";
     if (j === "ㄲ" || j === "ㅋ") return "ㅋ";
     if (j === "ㄸ" || j === "ㅌ") return "ㅌ";
     if (j === "ㅃ" || j === "ㅍ") return "ㅂ";
@@ -988,9 +989,10 @@ function normalizeKoPronJamo(str) {
       const c = CHO[Math.floor(idx / 588)];
       const v = JUNG[Math.floor((idx % 588) / 28)];
       const f = JONG[idx % 28];
-      if (c && c !== "ㅇ") out.push(mapJamo(c));
-      if (v) out.push(mapJamo(v));
-      if (f) out.push(mapJamo(f));
+      if (c && c !== "ㅇ") out.push(mapJamo(c, false));
+      // 자음 뒤 받침 없는 'ㅡ'(예: 에트·야드)는 음차 보조 모음이므로 비교 시 생략
+      if (v && !(v === "ㅡ" && c && c !== "ㅇ" && !f)) out.push(mapJamo(v, false));
+      if (f) out.push(mapJamo(f, true));
     }
   }
   let collapsed = "";
@@ -1138,13 +1140,16 @@ function formatInlineOrigWords(text, data = null, origVerseText = "") {
       if (bestSim < 0.72 || bestStart < 0) return full;
 
       const prefix = parts.slice(0, bestStart).join("");
+      const matchedCand = parts.slice(bestStart).join("").trim();
       const hintMeaning = nextParen ? nextParen.slice(1, -1).trim() : "";
-      const foundOrig = findOrigByKoreanPron(cleanPron, hintMeaning, pronEntries, origTokens);
+      const foundOrig =
+        findOrigByKoreanPron(cleanPron, hintMeaning, pronEntries, origTokens) ||
+        findOrigByKoreanPron(matchedCand, hintMeaning, pronEntries, origTokens);
       if (foundOrig) {
-        return `${prefix}${foundOrig}[${cleanPron}]${closeQ}`;
+        return `${prefix}${foundOrig}[${matchedCand || cleanPron}]${closeQ}`;
       }
-      // 원어를 찾을 수 없는 경우에도 중복 대괄호([쉴라흐])를 제거해 깔끔하게 표기
-      return `${prefix}${cleanPron}${closeQ}`;
+      // 원어를 찾을 수 없는 경우에도 중복 대괄호([앳])를 제거해 깔끔하게 표기
+      return `${prefix}${matchedCand || cleanPron}${closeQ}`;
     });
   }
 
