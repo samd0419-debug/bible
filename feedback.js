@@ -1,0 +1,653 @@
+// =============================================================================
+// feedback.js — 사용자 오류 제보 · 관리자 제보함 · 수정 완료 자동 알림 모듈
+// =============================================================================
+
+(function () {
+  const MY_FB_IDS_KEY = "davar_my_fb_ids_v1";
+  const SEEN_FB_IDS_KEY = "davar_seen_fb_ids_v1";
+  const CATEGORIES = ["오타·표기", "발음·낭독", "해석·원어", "성경 지도", "기타"];
+  const TAB_LABELS = { read: "성경 통독", paja: "핵심 원어", theology: "정통 주해", map: "성경 지도" };
+
+  let fbCtx = null;
+  let fbCategory = CATEGORIES[0];
+  let adminFilter = "open"; // "open" | "resolved" | "all"
+  let cachedAdminItems = [];
+  let cachedMyItems = [];
+
+  function loadJsonArr(key) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch { return []; }
+  }
+  function saveJsonArr(key, arr) {
+    try { localStorage.setItem(key, JSON.stringify(arr.slice(0, 30))); } catch {}
+  }
+
+  function formatKstDate(iso) {
+    if (!iso) return "";
+    try {
+      const d = new Date(iso);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    } catch { return ""; }
+  }
+
+  function injectStyles() {
+    if (document.getElementById("davarFbStyles")) return;
+    const st = document.createElement("style");
+    st.id = "davarFbStyles";
+    st.textContent = `
+      .btn-fb-top {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border-hi);
+        color: var(--ink);
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 5px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn-fb-top:hover { border-color: var(--gold); }
+      .fb-dot-badge {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 99px;
+        background: #ef4444;
+        color: #fff;
+        font-size: 0.66rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .fb-dot-badge.user-noti { background: var(--teal); color: #0a0e14; }
+      .fb-dot-badge.show { display: inline-flex; }
+
+      .btn-fb-inline {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        color: var(--sub);
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn-fb-inline:hover { color: var(--ink); border-color: var(--gold); }
+
+      .fb-modal-card { max-width: 520px; width: 94vw; max-height: 86vh; display: flex; flex-direction: column; }
+      .fb-modal-body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+      .fb-ctx-box {
+        background: rgba(45, 212, 191, 0.09);
+        border: 1px solid rgba(45, 212, 191, 0.3);
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 0.82rem;
+        color: var(--teal);
+        font-weight: 600;
+      }
+      .fb-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+      .fb-cat-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        color: var(--sub);
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 99px;
+        cursor: pointer;
+      }
+      .fb-cat-btn.active {
+        background: rgba(226, 176, 122, 0.22);
+        border-color: var(--gold);
+        color: #fff;
+      }
+      .fb-textarea, .fb-input {
+        width: 100%;
+        box-sizing: border-box;
+        background: rgba(10, 14, 20, 0.7);
+        border: 1px solid var(--border-hi);
+        border-radius: 10px;
+        color: var(--ink);
+        padding: 10px 12px;
+        font-size: 0.84rem;
+        font-family: inherit;
+        resize: vertical;
+      }
+      .fb-status { font-size: 0.78rem; color: var(--teal); min-height: 18px; }
+      .fb-status.err { color: #fca5a5; }
+      .fb-section-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--gold);
+        margin-top: 6px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+      }
+      .fb-list { display: flex; flex-direction: column; gap: 9px; }
+      .fb-card {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .fb-card.resolved { border-color: rgba(45, 212, 191, 0.38); background: rgba(45, 212, 191, 0.06); }
+      .fb-card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .fb-ref { font-size: 0.82rem; font-weight: 700; color: var(--gold); }
+      .fb-meta { font-size: 0.71rem; color: var(--sub); display: flex; gap: 6px; align-items: center; }
+      .fb-pill {
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 99px;
+        background: rgba(251, 191, 36, 0.16);
+        color: #fbbf24;
+      }
+      .fb-pill.done { background: rgba(45, 212, 191, 0.2); color: var(--teal); }
+      .fb-msg { font-size: 0.82rem; color: var(--ink); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+      .fb-reply-box {
+        background: rgba(15, 23, 42, 0.65);
+        border-left: 3px solid var(--teal);
+        border-radius: 6px;
+        padding: 7px 10px;
+        font-size: 0.8rem;
+        color: #cbd5e1;
+        line-height: 1.48;
+      }
+      .fb-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+      .fb-mini-btn {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid var(--border-hi);
+        color: var(--ink);
+        font-size: 0.73rem;
+        font-weight: 600;
+        padding: 5px 9px;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      .fb-mini-btn.primary { background: rgba(45, 212, 191, 0.2); border-color: rgba(45, 212, 191, 0.5); color: var(--teal); }
+      .fb-mini-btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+      .fb-filter-row { display: flex; gap: 6px; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function injectDom() {
+    // 1) 상단 툴바에 제보/제보함 버튼 추가
+    const topActions = document.querySelector(".top-actions");
+    if (topActions && !document.getElementById("btnOpenFeedback")) {
+      const btn = document.createElement("button");
+      btn.id = "btnOpenFeedback";
+      btn.className = "btn-fb-top";
+      btn.title = "오류 제보 및 수정 알림";
+      btn.innerHTML = `<span id="fbTopLabel">제보</span><span id="fbTopBadge" class="fb-dot-badge">0</span>`;
+      const guideBtn = document.getElementById("btnOpenGuide");
+      if (guideBtn) topActions.insertBefore(btn, guideBtn);
+      else topActions.appendChild(btn);
+      btn.addEventListener("click", () => {
+        if (typeof isAdmin !== "undefined" && isAdmin) openAdminFeedbackModal();
+        else openUserFeedbackModal();
+      });
+    }
+
+    // 2) 원어·주해 탭 액션 바에 '오류 제보' 버튼 추가
+    const addInlineBtn = (selector, tabKey) => {
+      const wrap = document.querySelector(selector);
+      if (!wrap || wrap.querySelector(".btn-fb-inline")) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn-fb-inline";
+      b.textContent = "오류 제보";
+      b.addEventListener("click", () => openUserFeedbackModal(tabKey));
+      wrap.appendChild(b);
+    };
+    addInlineBtn("#panel-paja .actions", "paja");
+    addInlineBtn("#panel-theology .actions", "theology");
+
+    // 3) 모달 2종 (사용자 제보 + 관리자 제보함) + 수정 완료 알림 모달
+    if (!document.getElementById("fbUserModal")) {
+      const div = document.createElement("div");
+      div.innerHTML = `
+        <div class="modal-backdrop" id="fbUserModal" role="dialog" aria-modal="true">
+          <div class="modal-card fb-modal-card">
+            <div class="modal-head">
+              <h2 class="modal-title">오류 제보 · 내 제보 내역</h2>
+              <button class="modal-close" id="btnCloseFbUser" aria-label="닫기">×</button>
+            </div>
+            <div class="modal-body fb-modal-body">
+              <div class="fb-ctx-box" id="fbCtxBox">현재 위치</div>
+              <div class="fb-cats" id="fbCatRow"></div>
+              <textarea id="fbMsgInput" class="fb-textarea" rows="3" placeholder="오타, 어색한 발음, 해석 오류 등을 간단히 적어 주세요. 관리자가 검토 후 수정해 드립니다."></textarea>
+              <div class="fb-status" id="fbUserStatus"></div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button class="btn-modal-secondary" id="btnFbCancel">닫기</button>
+                <button class="btn-primary btn-teal" id="btnFbSubmit">제보 보내기</button>
+              </div>
+              <div class="fb-section-title">내가 보낸 제보 및 수정 결과</div>
+              <div class="fb-list" id="fbMyList"><div style="font-size:.78rem;color:var(--sub);">아직 보낸 제보가 없습니다.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-backdrop" id="fbAdminModal" role="dialog" aria-modal="true">
+          <div class="modal-card fb-modal-card">
+            <div class="modal-head">
+              <h2 class="modal-title">관리자 오류 제보함</h2>
+              <button class="modal-close" id="btnCloseFbAdmin" aria-label="닫기">×</button>
+            </div>
+            <div class="modal-body fb-modal-body">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="fb-filter-row" id="fbAdminFilters">
+                  <button class="fb-cat-btn active" data-af="open">미처리</button>
+                  <button class="fb-cat-btn" data-af="resolved">수정 완료</button>
+                  <button class="fb-cat-btn" data-af="all">전체</button>
+                </div>
+                <button class="fb-mini-btn" id="btnFbAdminRefresh">새로고침</button>
+              </div>
+              <div class="fb-status" id="fbAdminStatus"></div>
+              <div class="fb-list" id="fbAdminList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-backdrop" id="fbNotiModal" role="dialog" aria-modal="true">
+          <div class="modal-card small-modal-card">
+            <div class="modal-head">
+              <h2 class="modal-title">제보하신 말씀이 수정되었습니다</h2>
+              <button class="modal-close" id="btnCloseFbNoti" aria-label="닫기">×</button>
+            </div>
+            <div class="modal-body fb-modal-body">
+              <div class="fb-list" id="fbNotiList"></div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button class="btn-primary btn-teal" id="btnFbNotiOk">확인</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(div);
+    }
+  }
+
+  function getCurrentContext(forceTab = null) {
+    const bObj = typeof getBook === "function" ? getBook() : { id: 1, name: "창세기" };
+    const mapOpen = document.getElementById("mapModal")?.classList.contains("open");
+    const tab = forceTab || (mapOpen ? "map" : (state?.tab || "read"));
+    const c = Number(state?.chapter || 1);
+    const v = tab === "map" ? 0 : Number(state?.verse || 1);
+    const refLabel = tab === "map"
+      ? `${bObj.name} ${c}장 · 성경 지도`
+      : `${bObj.name} ${c}:${v} · ${TAB_LABELS[tab] || tab}`;
+    return { bookId: bObj.id, chapter: c, verse: v, tab, refLabel };
+  }
+
+  // 수정된 구절로 이동하면서 기기 로컬 캐시를 비우고 R2 최신본 즉시 반영
+  function jumpToItemAndRefresh(item) {
+    const b = Number(item.bookId) || 1;
+    const c = Number(item.chapter) || 1;
+    const v = Number(item.verse) || 1;
+    const tab = item.tab || "read";
+
+    try {
+      if (typeof cacheKey === "function") {
+        if (tab === "paja" || tab === "theology") {
+          localStorage.removeItem(cacheKey(tab, b, c, v));
+        } else if (tab === "map") {
+          localStorage.removeItem(cacheKey("map", b, c, 0));
+        }
+      }
+      if (typeof syncedSharedKeys !== "undefined") {
+        syncedSharedKeys.delete(`${tab}:${b}-${c}-${tab === "map" ? 0 : v}`);
+      }
+    } catch {}
+
+    document.getElementById("fbUserModal")?.classList.remove("open");
+    document.getElementById("fbAdminModal")?.classList.remove("open");
+    document.getElementById("fbNotiModal")?.classList.remove("open");
+
+    if (typeof loadChapter === "function") {
+      loadChapter(b, c, tab === "map" ? 1 : v, true, false).then(() => {
+        if (tab === "map" && typeof openMapModal === "function") {
+          openMapModal();
+        } else if (typeof switchTab === "function") {
+          switchTab(tab);
+        }
+      });
+    }
+  }
+
+  function renderCatButtons() {
+    const row = document.getElementById("fbCatRow");
+    if (!row) return;
+    row.innerHTML = CATEGORIES.map((cat) =>
+      `<button type="button" class="fb-cat-btn${fbCategory === cat ? " active" : ""}" data-fb-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+    ).join("");
+  }
+
+  function renderMyList(items) {
+    const box = document.getElementById("fbMyList");
+    if (!box) return;
+    if (!items || !items.length) {
+      box.innerHTML = `<div style="font-size:.78rem;color:var(--sub);">아직 보낸 제보가 없습니다.</div>`;
+      return;
+    }
+    box.innerHTML = items.map((it) => {
+      const done = it.status === "resolved";
+      return `
+        <div class="fb-card${done ? " resolved" : ""}">
+          <div class="fb-card-head">
+            <span class="fb-ref">${escapeHtml(it.refLabel)}</span>
+            <span class="fb-meta">
+              <span class="fb-pill${done ? " done" : ""}">${done ? "✓ 수정 완료" : "검토 중"}</span>
+              <span>${formatKstDate(it.createdAt)}</span>
+            </span>
+          </div>
+          <div class="fb-msg">[${escapeHtml(it.category)}] ${escapeHtml(it.message)}</div>
+          ${done && it.adminReply ? `<div class="fb-reply-box"><strong>관리자 답변:</strong> ${escapeHtml(it.adminReply)}</div>` : ""}
+          ${done ? `<div class="fb-card-actions"><button type="button" class="fb-mini-btn primary" data-fb-jump="${escapeHtml(it.id)}">수정된 말씀 바로 보기 ▶</button></div>` : ""}
+        </div>`;
+    }).join("");
+  }
+
+  async function refreshMyFeedback(showPopupIfNew = false) {
+    const ids = loadJsonArr(MY_FB_IDS_KEY);
+    if (!ids.length || !navigator.onLine) {
+      renderMyList([]);
+      return;
+    }
+    try {
+      const r = await fetch(`${PROXY_URL}/feedback-my`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) return;
+      cachedMyItems = Array.isArray(j.items) ? j.items : [];
+      renderMyList(cachedMyItems);
+
+      const seen = new Set(loadJsonArr(SEEN_FB_IDS_KEY));
+      const newlyResolved = cachedMyItems.filter((x) => x.status === "resolved" && !seen.has(x.id));
+
+      const badge = document.getElementById("fbTopBadge");
+      if (badge && !(typeof isAdmin !== "undefined" && isAdmin)) {
+        badge.classList.add("user-noti");
+        badge.textContent = String(newlyResolved.length);
+        badge.classList.toggle("show", newlyResolved.length > 0);
+      }
+
+      if (showPopupIfNew && newlyResolved.length > 0) {
+        const notiList = document.getElementById("fbNotiList");
+        if (notiList) {
+          notiList.innerHTML = newlyResolved.map((it) => `
+            <div class="fb-card resolved">
+              <div class="fb-card-head">
+                <span class="fb-ref">${escapeHtml(it.refLabel)}</span>
+                <span class="fb-pill done">✓ 수정 완료</span>
+              </div>
+              <div class="fb-msg">${escapeHtml(it.message)}</div>
+              ${it.adminReply ? `<div class="fb-reply-box"><strong>수정 내용:</strong> ${escapeHtml(it.adminReply)}</div>` : ""}
+              <div class="fb-card-actions">
+                <button type="button" class="fb-mini-btn primary" data-fb-jump="${escapeHtml(it.id)}">수정된 말씀 바로 보기 ▶</button>
+              </div>
+            </div>`).join("");
+          document.getElementById("fbNotiModal")?.classList.add("open");
+        }
+        newlyResolved.forEach((x) => seen.add(x.id));
+        saveJsonArr(SEEN_FB_IDS_KEY, Array.from(seen));
+        if (badge) badge.classList.remove("show");
+      }
+    } catch {}
+  }
+
+  function openUserFeedbackModal(forceTab = null) {
+    fbCtx = getCurrentContext(forceTab);
+    fbCategory = fbCtx.tab === "map" ? "성경 지도" : CATEGORIES[0];
+    const ctxBox = document.getElementById("fbCtxBox");
+    if (ctxBox) ctxBox.textContent = `제보 대상: ${fbCtx.refLabel}`;
+    const input = document.getElementById("fbMsgInput");
+    if (input) input.value = "";
+    const st = document.getElementById("fbUserStatus");
+    if (st) { st.textContent = ""; st.classList.remove("err"); }
+    renderCatButtons();
+    document.getElementById("fbUserModal")?.classList.add("open");
+    refreshMyFeedback(false);
+  }
+
+  async function submitUserFeedback() {
+    if (!fbCtx) return;
+    const input = document.getElementById("fbMsgInput");
+    const st = document.getElementById("fbUserStatus");
+    const btn = document.getElementById("btnFbSubmit");
+    const msg = (input?.value || "").trim();
+    if (msg.length < 2) {
+      if (st) { st.textContent = "수정할 내용을 2자 이상 입력해 주세요."; st.classList.add("err"); }
+      input?.focus();
+      return;
+    }
+    if (!navigator.onLine) {
+      if (st) { st.textContent = "오프라인 상태에서는 제보를 보낼 수 없습니다."; st.classList.add("err"); }
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "전송 중...";
+    if (st) { st.textContent = ""; st.classList.remove("err"); }
+    try {
+      const r = await fetch(`${PROXY_URL}/feedback-submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...fbCtx, category: fbCategory, message: msg }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || "전송에 실패했습니다.");
+
+      const ids = loadJsonArr(MY_FB_IDS_KEY);
+      ids.unshift(j.id);
+      saveJsonArr(MY_FB_IDS_KEY, Array.from(new Set(ids)));
+
+      if (input) input.value = "";
+      if (st) st.textContent = "제보가 접수되었습니다. 관리자가 수정하면 앱에서 알려드립니다.";
+      await refreshMyFeedback(false);
+    } catch (err) {
+      if (st) { st.textContent = err.message || "오류가 발생했습니다."; st.classList.add("err"); }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "제보 보내기";
+    }
+  }
+
+  // --- 관리자 제보함 ---
+  function renderAdminList() {
+    const box = document.getElementById("fbAdminList");
+    if (!box) return;
+    const list = cachedAdminItems.filter((it) => {
+      if (adminFilter === "open") return it.status !== "resolved";
+      if (adminFilter === "resolved") return it.status === "resolved";
+      return true;
+    });
+    if (!list.length) {
+      box.innerHTML = `<div class="empty-box" style="padding:18px;">표시할 제보가 없습니다.</div>`;
+      return;
+    }
+    box.innerHTML = list.map((it) => {
+      const done = it.status === "resolved";
+      return `
+        <div class="fb-card${done ? " resolved" : ""}" data-afb-id="${escapeHtml(it.id)}">
+          <div class="fb-card-head">
+            <span class="fb-ref">${escapeHtml(it.refLabel)}</span>
+            <span class="fb-meta">
+              <span class="fb-pill${done ? " done" : ""}">${done ? "완료" : "미처리"}</span>
+              <span>${formatKstDate(it.createdAt)}</span>
+            </span>
+          </div>
+          <div class="fb-msg">[${escapeHtml(it.category)}] ${escapeHtml(it.message)}</div>
+          <input class="fb-input" data-afb-reply value="${escapeHtml(it.adminReply || "")}" placeholder="사용자에게 알려줄 수정 내용 한 줄 입력" />
+          <div class="fb-card-actions">
+            <button type="button" class="fb-mini-btn" data-afb-act="go">구절 이동</button>
+            <button type="button" class="fb-mini-btn primary" data-afb-act="resolve">${done ? "답변 수정" : "✓ 수정 완료"}</button>
+            <button type="button" class="fb-mini-btn danger" data-afb-act="delete">삭제</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  async function fetchAdminFeedbackList(showStatus = false) {
+    if (typeof isAdmin === "undefined" || !isAdmin || !adminToken || !navigator.onLine) return;
+    const st = document.getElementById("fbAdminStatus");
+    if (showStatus && st) { st.textContent = "불러오는 중..."; st.classList.remove("err"); }
+    try {
+      const r = await fetch(`${PROXY_URL}/feedback-list`, {
+        method: "GET",
+        headers: { "X-Admin-Key": adminToken },
+        cache: "no-store",
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || "조회 실패");
+      cachedAdminItems = Array.isArray(j.items) ? j.items : [];
+      const openCnt = Number(j.openCount || 0);
+
+      const badge = document.getElementById("fbTopBadge");
+      if (badge) {
+        badge.classList.remove("user-noti");
+        badge.textContent = String(openCnt);
+        badge.classList.toggle("show", openCnt > 0);
+      }
+      if (st && showStatus) st.textContent = `미처리 ${openCnt}건 / 전체 ${cachedAdminItems.length}건`;
+      renderAdminList();
+    } catch (err) {
+      if (st && showStatus) { st.textContent = err.message || "조회 오류"; st.classList.add("err"); }
+    }
+  }
+
+  function openAdminFeedbackModal() {
+    document.getElementById("fbAdminModal")?.classList.add("open");
+    fetchAdminFeedbackList(true);
+  }
+
+  function syncTopButtonMode() {
+    const lbl = document.getElementById("fbTopLabel");
+    if (!lbl) return;
+    const adminOn = typeof isAdmin !== "undefined" && isAdmin;
+    lbl.textContent = adminOn ? "제보함" : "제보";
+    if (adminOn) fetchAdminFeedbackList(false);
+    else refreshMyFeedback(false);
+  }
+
+  function bindEvents() {
+    document.getElementById("btnCloseFbUser")?.addEventListener("click", () => document.getElementById("fbUserModal").classList.remove("open"));
+    document.getElementById("btnFbCancel")?.addEventListener("click", () => document.getElementById("fbUserModal").classList.remove("open"));
+    document.getElementById("fbUserModal")?.addEventListener("click", (e) => { if (e.target.id === "fbUserModal") e.target.classList.remove("open"); });
+    document.getElementById("btnFbSubmit")?.addEventListener("click", submitUserFeedback);
+
+    document.getElementById("fbCatRow")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-fb-cat]");
+      if (!btn) return;
+      fbCategory = btn.dataset.fbCat;
+      renderCatButtons();
+    });
+
+    const handleUserJump = (e) => {
+      const btn = e.target.closest("[data-fb-jump]");
+      if (!btn) return;
+      const item = cachedMyItems.find((x) => x.id === btn.dataset.fbJump);
+      if (item) jumpToItemAndRefresh(item);
+    };
+    document.getElementById("fbMyList")?.addEventListener("click", handleUserJump);
+    document.getElementById("fbNotiList")?.addEventListener("click", handleUserJump);
+
+    document.getElementById("btnCloseFbNoti")?.addEventListener("click", () => document.getElementById("fbNotiModal").classList.remove("open"));
+    document.getElementById("btnFbNotiOk")?.addEventListener("click", () => document.getElementById("fbNotiModal").classList.remove("open"));
+    document.getElementById("fbNotiModal")?.addEventListener("click", (e) => { if (e.target.id === "fbNotiModal") e.target.classList.remove("open"); });
+
+    // 관리자 모달 이벤트
+    document.getElementById("btnCloseFbAdmin")?.addEventListener("click", () => document.getElementById("fbAdminModal").classList.remove("open"));
+    document.getElementById("fbAdminModal")?.addEventListener("click", (e) => { if (e.target.id === "fbAdminModal") e.target.classList.remove("open"); });
+    document.getElementById("btnFbAdminRefresh")?.addEventListener("click", () => fetchAdminFeedbackList(true));
+    document.getElementById("fbAdminFilters")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-af]");
+      if (!btn) return;
+      adminFilter = btn.dataset.af;
+      document.querySelectorAll("#fbAdminFilters .fb-cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAdminList();
+    });
+
+    document.getElementById("fbAdminList")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-afb-act]");
+      if (!btn) return;
+      const card = btn.closest("[data-afb-id]");
+      const id = card?.dataset.afbId;
+      const item = cachedAdminItems.find((x) => x.id === id);
+      if (!item) return;
+      const act = btn.dataset.afbAct;
+
+      if (act === "go") {
+        jumpToItemAndRefresh(item);
+        return;
+      }
+
+      if (act === "resolve") {
+        const reply = (card.querySelector("[data-afb-reply]")?.value || "").trim();
+        btn.disabled = true;
+        try {
+          const r = await fetch(`${PROXY_URL}/feedback-resolve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Admin-Key": adminToken },
+            body: JSON.stringify({ id, status: "resolved", adminReply: reply }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.ok) throw new Error(j.error || "처리 실패");
+          await fetchAdminFeedbackList(true);
+        } catch (err) {
+          alert(err.message || "오류가 발생했습니다.");
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (act === "delete") {
+        if (!confirm("이 제보를 삭제할까요?")) return;
+        btn.disabled = true;
+        try {
+          const r = await fetch(`${PROXY_URL}/feedback-delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Admin-Key": adminToken },
+            body: JSON.stringify({ id }),
+          });
+          if (r.ok) await fetchAdminFeedbackList(true);
+        } catch { btn.disabled = false; }
+      }
+    });
+
+    // 관리자 모드 전환(body.is-admin 클래스 변경) 자동 감지
+    const obs = new MutationObserver(() => syncTopButtonMode());
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  function init() {
+    injectStyles();
+    injectDom();
+    bindEvents();
+    syncTopButtonMode();
+    // 일반 사용자: 앱 실행 1.5초 뒤 수정 완료된 제보가 있는지 자동 확인
+    setTimeout(() => {
+      if (!(typeof isAdmin !== "undefined" && isAdmin)) {
+        refreshMyFeedback(true);
+      }
+    }, 1500);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
