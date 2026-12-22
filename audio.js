@@ -155,8 +155,8 @@ function fixKoreanCounters(text) {
       (_, n, unit) => `${numToSinoKo(n)}${unit}`
     )
     .replace(/(^|[\s'"‘“(])(두|둘|세|셋|네|넷|다섯|여섯|일곱|여덟|아홉|열)\s*(년간|년도|년|월|일간|주간|세기|층|호|회)(?=[\s.,?!'"”’은는이가을를의로와과도만에]|$)/g,
-      (_, pre, w, unit) => `${pre}${nativeToSino[w] || w}${unit}`
-    )
+  (full, pre, w, unit) => (w === "세" && unit === "월" ? full : `${pre}${nativeToSino[w] || w}${unit}`)
+)
     .replace(/(^|[\s'"‘“(])(한|하나)\s*(년간|년도|년)(?=[\s.,?!'"”’은는이가을를의로와과도만에]|$)/g,
       (_, pre, _w, unit) => `${pre}일${unit}`
     );
