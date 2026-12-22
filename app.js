@@ -817,7 +817,7 @@ function greekToKoreanPron(grk) {
         if (pair === "αι") { tokens.push(["V", "ㅏ"]); tokens.push(["V", "ㅣ"]); }
         else if (pair === "ει") { tokens.push(["V", "ㅔ"]); tokens.push(["V", "ㅣ"]); }
         else if (pair === "οι") { tokens.push(["V", "ㅗ"]); tokens.push(["V", "ㅣ"]); }
-        else if (pair === "ου") tokens.push(["V", "ㅜ"]);
+        else if (pair === "ου") { tokens.push(["V", "ㅜ"]); }
         else if (pair === "αυ") { tokens.push(["V", "ㅏ"]); tokens.push(["V", "ㅜ"]); }
         else if (pair === "ευ" || pair === "ηυ") { tokens.push(["V", "ㅔ"]); tokens.push(["V", "ㅜ"]); }
         else if (pair === "υι") tokens.push(["V", "ㅟ"]);
@@ -961,32 +961,206 @@ function getShortMeaning(meaning) {
   return first || String(meaning).trim();
 }
 
-function formatInlineOrigWords(text, data = null) {
+// 한글 발음 자모 분해·정규화 (히브리어 겹자음·음차 변이 비교용: 예 '쉴라흐' vs '쉬라흐')
+function normalizeKoPronJamo(str) {
+  if (!str) return "";
+  const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+  const JONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const mapJamo = (j) => {
+    if (j === "ㄲ" || j === "ㅋ") return "ㅋ";
+    if (j === "ㄸ" || j === "ㅌ") return "ㅌ";
+    if (j === "ㅃ" || j === "ㅍ") return "ㅂ";
+    if (j === "ㅆ") return "ㅅ";
+    if (j === "ㅉ" || j === "ㅊ") return "ㅈ";
+    if (j === "ㅐ" || j === "ㅔ" || j === "ㅒ" || j === "ㅖ") return "ㅔ";
+    if (j === "ㅟ" || j === "ㅢ") return "ㅣ";
+    if (j === "ㅘ") return "ㅏ";
+    if (j === "ㅝ") return "ㅓ";
+    if (j === "ㅙ" || j === "ㅞ" || j === "ㅚ") return "ㅔ";
+    return j;
+  };
+  const out = [];
+  for (const ch of String(str)) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      const idx = code - 0xAC00;
+      const c = CHO[Math.floor(idx / 588)];
+      const v = JUNG[Math.floor((idx % 588) / 28)];
+      const f = JONG[idx % 28];
+      if (c && c !== "ㅇ") out.push(mapJamo(c));
+      if (v) out.push(mapJamo(v));
+      if (f) out.push(mapJamo(f));
+    }
+  }
+  let collapsed = "";
+  for (let i = 0; i < out.length; i++) {
+    if (i > 0 && out[i] === out[i - 1]) continue;
+    collapsed += out[i];
+  }
+  return collapsed;
+}
+
+function koPronSimilarity(a, b) {
+  const s1 = normalizeKoPronJamo(a);
+  const s2 = normalizeKoPronJamo(b);
+  if (!s1 || !s2) return 0;
+  if (s1 === s2) return 1;
+  if (Math.min(s1.length, s2.length) <= 2) return 0;
+  const m = s1.length, n = s2.length;
+  const maxLen = Math.max(m, n);
+  if (Math.abs(m - n) > Math.ceil(maxLen * 0.45)) return 0;
+  const dp = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = tmp;
+    }
+  }
+  return 1 - dp[n] / maxLen;
+}
+
+function findOrigByKoreanPron(pron, hintMeaning, pronEntries, origTokens) {
+  if (!pron) return "";
+  let bestOrig = "";
+  let bestScore = 0;
+
+  // 1순위: 현재 절의 단어 카드(keyWords · grammarWords · root)에서 대조
+  for (const e of pronEntries) {
+    const sim = koPronSimilarity(pron, e.pron);
+    let score = sim;
+    if (hintMeaning && e.meaning && sim >= 0.55) {
+      if (hasMeaningInSentence(hintMeaning, e.meaning) || hasMeaningInSentence(e.meaning, hintMeaning)) {
+        score += 0.15;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestOrig = e.hebrew;
+    }
+  }
+  if (bestScore >= 0.78) return bestOrig;
+
+  // 2순위: 현재 절의 히브리어/헬라어 원문 단어와 자동 발음 대조
+  if (origTokens.length) {
+    bestOrig = "";
+    bestScore = 0;
+    const isMulti = /\s/.test(pron.trim());
+    for (let i = 0; i < origTokens.length; i++) {
+      const cands = [origTokens[i]];
+      if (isMulti && i + 1 < origTokens.length) cands.push(`${origTokens[i]} ${origTokens[i + 1]}`);
+      for (const tok of cands) {
+        const sim = koPronSimilarity(pron, origToKoreanPron(tok));
+        if (sim > bestScore) {
+          bestScore = sim;
+          bestOrig = tok;
+        }
+      }
+    }
+    if (bestScore >= 0.78) return bestOrig;
+  }
+
+  return "";
+}
+
+function formatInlineOrigWords(text, data = null, origVerseText = "") {
   if (!text) return "";
-  const str = String(text);
-  if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(str)) return str;
+  let str = String(text);
+  if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\[\(]/.test(str)) return str;
 
   const wordMap = new Map();
+  const pronEntries = [];
   if (data && typeof data === "object") {
     for (const list of [data.keyWords, data.grammarWords]) {
       if (!Array.isArray(list)) continue;
       for (const w of list) {
         if (!w || !w.hebrew) continue;
-        const key = normalizeOrigLookupKey(w.hebrew);
+        const heb = String(w.hebrew).trim();
+        const pron = ensureKoreanPron(w);
+        const meaning = String(w.meaning || "").trim();
+        const key = normalizeOrigLookupKey(heb);
         if (key && !wordMap.has(key)) {
-          wordMap.set(key, {
-            pron: ensureKoreanPron(w),
-            meaning: String(w.meaning || "").trim()
-          });
+          wordMap.set(key, { pron, meaning });
+        }
+        if (pron) pronEntries.push({ hebrew: heb, pron, meaning });
+        if (w.root) {
+          const rm = String(w.root).match(/([\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]+)\s*\(\s*([가-힣\s·-]+?)(?:\s*[·ㆍ,:/-]\s*([^)]+))?\)/);
+          if (rm) pronEntries.push({ hebrew: rm[1].trim(), pron: rm[2].trim(), meaning: (rm[3] || "").trim() });
         }
       }
     }
   }
 
+  const origTokens = origVerseText
+    ? String(origVerseText)
+        .split(/[\s\u05BE\u05C3,;·.!?«»"'()\[\]—–-]+/)
+        .map(t => t.replace(/^[^\u0590-\u05FF\u0300-\u03FF\u1F00-\u1FFF]+|[^\u0590-\u05FF\u0300-\u03FF\u1F00-\u1FFF]+$/g, "").trim())
+        .filter(Boolean)
+    : [];
+
+  // 0-A단계: '쉴라흐[쉴라흐](보내다)'처럼 원어가 빠지고 한글 발음이 중복된 표기 자동 복원/정리
+  if (/\[[가-힣]/.test(str)) {
+    const koDupRe = /((?:[가-힣·-]+\s+){0,2}[가-힣·-]+)(['"’”]?)\s*\[\s*([가-힣][가-힣\s·-]{0,30})\s*\](?=\s*(\([^)]*\))?)/g;
+    str = str.replace(koDupRe, (full, beforeChunk, closeQ = "", brPron = "", nextParen = "") => {
+      const cleanPron = brPron.trim();
+      const parts = beforeChunk.split(/(\s+)/);
+      const wordIndices = [];
+      for (let i = 0; i < parts.length; i += 2) wordIndices.push(i);
+
+      // 가장 유사도가 높은 뒤쪽 단어 구간만 선택 (앞의 '원어인 ', '와 ' 등을 삼키지 않도록 보호)
+      let bestStart = -1;
+      let bestSim = 0;
+      for (const idx of wordIndices) {
+        const cand = parts.slice(idx).join("");
+        const sim = koPronSimilarity(cand, cleanPron);
+        if (sim > bestSim || (sim === bestSim && idx > bestStart)) {
+          bestSim = sim;
+          bestStart = idx;
+        }
+      }
+      if (bestSim < 0.72 || bestStart < 0) return full;
+
+      const prefix = parts.slice(0, bestStart).join("");
+      const hintMeaning = nextParen ? nextParen.slice(1, -1).trim() : "";
+      const foundOrig = findOrigByKoreanPron(cleanPron, hintMeaning, pronEntries, origTokens);
+      if (foundOrig) {
+        return `${prefix}${foundOrig}[${cleanPron}]${closeQ}`;
+      }
+      // 원어를 찾을 수 없는 경우에도 중복 대괄호([쉴라흐])를 제거해 깔끔하게 표기
+      return `${prefix}${cleanPron}${closeQ}`;
+    });
+  }
+
+  // 0-B단계: 대괄호 없이 '쉴라흐(보내다)'처럼 한글 발음과 뜻만 단독 표기된 경우 단어 카드 대조 후 원어 보강
+  if (pronEntries.length && /\(/.test(str)) {
+    const koParenRe = /(^|[\s'"‘“(·,])([가-힣·-]{2,14})\s*\(([^()]{1,24})\)/g;
+    str = str.replace(koParenRe, (full, pre, ko, mTxt) => {
+      const cleanKo = ko.trim();
+      const cleanM = mTxt.trim();
+      if (!/[가-힣]/.test(cleanM) || /[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(cleanM)) return full;
+      for (const e of pronEntries) {
+        if (
+          koPronSimilarity(cleanKo, e.pron) >= 0.9 &&
+          e.meaning &&
+          (hasMeaningInSentence(cleanM, e.meaning) || hasMeaningInSentence(e.meaning, cleanM))
+        ) {
+          return `${pre}${e.hebrew}[${cleanKo}](${cleanM})`;
+        }
+      }
+      return full;
+    });
+  }
+
+  if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(str)) return str;
+
   const origRe = /((?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*))(\s*\[[^\]]*\])?(\s*\([^)]*\))?(['"’”]?)((?:이라는|이라고|이란|으로|은|는|이|가|을|를|과|와|로|라는|라고|란)(?=[\s.,?!)'"”’]|$))?/g;
   const parts = str.split(/([.?!。\n]+)/);
 
-  return parts.map(seg => {
+  let result = parts.map(seg => {
     if (!seg || !/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(seg)) return seg;
     return seg.replace(origRe, (full, orig, br = "", pr = "", closeQ = "", josa = "", pos) => {
       const before = seg.slice(0, pos);
@@ -1045,14 +1219,23 @@ function formatInlineOrigWords(text, data = null) {
       return `${orig}[${pron}]${parenStr}${closeQ || ""}${finalJosa}`;
     });
   }).join("");
+
+  // '쉴라흐(שִׁלַּח[쉴라흐])'처럼 괄호 앞 한글이 발음과 중복되는 경우 'שִׁלַּח[쉴라흐]'로 정리
+  result = result.replace(
+    /([가-힣·-]+)\s*\(\s*((?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*))\[([^\]]+)\]\s*\)/g,
+    (full, ko, orig, pron) => (koPronSimilarity(ko, pron) >= 0.85 ? `${orig}[${pron}]` : full)
+  );
+
+  return result;
 }
 
 // AI 응답 저장 전 발음 필드 및 해설 문장 속 원어 표기 일관성 정규화
 function normalizeAiResult(mode, data, vObj) {
   if (!data || typeof data !== "object") return data;
+  const origVerse = vObj?.hebrew || "";
   if (mode === "paja") {
-    if (!/[가-힣]/.test(String(data.fullPronunciation || "")) && vObj?.hebrew) {
-      data.fullPronunciation = origToKoreanPron(vObj.hebrew);
+    if (!/[가-힣]/.test(String(data.fullPronunciation || "")) && origVerse) {
+      data.fullPronunciation = origToKoreanPron(origVerse);
     }
     if (Array.isArray(data.keyWords)) {
       data.keyWords.forEach(w => {
@@ -1060,11 +1243,11 @@ function normalizeAiResult(mode, data, vObj) {
       });
     }
     if (typeof data.coreMessage === "string") {
-      data.coreMessage = formatInlineOrigWords(data.coreMessage, data);
+      data.coreMessage = formatInlineOrigWords(data.coreMessage, data, origVerse);
     }
     if (Array.isArray(data.keyWords)) {
       data.keyWords.forEach(w => {
-        if (w && typeof w.desc === "string") w.desc = formatInlineOrigWords(w.desc, data);
+        if (w && typeof w.desc === "string") w.desc = formatInlineOrigWords(w.desc, data, origVerse);
       });
     }
   } else if (mode === "theology") {
@@ -1075,12 +1258,12 @@ function normalizeAiResult(mode, data, vObj) {
     }
     for (const field of ["intent", "context", "historicalContext", "application"]) {
       if (typeof data[field] === "string") {
-        data[field] = formatInlineOrigWords(data[field], data);
+        data[field] = formatInlineOrigWords(data[field], data, origVerse);
       }
     }
     if (Array.isArray(data.grammarWords)) {
       data.grammarWords.forEach(w => {
-        if (w && typeof w.desc === "string") w.desc = formatInlineOrigWords(w.desc, data);
+        if (w && typeof w.desc === "string") w.desc = formatInlineOrigWords(w.desc, data, origVerse);
       });
     }
   }
@@ -1403,7 +1586,7 @@ function renderPaja() {
           <span>원어로 보는 하나님의 핵심 메시지</span>
           <span class="tap-badge">${ICON_SPK} 이어 듣기</span>
         </h4>
-        <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.coreMessage, data)), `paja-${k}-msg`)}</p>
+        <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.coreMessage, data, v.hebrew)), `paja-${k}-msg`)}</p>
       </div>
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">구절·핵심 메시지·단어 카드를 탭하면 해당 카드부터 이어서 자동으로 들을 수 있습니다.</div>
       <div class="w-grid">
@@ -1427,7 +1610,7 @@ function renderPaja() {
                 </div>
               </div>` : ""}
             ${w.root ? `<div class="w-root">${escapeHtml(w.root)}</div>` : ""}
-            <div class="w-desc">${renderHlText(fixVerseParticles(formatInlineOrigWords(w.desc, data)), `paja-${k}-w${i}-d`)}</div>
+            <div class="w-desc">${renderHlText(fixVerseParticles(formatInlineOrigWords(w.desc, data, v.hebrew)), `paja-${k}-w${i}-d`)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -1500,18 +1683,18 @@ function renderTheo() {
   const data = getSaved("theology", v);
   if (data) {
     const appSec = data.application
-      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다"><h4><span>3. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4><p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.application, data)), `theo-${k}-s3`)}</p></div>`
+      ? `<div class="theo-sec tap-speak" id="theo-sec-3" data-tsec="3" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다"><h4><span>3. 개혁주의 신학적 관점</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4><p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.application, data, v.hebrew)), `theo-${k}-s3`)}</p></div>`
       : "";
     $("theoBody").innerHTML = `
       <div style="font-size:.76rem;color:var(--sub);margin-bottom:8px;">본문이나 주해 카드를 탭하면 해당 카드부터 이어서 자동으로 들을 수 있습니다.</div>
       <div class="theo-list">
         <div class="theo-sec tap-speak" id="theo-sec-0" data-tsec="0" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
           <h4><span>1. 쉬운 말로 풀어 보기</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
-          <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.intent, data)), `theo-${k}-s0`)}</p>
+          <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.intent, data, v.hebrew)), `theo-${k}-s0`)}</p>
         </div>
         <div class="theo-sec tap-speak" id="theo-sec-2" data-tsec="2" title="탭하면 이 항목부터 이어서 자동으로 들을 수 있습니다">
           <h4><span>2. 문맥에 따른 해석</span><span class="tap-badge">${ICON_SPK} 이어 듣기</span></h4>
-          <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.context || data.historicalContext || "", data)), `theo-${k}-s2`)}</p>
+          <p>${renderHlText(fixVerseParticles(formatInlineOrigWords(data.context || data.historicalContext || "", data, v.hebrew)), `theo-${k}-s2`)}</p>
         </div>
         ${appSec}
         <div class="basis-box" style="margin-top:0;">
@@ -1766,7 +1949,7 @@ function requestAi(mode, b, c, vObj, opts = {}) {
   const p = (async () => {
     let repairCorruptedR2 = false;
 
-    // 1) 일반 조회: R2 공유 캐시에서 먼저 가져오기 (HIT 시 Groq 호출 0건, 전 기기 동일 텍스트)
+    // 1) 일반 조회: R2 공유 캐시에서 먼저 가져오기 (HIT 시 AI 호출 0건, 전 기기 동일 텍스트)
     if (!force) {
       const shared = await fetchSharedAi(mode, b, c, vObj.verse);
       if (shared) {

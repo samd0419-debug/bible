@@ -434,6 +434,8 @@ function splitTts(text, lang) {
         const hasJosa = /^(?:에서|으로|께서|부터|까지|처럼|보다|[은는이가을를의에로와과도만])(?=\s|[.,?!'"”’]|$)/.test(after);
         return hasJosa ? `, ${inner.trim()}` : `, ${inner.trim()}, `;
       })
+          .replace(/([가-힣·-]+)\s*\[\s*\1\s*\]/g, "$1")
+          .replace(/[()\[\]]/g, " ")
       .replace(/[()\[\]]/g, " ")
       .replace(/\s+,/g, ",")
       .replace(/,\s*,+/g, ", ")
@@ -704,35 +706,54 @@ async function speakMixedKoHe(text, sid) {
 }
 
 // 해설 문장 안의 원어를 한국어 화자가 끊김(인터벌) 없이 한 호흡으로 읽을 수 있게 순수 한국어 발음으로 변환
+// 해설 문장 안의 원어를 한국어 화자가 끊김(인터벌) 없이 한 호흡으로 읽을 수 있게 순수 한국어 발음으로 변환
 function toKoreanSpokenOrig(text, data = null) {
   if (!text) return "";
+  const origVerse = typeof getVerse === "function" ? (getVerse()?.hebrew || "") : "";
   let spoken = typeof formatInlineOrigWords === "function"
-    ? formatInlineOrigWords(text, data)
+    ? formatInlineOrigWords(text, data, origVerse)
     : String(text);
 
-  // 1) 따옴표 안 '한국어 뜻(원어[한글 발음])' -> '한글 발음, 한국어 뜻'
+  const joinPronKo = (pron, ko) => {
+    const p = String(pron || "").trim();
+    const k = String(ko || "").trim();
+    if (!p) return k;
+    if (!k) return p;
+    const same = p.replace(/\s+/g, "") === k.replace(/\s+/g, "")
+      || (typeof koPronSimilarity === "function" && koPronSimilarity(p, k) >= 0.85);
+    return same ? p : `${p}, ${k}`;
+  };
+
+  // 1) 따옴표 안 '한국어 뜻(원어[한글 발음])' -> '한글 발음, 한국어 뜻' (중복 시 1회)
   spoken = spoken
     .replace(/([‘“'"])([^‘“'"()]{1,28}?)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)([’”'"])/g,
-      (_, q1, ko, pron, q2) => `${q1}${pron.trim()}, ${ko.trim()}${q2}`
+      (_, q1, ko, pron, q2) => `${q1}${joinPronKo(pron, ko)}${q2}`
     )
-    // 2) 일반 '한국어(원어[한글 발음])' -> '한글 발음, 한국어' (뒤 조사 보존)
+    // 2) 일반 '한국어(원어[한글 발음])' -> '한글 발음, 한국어' (중복 시 1회, 뒤 조사 보존)
     .replace(/([가-힣]+)\s*\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\[([^\]]+)\][^()]*\)/g,
-      (_, ko, pron) => `${pron.trim()}, ${ko.trim()}`
+      (_, ko, pron) => joinPronKo(pron, ko)
     )
-    // 3) '원어[한글 발음](한글 뜻)' -> '한글 발음, 한글 뜻'
+    // 3) '원어[한글 발음](한글 뜻)' -> '한글 발음, 한글 뜻' (중복 시 1회)
     .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]\s*\(([^()]+)\)/g,
-      (_, pron, ko) => `${pron.trim()}, ${ko.trim()}`
+      (_, pron, ko) => joinPronKo(pron, ko)
     )
-    // 4) '원어[한글 발음]' -> '한글 발음' (뒤에 뜻이 이어지는 문장에서 자연스럽게 한 호흡 연결)
+    // 4) '원어[한글 발음]' -> '한글 발음'
     .replace(/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\s\u05BE\u05C3]*\s*\[([^\]]+)\]/g,
       (_, pron) => pron.trim()
     )
     // 5) 괄호 안에 발음 없이 원어만 남은 경우 제거
     .replace(/\([^()]*[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF][^()]*\)/g, "")
-    // 6) 문장 속에 여전히 원어가 남아 있으면 한국어 발음으로 즉시 치환 (절대 he/el 원어민 TTS로 끊지 않음)
+    // 6) 문장 속에 여전히 원어가 남아 있으면 한국어 발음으로 즉시 치환
     .replace(/(?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*)/g,
       (m) => (typeof origToKoreanPron === "function" ? origToKoreanPron(m) : "")
     )
+    // 7) 원어 없이 '쉴라흐[쉴라흐]'처럼 한글 발음이 중복된 잔여 패턴 1회만 읽기
+    .replace(/([가-힣·-]+)\s*\[\s*([가-힣\s·-]+)\s*\]/g, (m, w1, w2) => {
+      const p1 = w1.trim(), p2 = w2.trim();
+      const same = p1.replace(/\s+/g, "") === p2.replace(/\s+/g, "")
+        || (typeof koPronSimilarity === "function" && koPronSimilarity(p1, p2) >= 0.72);
+      return same ? p2 : m;
+    })
     .replace(/\(\s*\)/g, "")
     .replace(/\s+/g, " ")
     .trim();
