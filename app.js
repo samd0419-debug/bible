@@ -1024,8 +1024,12 @@ function koPronSimilarity(a, b) {
   return 1 - dp[n] / maxLen;
 }
 
-function findOrigByKoreanPron(pron, hintMeaning, pronEntries, origTokens) {
+function findOrigByKoreanPron(pron, hintMeaning, pronEntries, origTokens, opts = {}) {
   if (!pron) return "";
+  const minCardScore = opts.minCardScore ?? 0.78;
+  const minTokenScore = opts.minTokenScore ?? 0.78;
+  const allowTokens = opts.allowTokens !== false;
+
   let bestOrig = "";
   let bestScore = 0;
 
@@ -1043,10 +1047,10 @@ function findOrigByKoreanPron(pron, hintMeaning, pronEntries, origTokens) {
       bestOrig = e.hebrew;
     }
   }
-  if (bestScore >= 0.78) return bestOrig;
+  if (bestScore >= minCardScore) return bestOrig;
 
   // 2순위: 현재 절의 히브리어/헬라어 원문 단어와 자동 발음 대조
-  if (origTokens.length) {
+  if (allowTokens && origTokens.length) {
     bestOrig = "";
     bestScore = 0;
     const isMulti = /\s/.test(pron.trim());
@@ -1061,16 +1065,25 @@ function findOrigByKoreanPron(pron, hintMeaning, pronEntries, origTokens) {
         }
       }
     }
-    if (bestScore >= 0.78) return bestOrig;
+    if (bestScore >= minTokenScore) return bestOrig;
   }
 
   return "";
 }
 
+const META_KO_WORDS = new Set([
+  "원어", "원문", "본문", "단어", "동사", "명사", "형용사", "부사", "전치사", "접속사",
+  "어근", "원형", "표현", "의미", "풀이", "해석", "분석", "발음", "문법", "성경", "말씀",
+  "구절", "문맥", "배경", "신학", "히브리어", "헬라어", "개역한글", "하나님", "여호와", "예수님", "성령님"
+]);
+
 function formatInlineOrigWords(text, data = null, origVerseText = "") {
   if (!text) return "";
   let str = String(text);
-  if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\[\(]/.test(str)) return str;
+  const hasCandidate =
+    /[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF\[\('"‘’“”]/.test(str) ||
+    /(?:히브리어|헬라어|원어|어근|원형)/.test(str);
+  if (!hasCandidate) return str;
 
   const wordMap = new Map();
   const pronEntries = [];
@@ -1155,6 +1168,82 @@ function formatInlineOrigWords(text, data = null, origVerseText = "") {
     });
   }
 
+  // 0-C단계: '나타타', ‘바라’처럼 따옴표 안에 한글 원어 발음만 단독 표기된 경우 원어 자동 복원
+  if ((pronEntries.length || origTokens.length) && /['"‘“]/.test(str)) {
+    const koQuoteRe = /‘([^‘’\n]+)’|“([^“”\n]+)”|'([^'\n]+)'|"([^"\n]+)"/g;
+    str = str.replace(koQuoteRe, (full, q1, q2, q3, q4, offset) => {
+      const inner = q1 ?? q2 ?? q3 ?? q4 ?? "";
+      const openQ = full[0];
+      const closeQ = full[full.length - 1];
+      const cleanKo = inner.trim();
+      if (!/^[가-힣][가-힣\s·-]{0,24}$/.test(cleanKo) || META_KO_WORDS.has(cleanKo)) return full;
+
+      const after = str.slice(offset + full.length);
+      if (/^\s*\[/.test(after)) return full;
+
+      const before = str.slice(Math.max(0, offset - 26), offset);
+      if (/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]\s*[\(\[]?\s*$/.test(before)) return full;
+
+      const hasOrigCue =
+        /(?:히브리어|헬라어|원어|어근|원형|단어|동사|명사|형용사|전치사|접속사|표현)\s*(?:인|는|은|의)?\s*$/.test(before) ||
+        /^\s*(?:라는|이라는|라고|이라고|이란|란)?\s*(?:원어|단어|동사|명사|어근|원형|표현)/.test(after);
+
+      if (cleanKo.length === 1) {
+        if (!hasOrigCue) return full;
+        const exact = pronEntries.find(e => e.pron === cleanKo);
+        return exact ? `${openQ}${exact.hebrew}[${cleanKo}]${closeQ}` : full;
+      }
+
+      if (!hasOrigCue) {
+        const isPlainMeaning = pronEntries.some(
+          e => e.meaning && e.pron !== cleanKo && hasMeaningInSentence(e.meaning, cleanKo)
+        );
+        if (isPlainMeaning) return full;
+      }
+
+      const nextParenMatch = after.match(/^\s*\(([^()]{1,30})\)/);
+      const hintMeaning = nextParenMatch ? nextParenMatch[1].trim() : "";
+
+      const foundOrig = findOrigByKoreanPron(cleanKo, hintMeaning, pronEntries, origTokens, {
+        minCardScore: hasOrigCue ? 0.78 : (cleanKo.length === 2 ? 0.90 : 0.85),
+        minTokenScore: hasOrigCue ? 0.80 : 0.92,
+        allowTokens: hasOrigCue || cleanKo.length >= 3
+      });
+
+      if (!foundOrig) return full;
+      return `${openQ}${foundOrig}[${cleanKo}]${closeQ}`;
+    });
+  }
+
+  // 0-D단계: 따옴표 없이 '히브리어 원어 나타타를', '원어 바라가'처럼 지시어 뒤 한글 발음만 적힌 경우 복원
+  if ((pronEntries.length || origTokens.length) && /(?:히브리어|헬라어|원어|어근|원형)/.test(str)) {
+    const koCueRe = /(히브리어\s*원어|헬라어\s*원어|히브리어|헬라어|원어인|원어|어근|원형)(\s+)([가-힣·-]{2,16})(?!\s*[\[\(])/g;
+    str = str.replace(koCueRe, (full, cue, sp, rawWord) => {
+      if (!META_KO_WORDS.has(rawWord)) {
+        const wholeOrig = findOrigByKoreanPron(rawWord, "", pronEntries, origTokens, {
+          minCardScore: 0.82,
+          minTokenScore: 0.84,
+          allowTokens: true
+        });
+        if (wholeOrig) return `${cue}${sp}${wholeOrig}[${rawWord}]`;
+      }
+
+      const jm = rawWord.match(/^([가-힣·-]{2,14}?)(이라는|이라고|이란|에서|으로|에게|께서|라는|라고|란|은|는|이|가|을|를|의|와|과|로|도|만)$/);
+      if (!jm) return full;
+      const stem = jm[1];
+      const josa = jm[2] || "";
+      if (!stem || META_KO_WORDS.has(stem)) return full;
+
+      const foundOrig = findOrigByKoreanPron(stem, "", pronEntries, origTokens, {
+        minCardScore: 0.80,
+        minTokenScore: 0.82,
+        allowTokens: true
+      });
+      if (!foundOrig) return full;
+      return `${cue}${sp}${foundOrig}[${stem}]${josa}`;
+    });
+  }
+
   if (!/[\u0590-\u05FF\u0370-\u03FF\u1F00-\u1FFF]/.test(str)) return str;
 
   const origRe = /((?:[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*)|(?:[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*))(\s*\[[^\]]*\])?(\s*\([^)]*\))?(['"’”]?)((?:이라는|이라고|이란|으로|은|는|이|가|을|를|과|와|로|라는|라고|란)(?=[\s.,?!)'"”’]|$))?/g;
@@ -1198,7 +1287,8 @@ function formatInlineOrigWords(text, data = null, origVerseText = "") {
 
       // 괄호 뜻이 아직 없고 단어 사전에 뜻이 있을 때, 문장 앞뒤에 뜻이 안 나오면 (한글 뜻) 자동 보충
       let addedMeaning = "";
-      if (!parenStr && info?.meaning) {
+      const hasFollowingParen = /^\s*\(/.test(seg.slice(pos + full.length));
+      if (!parenStr && !hasFollowingParen && info?.meaning) {
         const rest = seg.slice(0, pos) + " " + seg.slice(pos + full.length);
         if (!hasMeaningInSentence(rest, info.meaning)) {
           const sm = getShortMeaning(info.meaning);
