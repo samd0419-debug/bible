@@ -1,6 +1,6 @@
 // =============================================================================
-// map.js — 다바르 · 로고스 성경 역사 아틀라스 v4
-// (8대 시대 영토 · 12지파 · 출애굽/아브라함/포로귀환/바울 1~3차·로마압송 분리 · 뷰 유지 · 팝업 잘림 방지)
+// map.js — 다바르 · 로고스 성경 역사 아틀라스 v5
+// (1,189장 R2 장 단위 자동 매칭 · 8대 시대 영토 · 12지파 · 바울 1~3차/로마압송 분리 · 뷰 유지)
 // =============================================================================
 
 let bibleMap = null;
@@ -187,7 +187,7 @@ const PAUL_ROUTE_PLACES = {
     {
       name: "드로아", lat: 39.75, lng: 26.16, modernLocation: "튀르키예 북서부 트로아스",
       accuracy: "고고학 확인",
-      event: "밤중까지 강론하다 창에서 떨어진 청년 유두고를 살리신 곳",
+      event: "밤중까지 강론하다 창에서 떨어진 청년 유두고를 살린 곳",
       historicalBackground: "주일 첫날 떡을 떼며 예배한 초대교회 주일 예배의 소중한 기록이 담겨 있습니다.",
       persons: ["바울", "누가", "유두고"],
       verses: [{ label: "행 20:9", b: 44, c: 20, v: 9 }]
@@ -858,7 +858,133 @@ const HISTORICAL_ATLAS = {
 };
 
 // -----------------------------------------------------------------------------
-// 2. 유틸 (성경 권·장 → 시대 및 바울 차수 자동 매칭, 거리 계산, 스타일 주입)
+// 2. 장 단위 R2 지도 조회 · 캐시 · 관리자 재분석 연동 (ai-cache/map/{권}-{장}-0.json)
+// -----------------------------------------------------------------------------
+function hasSavedMapPlaces(data) {
+  return Boolean(data && Array.isArray(data.places) && data.places.length > 0);
+}
+
+function getSavedChapterMap(b = state.bookId, c = state.chapter) {
+  if (typeof getSaved !== "function") return null;
+  return getSaved("map", { verse: 0 }, b, c);
+}
+
+function makeChapterMapFallbackPrompt(b, c) {
+  const bObj = getBook(b);
+  const isNt = Number(b) >= 40;
+  const testLabel = isNt ? "신약" : "구약";
+  const ref = `${bObj.name} ${c}장`;
+  const list = chapterCache[`${b}-${c}`] || (state.bookId === Number(b) && state.chapter === Number(c) ? state.verses : []);
+  let chText = list.map((x) => `${x.verse}절: ${x.korean}`).join("\n");
+  if (chText.length > 11000) chText = chText.slice(0, 11000) + "\n...(이하 생략)";
+  const geoHint = isNt
+    ? "갈릴리·사마리아·유대·수리아·소아시아·마게도냐·아가야·로마 지역을 정확히 구분하세요."
+    : "요단강 동편(길르앗·암몬·모압·바산)과 서편(에브라임·유다·갈릴리)을 정확히 구분하세요.";
+
+  return `당신은 일반 성도가 ${testLabel} 성경의 지명·동선·역사적 배경을 지도와 함께 쉽게 이해하도록 돕는 성경 지리 교사입니다.
+
+대상 본문: ${ref}
+[현재 장 전체 본문 (개역한글 · 유일한 사실 기준)]
+${chText}
+
+[필수 원칙]
+1. 존댓말(하십시오체: ~합니다, ~입니다)로 통일하고, 주체 높임('께서', '-시-', '-셨-')은 오직 하나님·예수님·성령님께만 사용하세요.
+2. 인물·지명은 개역한글(KRV) 표준 명칭만 쓰고, [현재 장 전체 본문]의 사실에만 근거해 작성하세요.
+
+[출력 필드 규칙]
+- overview: 이 장의 지리적 무대와 사건 흐름을 존댓말 2~3문장으로 요약하세요.
+- hasDirectPlaces: 본문에 구체적인 지명·지역이 직접 등장하면 true, 시가·지혜서·서신서 등 직접 지명이 없으면 false로 적으세요.
+- places: 이 장과 직접 관련된 핵심 성경 지명 1~5곳을 사건·이동 순서대로 선별하세요. 직접 지명이 없는 장은 기록지·수신지 또는 역사적 무대 1~2곳을 안내하고 본문에 직접 지명이 없음을 밝혀 주세요.
+- lat, lng: 성경 지리학의 정확한 위도·경도 숫자 (${geoHint})
+
+순수 JSON으로만 응답하세요:
+{
+  "overview": "<이 장의 지리적 무대와 배경 요약 2~3문장>",
+  "hasDirectPlaces": true,
+  "places": [
+    {
+      "name": "<개역한글 지명>",
+      "modernLocation": "<오늘날 위치>",
+      "lat": 31.7767,
+      "lng": 35.2345,
+      "event": "<이곳에서 일어난 핵심 사건 1문장>",
+      "historicalBackground": "<당시의 역사적·지리적 배경 2~3문장>"
+    }
+  ]
+}`;
+}
+
+function requestChapterMap(b, c, force = false) {
+  const bn = Number(b), cn = Number(c);
+  const k = `${bn}-${cn}-0`;
+  const allowForce = Boolean(force && isAdmin);
+
+  if (!allowForce && inFlight.map.has(k)) return inFlight.map.get(k);
+
+  const p = (async () => {
+    // 1) 일반 조회: R2 장 단위 공유 캐시(ai-cache/map/{권}-{장}-0.json) 0.1초 즉시 조회
+    if (!allowForce && navigator.onLine && typeof fetchSharedAi === "function") {
+      const shared = await fetchSharedAi("map", bn, cn, 0);
+      if (shared && !(typeof isCorruptedAiResponse === "function" && isCorruptedAiResponse("map", shared))) {
+        if (typeof saveLocalAi === "function") saveLocalAi("map", bn, cn, 0, shared);
+        if (typeof syncedSharedKeys !== "undefined") syncedSharedKeys.add(`map:${k}`);
+        return shared;
+      }
+    }
+
+    // 2) 관리자 강제 재분석 또는 R2 미존재 비상 시에만 AI 생성 후 R2 저장
+    if (!navigator.onLine || typeof callAi !== "function") return null;
+    const res = await callAi(makeChapterMapFallbackPrompt(bn, cn));
+    if (!res || (typeof isCorruptedAiResponse === "function" && isCorruptedAiResponse("map", res))) {
+      throw new Error("지도 데이터를 올바르게 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+    let finalData = res;
+    if (typeof saveSharedAi === "function") {
+      try {
+        const savedRes = await saveSharedAi("map", bn, cn, 0, res, allowForce);
+        if (savedRes?.data && !(typeof isCorruptedAiResponse === "function" && isCorruptedAiResponse("map", savedRes.data))) {
+          finalData = savedRes.data;
+        }
+      } catch (e) {
+        console.warn("R2 chapter map save skipped:", e?.message || e);
+      }
+    }
+    if (typeof saveLocalAi === "function") saveLocalAi("map", bn, cn, 0, finalData);
+    if (typeof syncedSharedKeys !== "undefined") syncedSharedKeys.add(`map:${k}`);
+    return finalData;
+  })().finally(() => {
+    if (inFlight.map.get(k) === p) inFlight.map.delete(k);
+    if ($("mapModal")?.classList.contains("open") && state.bookId === bn && state.chapter === cn && mapViewMode === "passage") {
+      renderMapModal({ preserveView: false });
+    }
+  });
+
+  inFlight.map.set(k, p);
+  return p;
+}
+
+function syncSharedChapterMapInBg(b, c) {
+  const bn = Number(b), cn = Number(c);
+  if (!navigator.onLine || typeof fetchSharedAi !== "function") return;
+  const sk = `map:${bn}-${cn}-0`;
+  if (typeof syncedSharedKeys !== "undefined" && syncedSharedKeys.has(sk)) return;
+  if (typeof syncedSharedKeys !== "undefined") syncedSharedKeys.add(sk);
+
+  fetchSharedAi("map", bn, cn, 0).then((remote) => {
+    if (!remote || (typeof isCorruptedAiResponse === "function" && isCorruptedAiResponse("map", remote))) return;
+    const local = getSavedChapterMap(bn, cn);
+    const changed = !local || (remote._updatedAt && remote._updatedAt !== local._updatedAt);
+    if (changed) {
+      if (typeof saveLocalAi === "function") saveLocalAi("map", bn, cn, 0, remote);
+      if ($("mapModal")?.classList.contains("open") && state.bookId === bn && state.chapter === cn && mapViewMode === "passage") {
+        renderMapModal({ preserveView: false });
+      }
+    }
+  }).catch(() => {});
+}
+
+// -----------------------------------------------------------------------------
+// 3. 유틸 (성경 권·장 → 시대 및 바울 차수 자동 매칭, 거리 계산, 스타일 주입)
 // -----------------------------------------------------------------------------
 function resolvePeriodByChapter(bookId, chapter) {
   const b = Number(bookId);
@@ -1241,12 +1367,24 @@ function injectMapUpgradeStyles() {
       color: #0a0e14;
       margin-right: 4px;
     }
+    .map-era-hint-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+      font-size: 0.73rem;
+      color: var(--sub);
+    }
   `;
   document.head.appendChild(st);
 }
 
 // -----------------------------------------------------------------------------
-// 3. Leaflet 지도 초기화 & 배경 지도(고대 지형 / 현대 지도 / 위성) 전환
+// 4. Leaflet 지도 초기화 & 배경 지도(고대 지형 / 현대 지도 / 위성) 전환
 // -----------------------------------------------------------------------------
 function applyBasemap(mode) {
   mapBaseMode = mode || "ancient";
@@ -1440,7 +1578,7 @@ function resolvePlaceCoords(p) {
 }
 
 // -----------------------------------------------------------------------------
-// 4. 영토 · 12지파 · 방향 화살표 경로 · 마커 렌더링
+// 5. 영토 · 12지파 · 방향 화살표 경로 · 마커 렌더링
 // -----------------------------------------------------------------------------
 function addRouteWithArrows(coords, color, dash, tooltipText, targetLayer) {
   if (!Array.isArray(coords) || coords.length < 2 || !targetLayer) return;
@@ -1717,7 +1855,7 @@ function renderPlaceCards(places, opts = {}) {
 }
 
 // -----------------------------------------------------------------------------
-// 5. 모달 상단 시대 선택 바 · 레이어 필터 · 바울 차수 필터 UI
+// 6. 모달 상단 시대 선택 바 · 레이어 필터 · 바울 차수 필터 UI
 // -----------------------------------------------------------------------------
 function ensureMapToolbars() {
   injectMapUpgradeStyles();
@@ -1790,7 +1928,7 @@ function ensureMapToolbars() {
 }
 
 // -----------------------------------------------------------------------------
-// 6. 메인 모달 렌더링 & 이벤트 (preserveView 옵션으로 현재 지도 크기·위치 유지)
+// 7. 메인 모달 렌더링 & 이벤트 (preserveView 옵션으로 현재 지도 크기·위치 유지)
 // -----------------------------------------------------------------------------
 function renderPaulOrNtView(preserveView) {
   const paulPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "acts_paul");
@@ -1842,7 +1980,6 @@ function renderPaulOrNtView(preserveView) {
 
 function renderMapModal(opts = {}) {
   const preserveView = Boolean(opts && opts.preserveView);
-  const v = getVerse();
   const b = getBook();
   ensureMapToolbars();
 
@@ -1894,41 +2031,46 @@ function renderMapModal(opts = {}) {
     return;
   }
 
+  // 장 단위 본문 지도 (ai-cache/map/{권}-{장}-0.json)
   const curPeriod = resolvePeriodByChapter(state.bookId, state.chapter);
-  $("mapModalTitle").textContent = `${b.name} ${state.chapter}:${v ? v.verse : 1} 성경 지도 · 역사`;
-  if (!v) return;
-  const k = `${state.bookId}-${state.chapter}-${v.verse}`;
+  $("mapModalTitle").textContent = `${b.name} ${state.chapter}장 성경 지도 · 역사`;
+  const k = `${state.bookId}-${state.chapter}-0`;
   const loading = inFlight.map.has(k);
   $("btnReMap").disabled = loading;
   $("btnReMap").textContent = loading ? "분석 중..." : "다시 분석";
 
-  const data = getSaved("map", v);
+  const data = getSavedChapterMap(state.bookId, state.chapter);
   if (data) {
     const overviewTxt = typeof fixVerseParticles === "function" ? fixVerseParticles(data.overview) : data.overview;
+    const indirectNotice = data.hasDirectPlaces === false && curPeriod
+      ? `<div class="map-era-hint-row">
+           <span>이 장에는 직접 지명이 없어 배경 무대를 안내합니다.</span>
+           <button type="button" class="badge" data-theme-id="${escapeHtml(curPeriod.id)}" style="cursor:pointer;margin:0;">★ ${escapeHtml(curPeriod.shortTitle)} 지도 보기</button>
+         </div>`
+      : "";
     $("mapOverviewBox").innerHTML = data.overview ? `
       <div class="map-overview">
-        <h4>${escapeHtml(b.name)} ${state.chapter}장 ${v.verse}절 지리·역사 요약${curPeriod ? ` · ${escapeHtml(curPeriod.shortTitle)}` : ""}</h4>
+        <h4>${escapeHtml(b.name)} ${state.chapter}장 지리·역사 요약${curPeriod ? ` · ${escapeHtml(curPeriod.shortTitle)}` : ""}</h4>
         ${escapeHtml(overviewTxt)}
+        ${indirectNotice}
       </div>` : "";
     const places = Array.isArray(data.places) ? data.places : [];
-    const seq = places.length >= 2;
-    renderOverlaysForPeriod(curPeriod, places, null);
+    const seq = places.length >= 2 && data.hasDirectPlaces !== false;
+    renderOverlaysForPeriod(curPeriod, seq ? places : null, null);
     renderPlaceCards(places, { sequential: seq, color: "#2dd4bf" });
     plotPlacesOnMap(places, "#f59e0b", seq, preserveView);
   } else if (loading) {
-    $("mapOverviewBox").innerHTML = `<div class="empty-box"><span class="spin"></span>현재 본문에 등장하는 지역과 사건, 역사적 배경을 정리하고 있습니다...</div>`;
+    $("mapOverviewBox").innerHTML = `<div class="empty-box"><span class="spin"></span>${escapeHtml(b.name)} ${state.chapter}장의 지명과 동선, 역사적 배경을 불러오고 있습니다...</div>`;
     $("mapPlaceList").innerHTML = "";
     renderOverlaysForPeriod(curPeriod, null, null);
   } else {
     $("mapOverviewBox").innerHTML = isAdmin
-      ? `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 현재 본문의 지리·역사 배경을 확인해 보세요.</div>`
-      : `<div class="empty-box">현재 본문의 지리·역사 배경을 아직 불러오지 않았습니다.<br/><button class="btn-primary btn-blue" id="btnLoadMapOnce" style="margin-top:10px;">지리·역사 불러오기</button></div>`;
+      ? `<div class="empty-box">상단의 <strong>다시 분석</strong> 버튼을 눌러 현재 장의 지리·역사 배경을 확인해 보세요.</div>`
+      : `<div class="empty-box">현재 장의 지리·역사 배경을 아직 불러오지 않았습니다.<br/><button class="btn-primary btn-blue" id="btnLoadMapOnce" style="margin-top:10px;">지리·역사 불러오기</button></div>`;
     $("mapPlaceList").innerHTML = "";
     $("btnLoadMapOnce")?.addEventListener("click", async () => {
-      const curV = getVerse();
-      if (!curV || getSaved("map", curV)) return;
       try {
-        const p = requestAi("map", state.bookId, state.chapter, curV);
+        const p = requestChapterMap(state.bookId, state.chapter, false);
         renderMapModal();
         await p;
       } catch (err) { alert(err.message); }
@@ -1939,31 +2081,79 @@ function renderMapModal(opts = {}) {
 
 async function openMapModal() {
   $("mapModal").classList.add("open");
-  const matchedPeriod = resolvePeriodByChapter(state.bookId, state.chapter);
-  if (matchedPeriod) {
-    mapViewMode = `theme:${matchedPeriod.id}`;
-    mapLayers.tribes = Boolean(matchedPeriod.autoTribes);
-    activePaulFilter = matchedPeriod.id === "acts_paul"
-      ? resolvePaulFilterByChapter(state.bookId, state.chapter)
-      : "paul1";
-  } else {
-    mapViewMode = "passage";
+  const reqB = state.bookId;
+  const reqC = state.chapter;
+  const saved = getSavedChapterMap(reqB, reqC);
+  const matchedPeriod = resolvePeriodByChapter(reqB, reqC);
+
+  activePaulFilter = matchedPeriod && matchedPeriod.id === "acts_paul"
+    ? resolvePaulFilterByChapter(reqB, reqC)
+    : "paul1";
+  mapLayers.tribes = Boolean(matchedPeriod?.autoTribes);
+
+  const scrollBarsIntoView = () => {
+    setTimeout(() => {
+      const activeEra = document.querySelector("#mapThemeBar .map-era-btn.active");
+      activeEra?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
+      const activeSub = document.querySelector("#mapSubRouteBar .map-sub-chip.active");
+      activeSub?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
+    }, 80);
+  };
+
+  // 1) 로컬 캐시에 현재 장 지도가 이미 있는 경우 즉시 표시
+  if (saved) {
+    syncSharedChapterMapInBg(reqB, reqC);
+    if (saved.hasDirectPlaces !== false && hasSavedMapPlaces(saved)) {
+      mapViewMode = "passage";
+    } else if (matchedPeriod) {
+      mapViewMode = `theme:${matchedPeriod.id}`;
+    } else {
+      mapViewMode = "passage";
+    }
+    renderMapModal({ preserveView: false });
+    scrollBarsIntoView();
+    return;
   }
+
+  // 2) 오프라인이면 내장 시대 지도로 즉시 표시
+  if (!navigator.onLine) {
+    mapViewMode = matchedPeriod ? `theme:${matchedPeriod.id}` : "atlas";
+    renderMapModal({ preserveView: false });
+    scrollBarsIntoView();
+    return;
+  }
+
+  // 3) 온라인 최초 조회: R2 장 단위 캐시(ai-cache/map/{권}-{장}-0.json) 0.1초 자동 조회
+  mapViewMode = "passage";
+  const reqPromise = requestChapterMap(reqB, reqC, false);
   renderMapModal({ preserveView: false });
+  scrollBarsIntoView();
 
-  setTimeout(() => {
-    const activeEra = document.querySelector("#mapThemeBar .map-era-btn.active");
-    activeEra?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, 80);
+  try {
+    const remote = await reqPromise;
+    const stillSame =
+      $("mapModal")?.classList.contains("open") &&
+      mapViewMode === "passage" &&
+      state.bookId === reqB &&
+      state.chapter === reqC;
+    if (!stillSame) return;
 
-  if (mapViewMode === "passage") {
-    const v = getVerse();
-    if (v && !getSaved("map", v) && navigator.onLine) {
-      try {
-        const p = requestAi("map", state.bookId, state.chapter, v);
-        renderMapModal();
-        await p;
-      } catch {}
+    // 직접 지명이 없는 장(시편·잠언 등)이거나 데이터 없음 시 해당 시대 지도로 자동 연결
+    if ((!remote || remote.hasDirectPlaces === false || !hasSavedMapPlaces(remote)) && matchedPeriod) {
+      mapViewMode = `theme:${matchedPeriod.id}`;
+      renderMapModal({ preserveView: false });
+      scrollBarsIntoView();
+    }
+  } catch {
+    const stillSame =
+      $("mapModal")?.classList.contains("open") &&
+      mapViewMode === "passage" &&
+      state.bookId === reqB &&
+      state.chapter === reqC;
+    if (stillSame && matchedPeriod) {
+      mapViewMode = `theme:${matchedPeriod.id}`;
+      renderMapModal({ preserveView: false });
+      scrollBarsIntoView();
     }
   }
 }
@@ -1976,12 +2166,19 @@ function initMapEvents() {
   $("btnOpenMap").addEventListener("click", openMapModal);
   $("btnCloseMap").addEventListener("click", closeMapModal);
   $("mapModal").addEventListener("click", (e) => { if (e.target === $("mapModal")) closeMapModal(); });
-  $("btnMapPassage").addEventListener("click", () => { mapViewMode = "passage"; renderMapModal(); });
-  $("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; renderMapModal(); });
+
+  $("btnMapPassage").addEventListener("click", () => {
+    mapViewMode = "passage";
+    if (!getSavedChapterMap(state.bookId, state.chapter) && navigator.onLine) {
+      requestChapterMap(state.bookId, state.chapter, false).catch(() => {});
+    }
+    renderMapModal({ preserveView: false });
+  });
+  $("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; renderMapModal({ preserveView: false }); });
   $("btnMapNtAtlas")?.addEventListener("click", () => {
     mapViewMode = "nt_atlas";
     if (!activePaulFilter || activePaulFilter === "all") activePaulFilter = "paul1";
-    renderMapModal();
+    renderMapModal({ preserveView: false });
   });
 
   $("mapModal").addEventListener("click", (e) => {
@@ -2035,14 +2232,12 @@ function initMapEvents() {
   });
 
   $("btnReMap").addEventListener("click", async () => {
-    const v = getVerse();
-    if (!v) return;
-    if (!isAdmin && getSaved("map", v)) {
+    if (!isAdmin && getSavedChapterMap(state.bookId, state.chapter)) {
       alert("다시 분석 기능은 관리자만 사용할 수 있습니다.");
       return;
     }
     try {
-      const p = requestAi("map", state.bookId, state.chapter, v, { force: isAdmin });
+      const p = requestChapterMap(state.bookId, state.chapter, isAdmin);
       renderMapModal();
       await p;
     } catch (err) {
