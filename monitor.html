@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>다바르·로고스 TTS 캐싱 모니터</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 16px; display: flex; justify-content: space-between; align-items: center; }
+    .card { background: #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .label { font-size: 13px; color: #94a3b8; margin-bottom: 6px; }
+    .val { font-size: 26px; font-weight: 700; color: #38bdf8; }
+    .bar-bg { background: #334155; height: 12px; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { background: linear-gradient(90deg, #22c55e, #38bdf8); height: 100%; width: 0%; transition: width .4s; }
+    .bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #334155; text-align: left; }
+    th { color: #94a3b8; font-weight: 600; }
+    button { background: #38bdf8; color: #0f172a; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    input { background: #0f172a; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 8px; }
+    .login-box { max-width: 360px; margin: 100px auto; text-align: center; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #334155; color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="card login-box">
+    <h2 style="margin-top:0;">관리자 모니터링 로그인</h2>
+    <input id="adminKeyInput" type="password" placeholder="ADMIN_KEY 입력" style="width:100%; box-sizing:border-box; margin-bottom:12px;" />
+    <button onclick="login()" style="width:100%;">접속</button>
+    <p id="loginErr" style="color:#f87171; font-size:13px;"></p>
+  </div>
+
+  <div id="dashView" class="wrap" style="display:none;">
+    <h1>
+      <span>다바르·로고스 실시간 캐싱 모니터</span>
+      <button onclick="loadStats()">새로고침</button>
+    </h1>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">이번 달 한국어(Chirp3-HD) 신규 캐싱</div>
+        <div class="val" id="koChars">0자</div>
+        <div class="label" id="koMeta" style="margin-top:6px;">무료 한도 1,000,000자 중 0%</div>
+        <div class="bar-bg"><div id="koBar" class="bar-fill"></div></div>
+      </div>
+      <div class="card">
+        <div class="label">이번 달 원어(Standard) 신규 캐싱</div>
+        <div class="val" id="origChars" style="color:#a78bfa;">0자</div>
+        <div class="label" id="origMeta" style="margin-top:6px;">무료 한도 4,000,000자 중 0%</div>
+      </div>
+      <div class="card">
+        <div class="label">이번 달 초과 예상 비용 (Chirp3-HD)</div>
+        <div class="val" id="estCost" style="color:#4ade80;">0원</div>
+        <div class="label" style="margin-top:6px;">월 100만 자 초과분 × 42,000원 기준</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="label">영역별 신규 캐싱 (이번 달 글자 수)</div>
+        <canvas id="catChart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <div class="label">최근 14일 일별 신규 캐싱 추이</div>
+        <canvas id="dailyChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">사용자별 신규 캐싱 현황 (이번 달 상위 30명)</div>
+      <table>
+        <thead><tr><th>익명 기기 ID</th><th>지역</th><th>생성 청크</th><th>생성 글자 수</th><th>최근 활동</th></tr></thead>
+        <tbody id="userTable"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="label">최근 실시간 캐싱 로그 (최신 30건)</div>
+      <table>
+        <thead><tr><th>시간</th><th>영역</th><th>언어</th><th>글자 수</th><th>기기 ID</th><th>지역</th></tr></thead>
+        <tbody id="recentTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const PROXY = "https://davar-bible-proxy.samd0419.workers.dev";
+    const CAT_LABELS = { read: "통독", orig: "원어", core: "핵심메시지", theology: "정통주해", card: "단어카드", etc: "기타" };
+    let catChartObj = null, dailyChartObj = null;
+
+    function fmtTime(ms) {
+      return new Date(ms).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    async function login() {
+      const key = document.getElementById("adminKeyInput").value.trim();
+      if (!key) return;
+      sessionStorage.setItem("davar_monitor_key", key);
+      await loadStats();
+    }
+
+    async function loadStats() {
+      const key = sessionStorage.getItem("davar_monitor_key");
+      if (!key) return;
+      const res = await fetch(`${PROXY}/monitor-stats`, { headers: { "X-Admin-Key": key } });
+      if (!res.ok) {
+        document.getElementById("loginErr").textContent = "인증 실패: 비밀번호를 확인해 주세요.";
+        sessionStorage.removeItem("davar_monitor_key");
+        return;
+      }
+      const d = await res.json();
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("dashView").style.display = "block";
+
+      const koChars = d.monthlyKo?.chars || 0;
+      const koPct = Math.min(100, (koChars / 1000000) * 100);
+      document.getElementById("koChars").textContent = `${koChars.toLocaleString()}자 (${(d.monthlyKo?.cnt || 0).toLocaleString()}건)`;
+      document.getElementById("koMeta").textContent = `무료 한도 1,000,000자 중 ${koPct.toFixed(1)}% 사용`;
+      const bar = document.getElementById("koBar");
+      bar.style.width = `${koPct}%`;
+      bar.className = koPct >= 80 ? "bar-fill warn" : "bar-fill";
+
+      const origChars = d.monthlyOrig?.chars || 0;
+      document.getElementById("origChars").textContent = `${origChars.toLocaleString()}자`;
+      document.getElementById("origMeta").textContent = `무료 한도 4,000,000자 중 ${((origChars / 4000000) * 100).toFixed(1)}% 사용`;
+
+      const over = Math.max(0, koChars - 1000000);
+      document.getElementById("estCost").textContent = `${Math.round((over / 1000000) * 42000).toLocaleString()}원`;
+
+      // 영역별 그래프
+      if (catChartObj) catChartObj.destroy();
+      catChartObj = new Chart(document.getElementById("catChart"), {
+        type: "doughnut",
+        data: {
+          labels: d.byCat.map(x => CAT_LABELS[x.cat] || x.cat),
+          datasets: [{ data: d.byCat.map(x => x.chars), backgroundColor: ["#38bdf8", "#a78bfa", "#4ade80", "#facc15", "#fb7185", "#94a3b8"] }]
+        },
+        options: { plugins: { legend: { position: "bottom", labels: { color: "#e2e8f0" } } } }
+      });
+
+      // 일별 그래프
+      if (dailyChartObj) dailyChartObj.destroy();
+      dailyChartObj = new Chart(document.getElementById("dailyChart"), {
+        type: "bar",
+        data: {
+          labels: d.daily.map(x => x.day),
+          datasets: [{ label: "신규 글자 수", data: d.daily.map(x => x.chars), backgroundColor: "#38bdf8", borderRadius: 6 }]
+        },
+        options: { scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } }, plugins: { legend: { display: false } } }
+      });
+
+      // 사용자별 표
+      document.getElementById("userTable").innerHTML = d.byUser.map(u => `
+        <tr>
+          <td><code>${u.uid}</code></td>
+          <td>${u.region || "-"}</td>
+          <td>${u.cnt.toLocaleString()}건</td>
+          <td><b>${u.chars.toLocaleString()}자</b></td>
+          <td>${fmtTime(u.last_at)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">아직 기록이 없습니다.</td></tr>`;
+
+      // 최근 로그
+      document.getElementById("recentTable").innerHTML = d.recent.map(r => `
+        <tr>
+          <td>${fmtTime(r.created_at)}</td>
+          <td><span class="badge">${CAT_LABELS[r.cat] || r.cat}</span></td>
+          <td>${r.lang}</td>
+          <td>${r.chars}자</td>
+          <td><code>${r.uid}</code></td>
+          <td>${r.region || "-"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center;color:#94a3b8;">아직 기록이 없습니다.</td></tr>`;
+    }
+
+    if (sessionStorage.getItem("davar_monitor_key")) loadStats();
+  </script>
+</body>
+</html>
