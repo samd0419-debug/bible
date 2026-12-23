@@ -18,6 +18,20 @@ let chapterAlertResolver = null;
 let activeChunk = null;
 let ignorePauseUntil = 0;
 
+let currentTtsCat = "etc";
+function getMonitorUid() {
+  try {
+    let uid = localStorage.getItem("davar_anon_uid");
+    if (!uid) {
+      uid = "u_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("davar_anon_uid", uid);
+    }
+    return uid;
+  } catch {
+    return "anon";
+  }
+}
+
 function isNtBook(bookId = state.bookId) {
   return Number(bookId) >= 40;
 }
@@ -474,7 +488,8 @@ function playChunk(text, lang, sid, retry = 0) {
 
     // 구약 한국어는 기존 R2 캐시(Aoede 여성) 100% 적중 유지, 신약 한국어만 ?voice=male(Charon 남성) 적용
     const voiceQs = (lang === "ko" && isNtBook(state.bookId)) ? "&voice=male" : "";
-    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&q=${encodeURIComponent(text)}`;
+    const catParam = lang === "ko" ? currentTtsCat : "orig";
+    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&cat=${encodeURIComponent(catParam)}&uid=${encodeURIComponent(getMonitorUid())}&q=${encodeURIComponent(text)}`;
     let doneFlag = false;
     let watchTimer = null;
     let stallTimer = null;
@@ -891,6 +906,7 @@ async function speakCardItems(subLabel, items, cardEl = null) {
 }
 
 async function speakWord(w, cardEl = null) {
+  currentTtsCat = "card";
   await speakCardItems(
     `원어 '${w.pron}' 발음을 낭독하고 있습니다`,
     [
@@ -921,6 +937,7 @@ async function playLoop(mode, startV, startStep = null) {
       selectVerse(v.verse, !step, true);
 
       if (mode === "korean") {
+        currentTtsCat = "read";
         document.querySelectorAll(".v-item").forEach(el => el.classList.toggle("playing", Number(el.dataset.v) === v.verse));
         markReading($("v-" + v.verse));
 
@@ -948,6 +965,7 @@ async function playLoop(mode, startV, startStep = null) {
       }
       prefetchNext(mode, v.verse);
 
+      currentTtsCat = "read";
       // 특정 카드를 직접 탭해 시작한 경우에는 첫 구절 번호 안내를 생략하고 해당 카드부터 즉시 낭독
       if (!step) {
         const label = announceChapter ? `${getBook().name} ${state.chapter}장 ${v.verse}절.` : `${v.verse}절.`;
@@ -967,6 +985,7 @@ async function playLoop(mode, startV, startStep = null) {
         const origLang = getOrigLang(state.bookId);
         const origLabel = origLang === "el" ? "헬라어" : "히브리어";
         if (playVerse) {
+          currentTtsCat = "read";
           markReading($("pajaVerseBox") || document.querySelector("#panel-paja .hero"));
           $("pSub").textContent = `${v.verse}절 본문 · ${origLabel} 낭독 중`;
           await speak(v.korean, "ko", sid);
@@ -977,6 +996,7 @@ async function playLoop(mode, startV, startStep = null) {
           await sleep(200, sid);
         }
         if (playMsg && data?.coreMessage && state.session === sid) {
+          currentTtsCat = "core";
           markReading($("pajaMsgBox") || document.querySelector("#panel-paja .msg-box"));
           $("pSub").textContent = `${v.verse}절 원어 핵심 메시지`;
           await speak(data.coreMessage, "ko", sid, "ko-pron", data);
@@ -986,6 +1006,7 @@ async function playLoop(mode, startV, startStep = null) {
         const words = Array.isArray(data?.keyWords) ? data.keyWords : [];
         if (words.length && state.session === sid) {
           for (let wi = startWordIdx; wi < words.length; wi++) {
+            currentTtsCat = "card";
             if (state.session !== sid) break;
             const w = words[wi];
             const cardEl = document.querySelector(`#pajaBody .w-card[data-w="${wi}"]`);
@@ -1020,6 +1041,7 @@ async function playLoop(mode, startV, startStep = null) {
         }
 
         if (startOrder <= 0) {
+          currentTtsCat = "read";
           markReading($("theoVerseBox"));
           $("pSub").textContent = `${v.verse}절 성경 본문 낭독 중`;
           await speak(v.korean, "ko", sid);
@@ -1027,6 +1049,7 @@ async function playLoop(mode, startV, startStep = null) {
           await sleep(220, sid);
         }
         if (data && state.session === sid) {
+          currentTtsCat = "theology";
           if (startOrder <= 1 && data.intent && state.session === sid) {
             markReading($("theo-sec-0"));
             $("pSub").textContent = `${v.verse}절 1. 쉬운 말로 풀어 보기`;
@@ -1060,11 +1083,13 @@ async function playLoop(mode, startV, startStep = null) {
     const nextInfo = getNextChapterInfo(state.bookId, state.chapter);
     if (!nextInfo) {
       if (!isAdmin) {
+        currentTtsCat = "read";
         await speak(`${curBookName} ${curChNum}장 낭독을 마쳤습니다.`, "ko", sid);
       }
       break;
     }
     if (!isAdmin) {
+      currentTtsCat = "read";
       $("pSub").textContent = `${curBookName} ${curChNum}장 낭독을 마쳤습니다`;
       await speak(`${curBookName} ${curChNum}장 낭독을 마쳤습니다.`, "ko", sid);
       if (state.session !== sid) break;
