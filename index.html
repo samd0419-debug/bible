@@ -154,6 +154,7 @@
       </div>
       <div class="top-actions">
         <button class="btn-admin-badge" id="btnAdminBadge" title="관리자 모드 해제">관리자</button>
+        <button type="button" class="btn-primary btn-gold admin-only" id="btnOpenMonitor" onclick="openMonitorModal()" title="실시간 TTS 캐싱 모니터" style="padding:4px 8px;font-size:.74rem;">모니터</button>
         <button class="btn-guide" id="btnOpenGuide" title="사용 안내 보기" aria-label="사용 안내 보기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </button>
@@ -641,10 +642,11 @@
 
 <script src="./data.js?v=3"></script>
 <script src="./prompts.js?v=3"></script>
-<script src="./audio.js?v=7"></script>
+<script src="./audio.js?v=8"></script>
 <script src="./map.js?v=8"></script>
 <script src="./app.js?v=3"></script>
 <script src="./invite.js?v=12"></script>
 <script src="./feedback.js?v=2"></script>
+<script src="./monitor-modal.js?v=1"></script>
 </body>
 </html>
