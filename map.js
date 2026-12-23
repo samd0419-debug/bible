@@ -1,6 +1,6 @@
 // =============================================================================
-// map.js — 다바르 · 로고스 성경 역사 아틀라스 v5
-// (1,189장 R2 장 단위 자동 매칭 · 8대 시대 영토 · 12지파 · 바울 1~3차/로마압송 분리 · 뷰 유지)
+// map.js — 다바르 · 로고스 성경 역사 아틀라스 v6
+// (1,189장 R2 장 단위 자동 매칭 · 8대 시대 영토 · 12지파 · 예수님 4단계 동선 우선 배치 · 바울 분리 · 전체화면 지원)
 // =============================================================================
 
 let bibleMap = null;
@@ -20,8 +20,11 @@ let mapLayers = {
   routes: true,
   tribes: false
 };
-let activePaulFilter = "paul1"; // "paul1" | "paul2" | "paul3" | "paul4" | "gospels" | "all"
+let activePaulFilter = "gospels"; // "gospels" | "paul1" | "paul2" | "paul3" | "paul4" | "all"
+let activeJesusFilter = "jesus1"; // "jesus1" | "jesus2" | "jesus3" | "jesus4" | "all"
 let mapStyleInjected = false;
+let mapFullscreen = false;
+let mapFsCtrlBtn = null;
 
 // -----------------------------------------------------------------------------
 // 1. 내장 성경 역사 아틀라스 데이터 (AI 호출 0원 · 즉시 로딩)
@@ -41,6 +44,169 @@ const TWELVE_TRIBES = [
   { name: "유다", color: "#e2b07a", coords: [[31.78, 34.74], [31.76, 35.48], [31.02, 35.38], [31.08, 34.62]] },
   { name: "시므온", color: "#fb923c", coords: [[31.40, 34.63], [31.36, 35.02], [31.06, 34.99], [31.09, 34.58]] }
 ];
+
+const JESUS_ROUTE_PLACES = {
+  jesus1: [
+    {
+      name: "베들레헴", lat: 31.70, lng: 35.20, modernLocation: "예루살렘 남쪽 베들레헴",
+      accuracy: "고고학 확인",
+      event: "다윗의 동네 구유에서 탄생하시고 목자와 동방 박사들의 경배를 받으심",
+      historicalBackground: "미가 5장 2절의 예언대로 메시아 탄생의 무대가 된 유다 성읍입니다.",
+      persons: ["예수님", "마리아", "요셉"],
+      verses: [{ label: "마 2:1", b: 40, c: 2, v: 1 }, { label: "눅 2:11", b: 42, c: 2, v: 11 }]
+    },
+    {
+      name: "애굽 피난", lat: 30.13, lng: 31.31, modernLocation: "이집트 나일 삼각주(헬리오폴리스 일대)",
+      accuracy: "전통 추정",
+      event: "헤롯의 살해 위협을 피해 애굽으로 피신하셨다가 돌아오심",
+      historicalBackground: "호세아 11장 1절(“애굽에서 내 아들을 불렀다”)의 말씀을 이루신 여정입니다.",
+      persons: ["예수님", "요셉", "마리아"],
+      verses: [{ label: "마 2:14", b: 40, c: 2, v: 14 }]
+    },
+    {
+      name: "나사렛", lat: 32.70, lng: 35.30, modernLocation: "이스라엘 북부 나사렛",
+      accuracy: "고고학 확인",
+      event: "유년기와 청년기를 보내시며 지혜와 키가 자라신 고향",
+      historicalBackground: "갈릴리 남부 산지의 소박한 마을로, 훗날 회당에서 이사야 두루마리를 읽으셨습니다.",
+      persons: ["예수님", "마리아", "요셉"],
+      verses: [{ label: "눅 2:51", b: 42, c: 2, v: 51 }, { label: "눅 4:16", b: 42, c: 4, v: 16 }]
+    },
+    {
+      name: "요단강 세례터", lat: 31.84, lng: 35.55, modernLocation: "요단강 하류 카스르 엘 야후드(요단 건너편 베다니)",
+      accuracy: "유력 추정",
+      event: "세례 요한에게 세례를 받으시고 성령이 비둘기같이 임하심",
+      historicalBackground: "공생애의 공식적인 출발점이자, 이어서 유대 광야에서 40일간 시험을 이기셨습니다.",
+      persons: ["예수님", "세례 요한"],
+      verses: [{ label: "마 3:16", b: 40, c: 3, v: 16 }, { label: "요 1:28", b: 43, c: 1, v: 28 }]
+    },
+    {
+      name: "갈릴리 가나", lat: 32.75, lng: 35.34, modernLocation: "나사렛 북동쪽 카프르 칸나",
+      accuracy: "전통 추정",
+      event: "혼인 잔치에서 물로 포도주를 만드신 첫 번째 표적",
+      historicalBackground: "예수님의 영광을 처음 드러내시어 제자들이 그분을 믿게 된 갈릴리 마을입니다.",
+      persons: ["예수님", "마리아", "제자들"],
+      verses: [{ label: "요 2:1", b: 43, c: 2, v: 1 }, { label: "요 2:11", b: 43, c: 2, v: 11 }]
+    }
+  ],
+  jesus2: [
+    {
+      name: "나사렛", lat: 32.70, lng: 35.30, modernLocation: "이스라엘 북부 나사렛",
+      accuracy: "고고학 확인",
+      event: "회당에서 은혜의 해를 선포하신 뒤 갈릴리 사역을 본격적으로 시작하심",
+      historicalBackground: "고향에서 배척받으신 뒤 갈릴리 호수 북안 가버나움으로 사역 본부를 옮기셨습니다.",
+      persons: ["예수님"],
+      verses: [{ label: "눅 4:18", b: 42, c: 4, v: 18 }]
+    },
+    {
+      name: "가버나움", lat: 32.88, lng: 35.57, modernLocation: "갈릴리 호수 북서안 크파르 나훔",
+      accuracy: "고고학 확인",
+      event: "갈릴리 공생애의 중심 본부 · 베드로·안드레·마태를 부르시고 수많은 병자를 고치심",
+      historicalBackground: "회당 유적과 베드로 장모의 집 터가 남아 있는 갈릴리 호변의 교통 요충지입니다.",
+      persons: ["예수님", "베드로", "마태", "백부장"],
+      verses: [{ label: "마 4:13", b: 40, c: 4, v: 13 }, { label: "막 2:1", b: 41, c: 2, v: 1 }]
+    },
+    {
+      name: "갈릴리 호수 (팔복산·타브가)", lat: 32.87, lng: 35.55, modernLocation: "갈릴리 호수 북서쪽 언덕과 해변",
+      accuracy: "고고학 확인",
+      event: "산상수훈을 가르치시고 풍랑을 잠잠케 하시며 물 위를 걸으심",
+      historicalBackground: "호수 주변 언덕과 배 위에서 하나님 나라의 비유를 들려주셨습니다.",
+      persons: ["예수님", "열두 제자"],
+      verses: [{ label: "마 5:1", b: 40, c: 5, v: 1 }, { label: "막 4:39", b: 41, c: 4, v: 39 }]
+    },
+    {
+      name: "벳새다", lat: 32.91, lng: 35.63, modernLocation: "갈릴리 호수 북동쪽 벳새다 들판",
+      accuracy: "고고학 유력",
+      event: "보리떡 다섯 개와 물고기 두 마리로 오천 명을 먹이심(오병이어)",
+      historicalBackground: "베드로·안드레·빌립의 원래 고향이자 광야의 기적이 일어난 들판입니다.",
+      persons: ["예수님", "빌립", "안드레"],
+      verses: [{ label: "눅 9:10", b: 42, c: 9, v: 10 }, { label: "요 6:11", b: 43, c: 6, v: 11 }]
+    },
+    {
+      name: "가이사랴 빌립보", lat: 33.25, lng: 35.69, modernLocation: "골란 고원 북단 바니아스",
+      accuracy: "고고학 확인",
+      event: "베드로의 신앙고백(“주는 그리스도시요 살아 계신 하나님의 아들이시니이다”)",
+      historicalBackground: "이 고백 이후 예수님께서는 예루살렘에서의 고난과 부활을 처음 예고하셨습니다.",
+      persons: ["예수님", "베드로", "제자들"],
+      verses: [{ label: "마 16:16", b: 40, c: 16, v: 16 }]
+    }
+  ],
+  jesus3: [
+    {
+      name: "수가성 (사마리아)", lat: 32.21, lng: 35.28, modernLocation: "세겜 인근 야곱의 우물",
+      accuracy: "고고학 확인",
+      event: "사마리아 여인에게 영원히 목마르지 않는 생수와 영과 진리의 예배를 가르치심",
+      historicalBackground: "유대인들이 기피하던 사마리아를 친히 통과하시며 복음의 경계를 넓히셨습니다.",
+      persons: ["예수님", "사마리아 여인"],
+      verses: [{ label: "요 4:14", b: 43, c: 4, v: 14 }]
+    },
+    {
+      name: "예루살렘 (성전·베데스다)", lat: 31.78, lng: 35.23, modernLocation: "이스라엘 예루살렘 구시가지",
+      accuracy: "고고학 확인",
+      event: "절기마다 올라가시어 38년 된 병자와 나면서 맹인 된 자를 고치시고 진리를 선포하심",
+      historicalBackground: "초막절과 수전절에 “나는 세상의 빛이라”, “나는 선한 목자라”고 말씀하셨습니다.",
+      persons: ["예수님", "바리새인들"],
+      verses: [{ label: "요 5:8", b: 43, c: 5, v: 8 }, { label: "요 8:12", b: 43, c: 8, v: 12 }]
+    },
+    {
+      name: "베다니", lat: 31.77, lng: 35.26, modernLocation: "감람산 동쪽 기슭 알 에이자리야",
+      accuracy: "고고학 확인",
+      event: "죽은 지 나흘 된 나사로를 살리시며 “나는 부활이요 생명이니” 선포하심",
+      historicalBackground: "마르다·마리아·나사로의 집이 있던 마을로, 예루살렘 방문 시 머무시던 쉼터입니다.",
+      persons: ["예수님", "나사로", "마르다", "마리아"],
+      verses: [{ label: "요 11:25", b: 43, c: 11, v: 25 }, { label: "요 11:43", b: 43, c: 11, v: 43 }]
+    },
+    {
+      name: "여리고", lat: 31.87, lng: 35.44, modernLocation: "요단 계곡 서편 여리고",
+      accuracy: "고고학 확인",
+      event: "예루살렘으로 올라가는 마지막 길목에서 바디매오를 고치시고 삭개오의 집에 유하심",
+      historicalBackground: "요단 계곡에서 예루살렘 산지로 올라가기 직전의 마지막 오아시스 성읍입니다.",
+      persons: ["예수님", "삭개오", "바디매오"],
+      verses: [{ label: "눅 19:5", b: 42, c: 19, v: 5 }, { label: "막 10:46", b: 41, c: 10, v: 46 }]
+    }
+  ],
+  jesus4: [
+    {
+      name: "베다니 · 벳바게", lat: 31.77, lng: 35.26, modernLocation: "감람산 동편",
+      accuracy: "고고학 확인",
+      event: "마리아의 향유 옥합 헌신을 받으시고 나귀 새끼를 타고 예루살렘 입성을 시작하심",
+      historicalBackground: "고난 주간의 시작점이자 십자가 장사를 미리 준비하신 곳입니다.",
+      persons: ["예수님", "마리아", "제자들"],
+      verses: [{ label: "마 21:1", b: 40, c: 21, v: 1 }, { label: "요 12:3", b: 43, c: 12, v: 3 }]
+    },
+    {
+      name: "예루살렘 (다락방·겟세마네·골고다)", lat: 31.78, lng: 35.23, modernLocation: "이스라엘 예루살렘 구시가지",
+      accuracy: "고고학 확인",
+      event: "최후의 만찬, 겟세마네 기도, 골고다 십자가 대속과 사흘 만의 부활",
+      historicalBackground: "유월절 어린양으로 죽으시고 부활하시어 구속 사역을 완성하신 중심 도성입니다.",
+      persons: ["예수님", "열두 제자", "빌라도"],
+      verses: [{ label: "요 19:30", b: 43, c: 19, v: 30 }, { label: "눅 24:6", b: 42, c: 24, v: 6 }]
+    },
+    {
+      name: "엠마오", lat: 31.84, lng: 35.00, modernLocation: "예루살렘 서북쪽 약 11km 추정지",
+      accuracy: "전통 추정",
+      event: "부활하신 당일 낙심한 두 제자와 동행하시며 성경을 풀어 주시고 떡을 떼심",
+      historicalBackground: "제자들의 눈이 열려 부활하신 주님을 알아보고 다시 예루살렘으로 달려간 곳입니다.",
+      persons: ["예수님", "글로바"],
+      verses: [{ label: "눅 24:13", b: 42, c: 24, v: 13 }, { label: "눅 24:31", b: 42, c: 24, v: 31 }]
+    },
+    {
+      name: "갈릴리 호수 (디베랴)", lat: 32.87, lng: 35.55, modernLocation: "갈릴리 호수 북서안",
+      accuracy: "고고학 확인",
+      event: "부활 후 제자들에게 나타나 숯불에 생선을 구워 주시며 베드로의 사명을 회복시키심",
+      historicalBackground: "“네가 나를 사랑하느냐 · 내 양을 먹이라”고 부탁하신 회복의 해변입니다.",
+      persons: ["예수님", "베드로", "요한"],
+      verses: [{ label: "요 21:15", b: 43, c: 21, v: 15 }]
+    },
+    {
+      name: "감람산 (승천)", lat: 31.78, lng: 35.25, modernLocation: "예루살렘 동편 감람산 정상",
+      accuracy: "고고학 확인",
+      event: "성령의 권능과 땅 끝까지 증인이 될 사명을 주시고 하늘로 승천하심",
+      historicalBackground: "제자들이 축복을 받고 큰 기쁨으로 예루살렘에 돌아가 초대교회를 준비했습니다.",
+      persons: ["예수님", "열한 제자"],
+      verses: [{ label: "행 1:8", b: 44, c: 1, v: 8 }, { label: "눅 24:50", b: 42, c: 24, v: 50 }]
+    }
+  ]
+};
 
 const PAUL_ROUTE_PLACES = {
   paul1: [
@@ -732,11 +898,12 @@ const HISTORICAL_ATLAS = {
     },
     {
       id: "gospels",
-      shortTitle: "복음서 시대",
-      title: "복음서 시대 · 예수님의 사역과 로마 속주",
+      shortTitle: "예수님 동선",
+      title: "복음서 시대 · 예수님 생애와 공생애 동선",
       color: "#60a5fa",
       sequential: true,
-      summary: "로마 통치 아래 갈릴리·사마리아·유대·베뢰아·데가볼리로 나뉜 팔레스타인에서 예수님께서 탄생하시고 공생애와 십자가·부활을 이루신 무대입니다. (마태~요한복음)",
+      hasJesusFilters: true,
+      summary: "예수님의 탄생·세례부터 갈릴리 사역, 유대·사마리아, 고난·부활·승천까지 아래 단계 버튼으로 겹치지 않게 따라가 보실 수 있습니다. (마태~요한복음)",
       territories: [
         { name: "갈릴리", fill: "#2dd4bf", stroke: "#5eead4", coords: [[33.14, 35.08], [33.12, 35.62], [32.56, 35.56], [32.60, 35.06]] },
         { name: "사마리아", fill: "#fbbf24", stroke: "#fde047", coords: [[32.55, 34.92], [32.48, 35.54], [32.02, 35.50], [32.05, 34.86]] },
@@ -746,71 +913,31 @@ const HISTORICAL_ATLAS = {
       ],
       routes: [
         {
-          id: "jesus_ministry",
-          name: "예수님 주요 사역 무대 연결",
-          color: "#60a5fa",
-          dash: "6, 5",
-          coords: [[31.70, 35.20], [32.70, 35.30], [32.88, 35.57], [33.25, 35.69], [32.21, 35.28], [31.87, 35.44], [31.78, 35.23]]
+          id: "jesus1", label: "① 탄생·세례", color: "#f59e0b", dash: "7, 5",
+          name: "예수님 동선 ① 탄생 · 애굽 피난 · 세례 · 첫 표적",
+          summary: "베들레헴 탄생 후 애굽 피난과 나사렛 성장을 거쳐, 요단강에서 세례를 받으시고 갈릴리 가나에서 첫 표적을 행하신 여정입니다.",
+          coords: [[31.70, 35.20], [30.13, 31.31], [32.70, 35.30], [31.84, 35.55], [32.75, 35.34]]
+        },
+        {
+          id: "jesus2", label: "② 갈릴리 사역", color: "#2dd4bf", dash: "7, 5",
+          name: "예수님 동선 ② 갈릴리 공생애 · 가이사랴 빌립보",
+          summary: "가버나움을 본부로 갈릴리 호수 전역에서 산상수훈·오병이어를 행하시고, 최북단 가이사랴 빌립보에서 베드로의 신앙고백을 받으신 여정입니다.",
+          coords: [[32.70, 35.30], [32.88, 35.57], [32.87, 35.55], [32.91, 35.63], [33.25, 35.69]]
+        },
+        {
+          id: "jesus3", label: "③ 유대·사마리아", color: "#a78bfa", dash: "6, 5",
+          name: "예수님 동선 ③ 사마리아 · 예루살렘 · 베다니 · 여리고",
+          summary: "사마리아 수가성을 지나 예루살렘과 베다니(나사로 부활), 여리고(삭개오)를 거쳐 십자가의 길로 올라가신 여정입니다.",
+          coords: [[32.21, 35.28], [31.78, 35.23], [31.77, 35.26], [31.87, 35.44]]
+        },
+        {
+          id: "jesus4", label: "④ 고난·부활·승천", color: "#fb7185", dash: "4, 5",
+          name: "예수님 동선 ④ 예루살렘 입성 · 십자가 · 부활 · 승천",
+          summary: "베다니에서 예루살렘에 입성해 십자가와 부활을 이루시고, 엠마오와 갈릴리 호수에서 제자들을 회복시키신 뒤 감람산에서 승천하신 여정입니다.",
+          coords: [[31.77, 35.26], [31.78, 35.23], [31.84, 35.00], [32.87, 35.55], [31.78, 35.25]]
         }
       ],
-      places: [
-        {
-          name: "베들레헴", lat: 31.70, lng: 35.20, modernLocation: "예루살렘 남쪽 베들레헴",
-          accuracy: "고고학 확인",
-          event: "예수님께서 다윗의 동네 구유에서 탄생하시고 목자·박사들이 경배한 곳",
-          historicalBackground: "미가 5장 2절의 예언대로 메시아 탄생의 무대가 되었습니다.",
-          persons: ["예수님", "마리아", "요셉"],
-          verses: [{ label: "마 2:1", b: 40, c: 2, v: 1 }, { label: "눅 2:11", b: 42, c: 2, v: 11 }]
-        },
-        {
-          name: "나사렛", lat: 32.70, lng: 35.30, modernLocation: "이스라엘 북부 나사렛",
-          accuracy: "고고학 확인",
-          event: "예수님께서 성장하시고 회당에서 이사야 두루마리를 읽으신 고향",
-          historicalBackground: "갈릴리 남부 언덕 마을로, 당시 유대인들에게는 작고 소박한 고을로 여겨졌습니다.",
-          persons: ["예수님", "마리아", "요셉"],
-          verses: [{ label: "눅 4:16", b: 42, c: 4, v: 16 }]
-        },
-        {
-          name: "가버나움 (갈릴리 호수)", lat: 32.88, lng: 35.57, modernLocation: "갈릴리 호수 북서안 크파르 나훔",
-          accuracy: "고고학 확인",
-          event: "예수님 갈릴리 공생애의 본부, 베드로·안드레·마태를 부르신 어촌",
-          historicalBackground: "팔복산·오병이어·폭풍을 잠잠케 하신 기적이 모두 이 호수 주변에서 일어났습니다.",
-          persons: ["예수님", "베드로", "요한", "마태"],
-          verses: [{ label: "마 4:13", b: 40, c: 4, v: 13 }, { label: "막 2:1", b: 41, c: 2, v: 1 }]
-        },
-        {
-          name: "가이사랴 빌립보", lat: 33.25, lng: 35.69, modernLocation: "골란 고원 북단 바니아스",
-          accuracy: "고고학 확인",
-          event: "베드로가 ‘주는 그리스도시요 살아 계신 하나님의 아들이시니이다’ 고백한 곳",
-          historicalBackground: "헬몬산 기슭의 이방 신전 지대 앞에서 예수님의 정체성과 교회가 선포되었습니다.",
-          persons: ["예수님", "베드로"],
-          verses: [{ label: "마 16:16", b: 40, c: 16, v: 16 }]
-        },
-        {
-          name: "수가성 (사마리아)", lat: 32.21, lng: 35.28, modernLocation: "세겜 인근 야곱의 우물",
-          accuracy: "고고학 확인",
-          event: "예수님께서 사마리아 여인에게 영원히 목마르지 않는 생수를 말씀하신 곳",
-          historicalBackground: "유대인과 사마리아인의 장벽을 넘어 영과 진리의 예배를 가르치셨습니다.",
-          persons: ["예수님", "사마리아 여인"],
-          verses: [{ label: "요 4:14", b: 43, c: 4, v: 14 }]
-        },
-        {
-          name: "여리고", lat: 31.87, lng: 35.44, modernLocation: "요단 계곡 서편 여리고",
-          accuracy: "고고학 확인",
-          event: "예루살렘으로 올라가시는 길에 바디매오를 고치시고 삭개오를 만나신 곳",
-          historicalBackground: "갈릴리 순례객들이 베뢰아를 거쳐 예루살렘으로 올라갈 때 통과하던 마지막 관문입니다.",
-          persons: ["예수님", "삭개오", "바디매오"],
-          verses: [{ label: "눅 19:5", b: 42, c: 19, v: 5 }]
-        },
-        {
-          name: "예루살렘 · 감람산", lat: 31.78, lng: 35.23, modernLocation: "이스라엘 예루살렘 구시가지",
-          accuracy: "고고학 확인",
-          event: "최후의 만찬, 겟세마네 기도, 골고다 십자가, 부활과 승천이 일어난 구속의 중심",
-          historicalBackground: "유월절 어린양으로 오신 예수님께서 모든 구약 예언을 완성하신 도성입니다.",
-          persons: ["예수님", "열두 제자", "빌라도"],
-          verses: [{ label: "요 19:30", b: 43, c: 19, v: 30 }, { label: "눅 24:6", b: 42, c: 24, v: 6 }]
-        }
-      ]
+      places: []
     },
     {
       id: "acts_paul",
@@ -1001,6 +1128,30 @@ function resolvePeriodByChapter(bookId, chapter) {
   else if (b >= 40 && b <= 43) pid = "gospels";
   else if (b >= 44 && b <= 66) pid = "acts_paul";
   return HISTORICAL_ATLAS.periods.find((p) => p.id === pid) || null;
+}
+
+function resolveJesusFilterByChapter(bookId, chapter) {
+  const b = Number(bookId), c = Number(chapter) || 1;
+  if (b === 40) return c <= 4 ? "jesus1" : c <= 18 ? "jesus2" : c <= 20 ? "jesus3" : "jesus4";
+  if (b === 41) return c <= 1 ? "jesus1" : c <= 9 ? "jesus2" : c <= 10 ? "jesus3" : "jesus4";
+  if (b === 42) return c <= 4 ? "jesus1" : c <= 9 ? "jesus2" : c <= 19 ? "jesus3" : "jesus4";
+  if (b === 43) return c <= 2 ? "jesus1" : c === 6 ? "jesus2" : c <= 11 ? "jesus3" : "jesus4";
+  return "jesus1";
+}
+
+function getAllJesusPlacesMerged() {
+  const seen = new Set();
+  const merged = [];
+  ["jesus1", "jesus2", "jesus3", "jesus4"].forEach((rk) => {
+    (JESUS_ROUTE_PLACES[rk] || []).forEach((pl) => {
+      const key = `${pl.lat.toFixed(2)},${pl.lng.toFixed(2)}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(pl);
+      }
+    });
+  });
+  return merged;
 }
 
 function resolvePaulFilterByChapter(bookId, chapter) {
@@ -1379,6 +1530,90 @@ function injectMapUpgradeStyles() {
       font-size: 0.73rem;
       color: var(--sub);
     }
+
+    /* 지도 전체화면 버튼 (지도 우측 상단) & 전체화면 레이아웃 (iOS/안드로이드/PC 완벽 호환) */
+    .map-fs-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(18, 24, 33, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      border: 1px solid rgba(226, 176, 122, 0.48);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.1;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .map-fs-btn:hover {
+      background: rgba(30, 41, 59, 0.96);
+      border-color: #2dd4bf;
+      color: #2dd4bf;
+    }
+    .map-fs-btn.is-fs {
+      background: rgba(239, 68, 68, 0.9);
+      border-color: rgba(254, 202, 202, 0.75);
+      color: #fff;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+    }
+    .map-fs-btn.is-fs:hover {
+      background: rgba(220, 38, 38, 0.96);
+      color: #fff;
+    }
+    #mapModal.map-fullscreen {
+      padding: 0 !important;
+      z-index: 360;
+    }
+    #mapModal.map-fullscreen .map-modal-card {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100vh;
+      max-height: 100dvh;
+      border-radius: 0;
+      border: none;
+    }
+    #mapModal.map-fullscreen .modal-head {
+      display: none !important;
+    }
+    #mapModal.map-fullscreen .modal-body {
+      padding: 0 !important;
+      gap: 0 !important;
+      height: 100%;
+      overflow: hidden !important;
+    }
+    #mapModal.map-fullscreen .modal-body > :not(#bibleMapCanvas) {
+      display: none !important;
+    }
+    #mapModal.map-fullscreen #bibleMapCanvas {
+      flex: 1 1 auto;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+    #mapModal.map-fullscreen .leaflet-top {
+      top: env(safe-area-inset-top, 0px);
+    }
+    #mapModal.map-fullscreen .leaflet-bottom {
+      bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #mapModal.map-fullscreen .leaflet-popup-content-wrapper {
+      max-width: 280px;
+    }
+    #mapModal.map-fullscreen .leaflet-popup-content {
+      max-height: 220px;
+    }
   `;
   document.head.appendChild(st);
 }
@@ -1438,6 +1673,28 @@ function updateMapLegend() {
     parts.push(`<span><i class="bml-ref" style="background:#2dd4bf;border-color:#5eead4;"></i>12지파</span>`);
   }
   mapLegendCtrl._container.innerHTML = parts.join("");
+}
+
+function setMapFullscreen(on) {
+  mapFullscreen = Boolean(on);
+  const modal = $("mapModal");
+  if (modal) modal.classList.toggle("map-fullscreen", mapFullscreen);
+
+  if (mapFsCtrlBtn) {
+    mapFsCtrlBtn.classList.toggle("is-fs", mapFullscreen);
+    mapFsCtrlBtn.innerHTML = mapFullscreen
+      ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg><span>축소</span>`
+      : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span>전체화면</span>`;
+    mapFsCtrlBtn.title = mapFullscreen ? "지도 축소하기 (ESC)" : "지도 전체화면으로 보기";
+    mapFsCtrlBtn.setAttribute("aria-label", mapFsCtrlBtn.title);
+  }
+
+  if (bibleMap) {
+    const refresh = () => { if (bibleMap) bibleMap.invalidateSize(true); };
+    refresh();
+    setTimeout(refresh, 90);
+    setTimeout(refresh, 260);
+  }
 }
 
 function ensureLeafletMap() {
@@ -1549,6 +1806,23 @@ function ensureLeafletMap() {
     mapLegendCtrl = L.control({ position: "bottomright" });
     mapLegendCtrl.onAdd = () => L.DomUtil.create("div", "bible-map-legend");
     mapLegendCtrl.addTo(bibleMap);
+
+    const fsCtrl = L.control({ position: "topright" });
+    fsCtrl.onAdd = () => {
+      const btn = L.DomUtil.create("button", "map-fs-btn");
+      btn.type = "button";
+      L.DomEvent.disableClickPropagation(btn);
+      L.DomEvent.disableScrollPropagation(btn);
+      btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setMapFullscreen(!mapFullscreen);
+      });
+      mapFsCtrlBtn = btn;
+      setMapFullscreen(false);
+      return btn;
+    };
+    fsCtrl.addTo(bibleMap);
 
     applyBasemap(mapBaseMode);
     updateMapLegend();
@@ -1670,7 +1944,7 @@ function renderOverlaysForPeriod(period, passagePlaces = null, paulFilter = null
   if (mapLayers.routes) {
     if (period && Array.isArray(period.routes) && period.routes.length && !passagePlaces) {
       let targetRoutes = period.routes;
-      if (period.hasPaulFilters && paulFilter && paulFilter !== "all") {
+      if ((period.hasPaulFilters || period.hasJesusFilters) && paulFilter && paulFilter !== "all") {
         targetRoutes = period.routes.filter((r) => r.id === paulFilter);
       }
       targetRoutes.forEach((r) => {
@@ -1898,7 +2172,12 @@ function ensureMapToolbars() {
     </div>
   `;
 
-  // 3) 바울 전도여행 차수 분리 바
+  // 상단 신약 탭 라벨을 예수님 우선으로 표시
+  if ($("btnMapNtAtlas")) {
+    $("btnMapNtAtlas").textContent = "신약·예수님·바울";
+  }
+
+  // 3) 예수님 동선 · 바울 전도여행 차수 분리 바 (예수님이 항상 바울보다 먼저 표시)
   let subBar = $("mapSubRouteBar");
   if (!subBar) {
     subBar = document.createElement("div");
@@ -1906,45 +2185,103 @@ function ensureMapToolbars() {
     subBar.className = "map-subroute-bar";
     ctrlBar.insertAdjacentElement("afterend", subBar);
   }
+  let jesusStepBar = $("mapJesusStepBar");
+  if (!jesusStepBar) {
+    jesusStepBar = document.createElement("div");
+    jesusStepBar.id = "mapJesusStepBar";
+    jesusStepBar.className = "map-subroute-bar";
+    subBar.insertAdjacentElement("afterend", jesusStepBar);
+  }
+
   const paulPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "acts_paul");
+  const gospelPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "gospels");
   const showPaulSub = (mapViewMode === "theme:acts_paul" || mapViewMode === "nt_atlas") && paulPeriod;
-  subBar.classList.toggle("show", Boolean(showPaulSub));
+  const showJesusSub = mapViewMode === "theme:gospels" && gospelPeriod;
+  const showJesusStepUnderNt = mapViewMode === "nt_atlas" && activePaulFilter === "gospels" && gospelPeriod;
+
+  subBar.classList.toggle("show", Boolean(showPaulSub || showJesusSub));
   if (showPaulSub) {
-    const chips = paulPeriod.routes.map((r) =>
-      `<button type="button" class="map-sub-chip${activePaulFilter === r.id ? " active" : ""}" data-paul-route="${escapeHtml(r.id)}"><i class="map-sub-dot" style="background:${r.color};"></i>${escapeHtml(r.label)}</button>`
-    );
+    const chips = [];
     if (mapViewMode === "nt_atlas") {
       chips.push(
-        `<button type="button" class="map-sub-chip${activePaulFilter === "gospels" ? " active" : ""}" data-paul-route="gospels"><i class="map-sub-dot" style="background:#60a5fa;"></i>예수님 사역</button>`
+        `<button type="button" class="map-sub-chip${activePaulFilter === "gospels" ? " active" : ""}" data-paul-route="gospels"><i class="map-sub-dot" style="background:#60a5fa;"></i>예수님 동선</button>`
       );
     }
+    paulPeriod.routes.forEach((r) => {
+      chips.push(
+        `<button type="button" class="map-sub-chip${activePaulFilter === r.id ? " active" : ""}" data-paul-route="${escapeHtml(r.id)}"><i class="map-sub-dot" style="background:${r.color};"></i>${escapeHtml(r.label)}</button>`
+      );
+    });
     chips.push(
       `<button type="button" class="map-sub-chip${activePaulFilter === "all" ? " active" : ""}" data-paul-route="all">전체 비교</button>`
     );
     subBar.innerHTML = chips.join("");
+  } else if (showJesusSub) {
+    const chips = gospelPeriod.routes.map((r) =>
+      `<button type="button" class="map-sub-chip${activeJesusFilter === r.id ? " active" : ""}" data-jesus-route="${escapeHtml(r.id)}"><i class="map-sub-dot" style="background:${r.color};"></i>${escapeHtml(r.label)}</button>`
+    );
+    chips.push(
+      `<button type="button" class="map-sub-chip${activeJesusFilter === "all" ? " active" : ""}" data-jesus-route="all">전체 동선</button>`
+    );
+    subBar.innerHTML = chips.join("");
   } else {
     subBar.innerHTML = "";
+  }
+
+  jesusStepBar.classList.toggle("show", Boolean(showJesusStepUnderNt));
+  if (showJesusStepUnderNt) {
+    const jChips = gospelPeriod.routes.map((r) =>
+      `<button type="button" class="map-sub-chip${activeJesusFilter === r.id ? " active" : ""}" data-jesus-route="${escapeHtml(r.id)}"><i class="map-sub-dot" style="background:${r.color};"></i>${escapeHtml(r.label)}</button>`
+    );
+    jChips.push(
+      `<button type="button" class="map-sub-chip${activeJesusFilter === "all" ? " active" : ""}" data-jesus-route="all">전체 동선</button>`
+    );
+    jesusStepBar.innerHTML = jChips.join("");
+  } else {
+    jesusStepBar.innerHTML = "";
   }
 }
 
 // -----------------------------------------------------------------------------
 // 7. 메인 모달 렌더링 & 이벤트 (preserveView 옵션으로 현재 지도 크기·위치 유지)
 // -----------------------------------------------------------------------------
-function renderPaulOrNtView(preserveView) {
-  const paulPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "acts_paul");
+function renderJesusView(preserveView) {
   const gospelPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "gospels");
-  const filter = activePaulFilter || "paul1";
-
-  if (filter === "gospels" && gospelPeriod) {
-    $("mapModalTitle").textContent = "신약 · 예수님 공생애 사역 지도";
+  const filter = activeJesusFilter || "jesus1";
+  if (filter !== "all" && JESUS_ROUTE_PLACES[filter]) {
+    const routeObj = gospelPeriod.routes.find((r) => r.id === filter);
+    const places = JESUS_ROUTE_PLACES[filter];
+    const color = routeObj?.color || "#60a5fa";
+    $("mapModalTitle").textContent = `예수님 동선 · ${routeObj?.label || ""}`;
     $("mapOverviewBox").innerHTML = `
       <div class="map-overview">
-        <h4>${escapeHtml(gospelPeriod.title)}</h4>
-        ${escapeHtml(gospelPeriod.summary)}
+        <h4>${escapeHtml(routeObj?.name || gospelPeriod.title)}</h4>
+        ${escapeHtml(routeObj?.summary || gospelPeriod.summary)}
       </div>`;
-    renderOverlaysForPeriod(gospelPeriod, null, null);
-    renderPlaceCards(gospelPeriod.places, { sequential: true, color: gospelPeriod.color });
-    plotPlacesOnMap(gospelPeriod.places, gospelPeriod.color, true, preserveView);
+    renderOverlaysForPeriod(gospelPeriod, null, filter);
+    renderPlaceCards(places, { sequential: true, color });
+    plotPlacesOnMap(places, color, true, preserveView);
+    return;
+  }
+
+  $("mapModalTitle").textContent = "예수님 생애 · 공생애 전체 동선";
+  $("mapOverviewBox").innerHTML = `
+    <div class="map-overview">
+      <h4>예수님 전체 사역 동선 비교</h4>
+      위 단계 버튼(<strong>① 탄생·세례 · ② 갈릴리 사역 · ③ 유대·사마리아 · ④ 고난·부활·승천</strong>)을 누르면 해당 시기 동선만 순서 번호와 화살표로 보실 수 있습니다.
+    </div>`;
+  const allPlaces = getAllJesusPlacesMerged();
+  renderOverlaysForPeriod(gospelPeriod, null, "all");
+  renderPlaceCards(allPlaces, { sequential: false, color: "#60a5fa" });
+  plotPlacesOnMap(allPlaces, "#60a5fa", false, preserveView);
+}
+
+function renderPaulOrNtView(preserveView) {
+  const paulPeriod = HISTORICAL_ATLAS.periods.find((p) => p.id === "acts_paul");
+  const filter = activePaulFilter || (mapViewMode === "nt_atlas" ? "gospels" : "paul1");
+
+  if (filter === "gospels") {
+    renderJesusView(preserveView);
     return;
   }
 
@@ -1968,7 +2305,7 @@ function renderPaulOrNtView(preserveView) {
   $("mapOverviewBox").innerHTML = `
     <div class="map-overview">
       <h4>사도 바울 1~3차 전도여행 · 로마 압송 전체 비교</h4>
-      위 차수 버튼(<strong>1차 · 2차 · 3차 · 로마 압송</strong>)을 누르면 해당 여정만 순서 번호와 화살표로 깔끔하게 분리해 보실 수 있습니다.
+      위 차수 버튼(<strong>예수님 동선 · 1차 · 2차 · 3차 · 로마 압송</strong>)을 누르면 해당 여정만 순서 번호와 화살표로 깔끔하게 분리해 보실 수 있습니다.
     </div>`;
   const allPlaces = mapViewMode === "nt_atlas" && typeof NT_ATLAS !== "undefined" && NT_ATLAS.length
     ? NT_ATLAS
@@ -1994,6 +2331,11 @@ function renderMapModal(opts = {}) {
       ensureMapToolbars();
     }
     renderPaulOrNtView(preserveView);
+    return;
+  }
+
+  if (mapViewMode === "theme:gospels") {
+    renderJesusView(preserveView);
     return;
   }
 
@@ -2086,9 +2428,12 @@ async function openMapModal() {
   const saved = getSavedChapterMap(reqB, reqC);
   const matchedPeriod = resolvePeriodByChapter(reqB, reqC);
 
+  activeJesusFilter = matchedPeriod && matchedPeriod.id === "gospels"
+    ? resolveJesusFilterByChapter(reqB, reqC)
+    : "jesus1";
   activePaulFilter = matchedPeriod && matchedPeriod.id === "acts_paul"
     ? resolvePaulFilterByChapter(reqB, reqC)
-    : "paul1";
+    : "gospels";
   mapLayers.tribes = Boolean(matchedPeriod?.autoTribes);
 
   const scrollBarsIntoView = () => {
@@ -2097,6 +2442,8 @@ async function openMapModal() {
       activeEra?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
       const activeSub = document.querySelector("#mapSubRouteBar .map-sub-chip.active");
       activeSub?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
+      const activeJSub = document.querySelector("#mapJesusStepBar .map-sub-chip.active");
+      activeJSub?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
     }, 80);
   };
 
@@ -2159,10 +2506,16 @@ async function openMapModal() {
 }
 
 function closeMapModal() {
+  if (mapFullscreen) setMapFullscreen(false);
   $("mapModal").classList.remove("open");
 }
 
 function initMapEvents() {
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && mapFullscreen && $("mapModal")?.classList.contains("open")) {
+      setMapFullscreen(false);
+    }
+  });
   $("btnOpenMap").addEventListener("click", openMapModal);
   $("btnCloseMap").addEventListener("click", closeMapModal);
   $("mapModal").addEventListener("click", (e) => { if (e.target === $("mapModal")) closeMapModal(); });
@@ -2177,7 +2530,7 @@ function initMapEvents() {
   $("btnMapAtlas").addEventListener("click", () => { mapViewMode = "atlas"; renderMapModal({ preserveView: false }); });
   $("btnMapNtAtlas")?.addEventListener("click", () => {
     mapViewMode = "nt_atlas";
-    if (!activePaulFilter || activePaulFilter === "all") activePaulFilter = "paul1";
+    if (!activePaulFilter || activePaulFilter === "all") activePaulFilter = "gospels";
     renderMapModal({ preserveView: false });
   });
 
@@ -2189,7 +2542,9 @@ function initMapEvents() {
       mapViewMode = `theme:${pid}`;
       if (period && period.autoTribes) mapLayers.tribes = true;
       else if (pid !== "conquest") mapLayers.tribes = false;
-      if (pid === "acts_paul") {
+      if (pid === "gospels") {
+        activeJesusFilter = resolveJesusFilterByChapter(state.bookId, state.chapter);
+      } else if (pid === "acts_paul") {
         activePaulFilter = resolvePaulFilterByChapter(state.bookId, state.chapter);
       }
       renderMapModal({ preserveView: false });
@@ -2216,6 +2571,13 @@ function initMapEvents() {
     const paulBtn = e.target.closest("[data-paul-route]");
     if (paulBtn) {
       activePaulFilter = paulBtn.dataset.paulRoute || "all";
+      renderMapModal({ preserveView: false });
+      return;
+    }
+
+    const jesusBtn = e.target.closest("[data-jesus-route]");
+    if (jesusBtn) {
+      activeJesusFilter = jesusBtn.dataset.jesusRoute || "all";
       renderMapModal({ preserveView: false });
       return;
     }
