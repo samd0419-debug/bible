@@ -20,6 +20,89 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <link rel="stylesheet" href="./style.css?v=2" />
+  <style id="mobile-ui-patch">
+    /* 1. 상단 툴바: '모니터' 세로 줄바꿈 및 우측 '5.1%' 잘림 해결 */
+    .row-top-tools {
+      flex-wrap: wrap !important;
+      row-gap: 6px !important;
+    }
+    .top-actions {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 5px !important;
+      max-width: 100% !important;
+      overflow: visible !important;
+    }
+    @media (max-width: 640px) {
+      .top-actions {
+        justify-content: flex-start !important;
+      }
+    }
+    .top-actions > * {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+    #btnOpenMonitor {
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      width: auto !important;
+      min-width: fit-content !important;
+      padding: 5px 9px !important;
+      font-size: 12px !important;
+      line-height: 1.2 !important;
+    }
+    /* 2. 장·절 드롭다운 '10장'/'11장' 우측 잘림 해결 (iOS 기본 화살표 여백 제거) */
+    .nav-bar {
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    #selBook {
+      flex: 1 1 0 !important;
+      min-width: 70px !important;
+      max-width: none !important;
+      padding-left: 7px !important;
+      padding-right: 18px !important;
+      text-overflow: ellipsis !important;
+    }
+    #selChapter,
+    #selVerse {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      min-width: 66px !important;
+      max-width: none !important;
+      padding-left: 7px !important;
+      padding-right: 19px !important;
+      text-align: left !important;
+      box-sizing: border-box !important;
+    }
+    #selBook,
+    #selChapter,
+    #selVerse {
+      -webkit-appearance: none !important;
+      appearance: none !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%2394a3b8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 6px center !important;
+      background-size: 9px 5px !important;
+    }
+    @media (max-width: 390px) {
+      #selChapter,
+      #selVerse {
+        min-width: 62px !important;
+        padding-left: 6px !important;
+        padding-right: 17px !important;
+        font-size: 13px !important;
+      }
+      #selBook {
+        min-width: 64px !important;
+        font-size: 13px !important;
+      }
+    }
+  </style>
 </head>
 <body class="cover-open">
 
@@ -154,7 +237,7 @@
       </div>
       <div class="top-actions">
         <button class="btn-admin-badge" id="btnAdminBadge" title="관리자 모드 해제">관리자</button>
-        <button type="button" class="btn-primary btn-gold admin-only" id="btnOpenMonitor" onclick="openMonitorModal()" title="실시간 TTS 캐싱 모니터" style="padding:4px 8px;font-size:.74rem;">모니터</button>
+        <button type="button" class="btn-primary btn-gold admin-only" id="btnOpenMonitor" onclick="openMonitorModal()" title="실시간 TTS 캐싱 모니터" style="padding:5px 9px;font-size:12px;white-space:nowrap;flex-shrink:0;">모니터</button>
         <button class="btn-guide" id="btnOpenGuide" title="사용 안내 보기" aria-label="사용 안내 보기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </button>
@@ -644,9 +727,11 @@
 <script src="./prompts.js?v=3"></script>
 <script src="./audio.js?v=8"></script>
 <script src="./map.js?v=8"></script>
+<script src="./theology-map-link.js?v=1"></script>
 <script src="./app.js?v=3"></script>
 <script src="./invite.js?v=12"></script>
 <script src="./feedback.js?v=2"></script>
 <script src="./monitor-modal.js?v=3"></script>
+<script src="./service-notice.js?v=2"></script>
 </body>
 </html>
