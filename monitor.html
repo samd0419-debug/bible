@@ -453,6 +453,7 @@
       <button type="button" class="tab" data-pane="books">66권 진행률</button>
       <button type="button" class="tab" data-pane="plan">24개월 운영 계산</button>
       <button type="button" class="tab" data-pane="trend">일별 추이</button>
+      <button type="button" class="tab" data-pane="users">사용자 TOP 10</button>
     </div>
 
     <!-- 탭 1: 1번 장부 (Cloudflare 하루/한달 + Google 한달 리미트 현재 스코어) -->
@@ -725,6 +726,32 @@
       <div class="card">
         <div class="card-title"><span>이번 달 신규 TTS 글자 수 상위 성경 권</span></div>
         <div id="topBooksList" class="cat-list"></div>
+      </div>
+    </section>
+
+    <!-- 탭 6: 익명 사용자 TOP 10 (오늘 / 이번 달) -->
+    <section id="pane-users" class="pane">
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">
+          <span>오늘(KST) 익명 사용자 TOP 10</span>
+          <span class="badge blue" id="usersTodayBadge">0명</span>
+        </div>
+        <div class="sub" style="margin:0 0 10px;">
+          원본 IP는 저장하지 않고 6자리 익명 해시(#ID)로만 집계하며, R2 캐시 재생은 제외하고 신규 TTS·AI 생성 요청만 기록합니다.
+        </div>
+        <div id="topUsersTodayList" class="cat-list">
+          <div class="empty">오늘 집계된 신규 생성 사용자가 없습니다.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>이번 달(KST) 익명 사용자 TOP 10</span>
+          <span class="badge" id="usersMonthBadge">0명</span>
+        </div>
+        <div id="topUsersMonthList" class="cat-list">
+          <div class="empty">이번 달 집계된 신규 생성 사용자가 없습니다.</div>
+        </div>
       </div>
     </section>
   </div>
@@ -1034,6 +1061,7 @@
     renderDetails(s, inv);
     renderBooks(inv);
     renderTrend(s);
+    renderUsers(s);
     renderTimers();
     renderCreditMemo();
     renderPlan();
@@ -1231,6 +1259,49 @@
         </div>
       `).join("");
     }
+  }
+
+  function renderUsers(s) {
+    const renderList = (elId, badgeId, rows, emptyMsg) => {
+      const el = $(elId);
+      const badge = $(badgeId);
+      if (!el) return;
+      const list = Array.isArray(rows) ? rows : [];
+      if (badge) badge.textContent = `${list.length}명`;
+      if (!list.length) {
+        el.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+        return;
+      }
+      const maxChars = Math.max(1, ...list.map((r) => Number(r.tts_chars || 0)));
+      el.innerHTML = list.map((r, idx) => {
+        const chars = Number(r.tts_chars || 0);
+        const ttsCalls = Number(r.tts_calls || 0);
+        const aiCalls = Number(r.ai_calls || 0);
+        const pct = Math.min(100, (chars / maxChars) * 100);
+        const isMobile = String(r.device || "") === "Mobile";
+        const warnCls = chars >= 50000 ? "danger" : (chars >= 20000 ? "warn" : "");
+        return `
+          <div class="cat-row">
+            <div class="cat-head">
+              <span>
+                <span class="badge ${idx === 0 ? "warn" : "blue"}">${idx + 1}위</span>
+                <b>#${esc(r.user_hash || "??????")}</b>
+                <span class="badge">${esc(r.region || "Unknown")} · ${isMobile ? "모바일" : "PC"}</span>
+              </span>
+              <span style="color:${chars >= 50000 ? "var(--red)" : "var(--blue)"}">${fmt(chars)}자</span>
+            </div>
+            <div class="bar-bg sm"><div class="bar-fill ${warnCls}" style="width:${pct}%"></div></div>
+            <div class="cat-sub">
+              <span>TTS 신규 ${fmt(ttsCalls)}회 · AI 해설 ${fmt(aiCalls)}회</span>
+              <span>최근 ${esc(r.last_seen || "-")}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    renderList("topUsersTodayList", "usersTodayBadge", s?.topUsersToday, "오늘 신규 TTS·AI 생성 기록이 없습니다. (D1 user_usage_daily 테이블 생성 후 집계됩니다.)");
+    renderList("topUsersMonthList", "usersMonthBadge", s?.topUsersMonth, "이번 달 신규 TTS·AI 생성 기록이 없습니다.");
   }
 
   function renderPlan() {
