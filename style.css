@@ -2567,3 +2567,35 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
     padding-right: 14px;
   }
 }
+
+/* 관리자 모드: 통독 진행률(5.2%)을 위줄로 올리고 매뉴얼(?)을 맨 우측 끝에 배치 */
+@media (max-width: 700px) {
+  body.is-admin .row-top-tools {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  body.is-admin .top-brand {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  body.is-admin #btnOpenProg {
+    order: 2;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  body.is-admin .top-actions {
+    order: 3;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  body.is-admin #btnOpenGuide {
+    order: 99;
+    margin-left: auto !important;
+  }
+}
