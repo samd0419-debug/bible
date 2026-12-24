@@ -907,14 +907,29 @@ async function speakCardItems(subLabel, items, cardEl = null) {
   }
 }
 
+// 원어 칸(w.hebrew)에 실제 히브리어/헬라어 문자가 빠졌을 때 root에서 원어를 추출하거나 한글 발음으로 폴백
+function resolveWordOrigSpeech(w, origLang) {
+  const re = origLang === "el" ? /[\u0370-\u03FF\u1F00-\u1FFF]/ : /[\u0590-\u05FF]/;
+  if (w?.hebrew && re.test(w.hebrew)) return { text: w.hebrew, lang: origLang };
+  if (w?.root && re.test(w.root)) {
+    const m = w.root.match(origLang === "el"
+      ? /[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*/
+      : /[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*/);
+    if (m) return { text: m[0], lang: origLang };
+  }
+  const fallbackKo = (w?.pron || w?.hebrew || "").trim();
+  return fallbackKo ? { text: fallbackKo, lang: "ko" } : null;
+}
+
 async function speakWord(w, cardEl = null) {
   currentTtsCat = "card";
+  const origSpeech = resolveWordOrigSpeech(w, getOrigLang());
   await speakCardItems(
     `원어 '${w.pron}' 발음을 낭독하고 있습니다`,
     [
-      { text: w.hebrew, lang: getOrigLang(), pauseMs: 180 },
+      origSpeech ? { text: origSpeech.text, lang: origSpeech.lang, pauseMs: 180 } : null,
       { text: `${w.meaning}. ${w.desc}`, lang: "ko", hebMode: "skip-he" }
-    ],
+    ].filter(Boolean),
     cardEl
   );
 }
@@ -1013,10 +1028,11 @@ async function playLoop(mode, startV, startStep = null) {
             const w = words[wi];
             const cardEl = document.querySelector(`#pajaBody .w-card[data-w="${wi}"]`);
             markReading(cardEl);
-            const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
+           const koPron = typeof ensureKoreanPron === "function" ? ensureKoreanPron(w) : (w.pron || "");
             $("pSub").textContent = `${v.verse}절 원어 '${koPron || w.meaning || ""}' 풀이 중`;
-            if (w.hebrew) {
-              await speak(w.hebrew, origLang, sid);
+            const origSpeech = resolveWordOrigSpeech(w, origLang);
+            if (origSpeech) {
+              await speak(origSpeech.text, origSpeech.lang, sid);
               if (state.session !== sid) break;
               await sleep(160, sid);
             }
