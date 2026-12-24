@@ -2582,6 +2582,7 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
     min-width: 0 !important;
   }
   body.is-admin #btnOpenGuide {
+    display: inline-flex !important;
     order: 2 !important;
     margin-left: auto !important;
     flex-shrink: 0 !important;
@@ -2604,9 +2605,6 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
     padding: 4px 6px !important;
     font-size: 11px !important;
     flex-shrink: 0 !important;
-  }
-  body.is-admin .top-actions #btnOpenGuide {
-    display: none !important;
   }
   body.is-admin #btnOpenProg {
     order: 99 !important;
