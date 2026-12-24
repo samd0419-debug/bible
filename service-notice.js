@@ -21,8 +21,8 @@
   // - until 시각이 지나면 자동으로 숨겨지므로 깜빡하고 안 꺼도 안전합니다.
   // ---------------------------------------------------------------------------
   const MANUAL_NOTICE = {
-    active: true,
-    until: "2026-12-24T09:05:00+09:00",
+    active: false,
+    until: "",
     type: "daily_limit", // "daily_limit" | "monthly_tts" | "maintenance"
     title: "음성 · 해설 서버가 잠시 쉬어가고 있습니다",
     message:
