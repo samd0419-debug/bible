@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="./style.css?v=12" />
+  <link rel="stylesheet" href="./style.css?v=13" />
   <style id="mobile-ui-patch">
     /* 1. 상단 툴바: '모니터' 세로 줄바꿈 및 우측 '5.1%' 잘림 해결 */
     .row-top-tools {
@@ -230,31 +230,31 @@
   <div class="sticky-inner">
     <!-- 1줄: 다바르 홈 + 지도 · 형광펜 · 통독 기록 -->
     <div class="row-top-tools">
-  <div class="top-brand">
-    <button class="btn-home" id="btnShowCover" title="메인 화면 (길게 누르면 관리자 인증)"><span class="bh-ot">דָּבָר</span><span class="bh-dot">·</span><span class="bh-nt">Λόγος</span></button>
-    <span class="bible-now-label" id="stickyBibleLabel">창세기 1장</span>
-    <span class="pill" id="readCount"></span>
-  </div>
-  <button class="btn-guide" id="btnOpenGuide" title="사용 안내 보기" aria-label="사용 안내 보기">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-  </button>
-  <div class="top-actions">
-    <button class="btn-admin-badge" id="btnAdminBadge" title="관리자 모드 해제">관리자</button>
-    <button type="button" class="btn-primary btn-gold admin-only" id="btnOpenMonitor" onclick="openMonitorModal()" title="실시간 TTS 캐싱 모니터" style="padding:5px 9px;font-size:12px;white-space:nowrap;flex-shrink:0;">모니터</button>
-    <button class="btn-map" id="btnOpenMap" title="성경 지도와 역사적 배경">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
-      <span>지도</span>
-    </button>
-    <button class="btn-hl-toggle" id="btnHlMode" title="형광펜 밑줄 모드">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
-      <span>형광펜</span>
-    </button>
-    <button class="btn-prog" id="btnOpenProg" title="통독 기록 및 진행률">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span id="hdrProgPct">0%</span>
-    </button>
-  </div>
-</div>
+      <div class="top-brand">
+        <button class="btn-home" id="btnShowCover" title="메인 화면 (길게 누르면 관리자 인증)"><span class="bh-ot">דָּבָר</span><span class="bh-dot">·</span><span class="bh-nt">Λόγος</span></button>
+        <span class="bible-now-label" id="stickyBibleLabel">창세기 1장</span>
+        <span class="pill" id="readCount"></span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-admin-badge" id="btnAdminBadge" title="관리자 모드 해제">관리자</button>
+        <button type="button" class="btn-primary btn-gold admin-only" id="btnOpenMonitor" onclick="openMonitorModal()" title="실시간 TTS 캐싱 모니터" style="padding:5px 9px;font-size:12px;white-space:nowrap;flex-shrink:0;">모니터</button>
+        <button class="btn-map" id="btnOpenMap" title="성경 지도와 역사적 배경">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span>지도</span>
+        </button>
+        <button class="btn-hl-toggle" id="btnHlMode" title="형광펜 밑줄 모드">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          <span>형광펜</span>
+        </button>
+        <button class="btn-prog" id="btnOpenProg" title="통독 기록 및 진행률">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span id="hdrProgPct">0%</span>
+        </button>
+        <button class="btn-guide" id="btnOpenGuide" title="사용 안내 보기" aria-label="사용 안내 보기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+      </div>
+    </div>
 
     <!-- 2줄: 3단 메인 탭 (가로 한 줄 고정) -->
     <nav class="tabs" role="tablist">
