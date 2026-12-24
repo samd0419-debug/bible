@@ -339,6 +339,7 @@ function pausePlayback(reason = "일시정지되었습니다") {
   }
   ignorePauseUntil = Date.now() + 400;
   try { audio.pause(); } catch {}
+  try { window.speechSynthesis?.cancel(); } catch {}
 }
 
 function resumePlayback() {
@@ -380,6 +381,7 @@ function stopAudio() {
   if (prevChunk) prevChunk.abort();
   audio.onended = audio.onerror = audio.ontimeupdate = null;
   try { audio.pause(); } catch {}
+  try { window.speechSynthesis?.cancel(); } catch {}
   resumeQueue.splice(0).forEach(fn => fn());
   setPlayerUi("idle", "재생이 정지되었습니다");
   document.querySelectorAll(".v-item.playing").forEach(el => el.classList.remove("playing"));
@@ -483,6 +485,28 @@ function splitTts(text, lang) {
   return out;
 }
 
+// 95만 자 무료 한도 차단(503) 시 기기 내장 음성(Web Speech API)으로 자연스럽게 이어 읽기
+function speakWithDeviceTTS(text, lang, sid) {
+  return new Promise((resolve) => {
+    if (!text || state.session !== sid || !("speechSynthesis" in window)) return resolve();
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === "he" ? "he-IL" : (lang === "el" ? "el-GR" : "ko-KR");
+      u.rate = Math.min(2.0, Math.max(0.85, Number(state.speed) || 1.0));
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      u.onend = finish;
+      u.onerror = finish;
+      window.speechSynthesis.speak(u);
+      // 일부 모바일 브라우저에서 onend가 누락될 때를 대비한 안전 타이머
+      setTimeout(finish, Math.max(4000, text.length * 260));
+    } catch {
+      resolve();
+    }
+  });
+}
+
 function playChunk(text, lang, sid, retry = 0) {
   return new Promise(async (resolve) => {
     await waitPaused(sid);
@@ -581,7 +605,26 @@ function playChunk(text, lang, sid, retry = 0) {
         chunkCtrl.needsReload = true;
         return;
       }
-      audio.onended = audio.onerror = audio.ontimeupdate = null;
+     audio.onended = audio.onerror = audio.ontimeupdate = null;
+     try { audio.pause(); } catch {}
+     try { window.speechSynthesis?.cancel(); } catch {}
+
+      // ★ 95만 자 무료 한도 차단(503) 감지 시 즉시 기기 기본 음성으로 자동 전환
+      if (retry === 0 && state.session === sid && !state.paused && navigator.onLine) {
+        try {
+          const chk = await fetch(url);
+          if (chk.status === 503) {
+            doneFlag = true;
+            if (activeChunk === chunkCtrl) activeChunk = null;
+            if (state.session === sid) {
+              $("pSub").textContent = "무료 한도 보호 중 · 기기 기본 음성으로 이어 읽습니다";
+            }
+            await speakWithDeviceTTS(text, lang, sid);
+            return resolve();
+          }
+        } catch {}
+      }
+
       if (retry < 1 && state.session === sid && !state.paused && navigator.onLine) {
         await sleep(350, sid);
         if (!doneFlag && state.session === sid) {
