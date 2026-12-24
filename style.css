@@ -2568,7 +2568,7 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   }
 }
 
-/* 관리자 모드(모바일): 1줄 [로고·장·절 ... 제보함 · ?], 2줄 [관리자 · 선물 · 모니터 · 지도 · 형광펜 · 5.2%] */
+/* 관리자 모드(모바일): 1줄 [로고·장·절 ... 제보함 · ?], 2줄 [관리자 ~ 5.2% 좌우 폭 맞춤] */
 @media (max-width: 700px) {
   body.is-admin .row-top-tools {
     display: flex !important;
@@ -2586,16 +2586,17 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   body.is-admin .top-actions {
     display: contents !important;
   }
-  /* 2줄 기본값 (선물 등 동적 버튼 포함) */
+  /* 2줄 버튼 공통: 좌우 폭에 맞춰 자동 확장 + 크기 업 */
   body.is-admin .top-actions > * {
     order: 11 !important;
-    flex: 0 0 auto !important;
+    flex: 1 1 auto !important;
     width: auto !important;
-    padding: 4px 6px !important;
-    font-size: 11px !important;
+    padding: 6px 6px !important;
+    font-size: 12px !important;
+    justify-content: center !important;
     white-space: nowrap !important;
   }
-  /* 1줄 우측 끝: 제보함 + 물음표 */
+  /* 1줄 우측 끝: 제보함 + 물음표 (확장 제외) */
   body.is-admin .top-actions > [id*="feedback" i],
   body.is-admin .top-actions > [id*="report" i],
   body.is-admin .top-actions > [id*="fb" i],
@@ -2603,9 +2604,10 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   body.is-admin .top-actions > [class*="fb" i],
   body.is-admin .top-actions > [title*="제보"] {
     order: 2 !important;
+    flex: 0 0 auto !important;
     margin-left: auto !important;
-    padding: 4px 7px !important;
-    font-size: 11px !important;
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
   }
   body.is-admin #btnOpenGuide {
     order: 3 !important;
@@ -2627,7 +2629,7 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
   }
   /* 2줄 순서 고정 */
   body.is-admin .btn-admin-badge { order: 10 !important; }
-  body.is-admin #btnOpenMonitor  { order: 12 !important; padding: 4px 7px !important; }
+  body.is-admin #btnOpenMonitor  { order: 12 !important; padding: 6px 6px !important; font-size: 12px !important; }
   body.is-admin #btnOpenMap      { order: 13 !important; }
   body.is-admin #btnHlMode       { order: 14 !important; }
   body.is-admin #btnOpenProg     { order: 15 !important; }
