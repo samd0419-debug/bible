@@ -99,6 +99,42 @@
     return new RegExp(`(${sorted.map(escapeRegExp).join("|")})`, "g");
   }
 
+  // 인물명·지명이 겹치는 단어(하란, 유다, 에돔, 모압 등)가 인물로 쓰인 문맥 감지
+  const PERSON_AFTER_RE = /^(?:의\s*(?:아들|딸|아내|남편|아버지|아비|어머니|어미|형|형제|아우|동생|누이|자매|조카|손자|자손|후손|집안|가족|가문|죽음|사망|출생|생애)|(?:이|가|은|는|을|를)\s*(?:낳|죽|별세|결혼|장가|시집|태어났|말했|대답했|기도했)|(?:과|와)\s*(?:나홀|아브람|아브라함|롯|이삭|야곱|에서))/;
+  const PERSON_BEFORE_RE = /(?:아들|딸|아버지|아비|어머니|형제|형|아우|동생|남편|아내|장남|차남|막내|인물)\s*(?:인|였던|이었던)?\s*$/;
+  // 지명 자체가 일반 한국어 단어의 일부로 오탐되는 경우 방지 (예: '바보같은')
+  const NON_PLACE_WORD_AFTER_RE = /^(?:같|스럽|처럼|짓)/;
+
+  function isPersonOrNonPlaceContext(place, beforeText, afterText) {
+    const before = String(beforeText || "").trimEnd();
+    const after = String(afterText || "").trimStart();
+    if (place === "바보" && NON_PLACE_WORD_AFTER_RE.test(after)) return true;
+    if (PERSON_AFTER_RE.test(after)) return true;
+    if (PERSON_BEFORE_RE.test(before)) return true;
+    return false;
+  }
+
+  function getSurroundingContext(textNode, matchStart, matchEnd, rootEl) {
+    const block = textNode.parentElement?.closest("p, li, h1, h2, h3, h4, div") || rootEl;
+    let before = textNode.nodeValue.slice(0, matchStart);
+    let after = textNode.nodeValue.slice(matchEnd);
+
+    if (block) {
+      const w = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      w.currentNode = textNode;
+      let prev;
+      while (before.length < 24 && (prev = w.previousNode())) {
+        before = (prev.nodeValue || "") + before;
+      }
+      w.currentNode = textNode;
+      let next;
+      while (after.length < 28 && (next = w.nextNode())) {
+        after += next.nodeValue || "";
+      }
+    }
+    return { before, after };
+  }
+
   function shouldSkipNode(node) {
     let p = node.parentElement;
     while (p && p.id !== "theoBody") {
@@ -135,8 +171,13 @@
       const frag = document.createDocumentFragment();
       let lastIdx = 0;
       let match;
+      let replacedAny = false;
       while ((match = re.exec(text)) !== null) {
         const place = match[0];
+        const { before, after } = getSurroundingContext(textNode, match.index, match.index + place.length, body);
+        if (isPersonOrNonPlaceContext(place, before, after)) {
+          continue;
+        }
         if (match.index > lastIdx) {
           frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
         }
@@ -152,7 +193,9 @@
         });
         frag.appendChild(btn);
         lastIdx = match.index + place.length;
+        replacedAny = true;
       }
+      if (!replacedAny) continue;
       if (lastIdx < text.length) {
         frag.appendChild(document.createTextNode(text.slice(lastIdx)));
       }
@@ -213,8 +256,13 @@
     const re = buildRegex();
     if (!re) return "";
     re.lastIndex = 0;
-    const m = re.exec(text);
-    return m ? m[0] : "";
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const before = text.slice(Math.max(0, m.index - 24), m.index);
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
+      if (!isPersonOrNonPlaceContext(m[0], before, after)) return m[0];
+    }
+    return "";
   }
 
   function init() {
