@@ -23,6 +23,7 @@ const state = {
 // --- 관리자 모드 (URL ?admin=비밀번호 또는 커버 배지 5회 탭 / 로고 길게 누르기) ---
 function applyAdminUi() {
   document.body.classList.toggle("is-admin", isAdmin);
+  syncStickyHeaderOffset();
   if (state.verses.length) {
     renderPaja();
     renderTheo();
@@ -2790,11 +2791,19 @@ function initAdminEditEvents() {
   });
 }
 
+function syncStickyHeaderOffset() {
+  const h = document.querySelector(".sticky-top")?.offsetHeight || 118;
+  document.documentElement.style.setProperty("--sticky-top-h", `${h}px`);
+}
+window.addEventListener("load", syncStickyHeaderOffset);
+window.addEventListener("resize", syncStickyHeaderOffset);
+
 // 초기화
 initMapEvents();
 initGuideEvents();
 initAdminEditEvents();
 initAdminMode();
+syncStickyHeaderOffset();
 initPlaybackSpeed();
 applyFontStep();
 updateOnlineStatus();

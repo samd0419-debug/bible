@@ -2542,3 +2542,28 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
     height: 26px;
   }
 }
+/* 정통 주해·핵심 원어 상단(이전 절·다음 절 줄) 스크롤 고정 */
+#panel-paja .card-head,
+#panel-theology .card-head {
+  position: sticky;
+  top: var(--sticky-top-h, 118px);
+  z-index: 45;
+  background: var(--surface);
+  margin-left: -16px;
+  margin-right: -16px;
+  padding-left: 16px;
+  padding-right: 16px;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 700px) {
+  #panel-paja .card-head,
+  #panel-theology .card-head {
+    margin-left: -14px;
+    margin-right: -14px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
