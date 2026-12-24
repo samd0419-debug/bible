@@ -2577,26 +2577,45 @@ a.badge:hover { background: rgba(96,165,250,.26); color: #fff; border-color: var
     row-gap: 6px !important;
   }
   body.is-admin .top-brand {
+    order: 1 !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
     width: auto !important;
   }
-  body.is-admin .top-actions {
-    display: contents !important;
-  }
   body.is-admin #btnOpenGuide {
-    order: 1 !important;
+    order: 2 !important;
     margin-left: auto !important;
     flex-shrink: 0 !important;
   }
-  body.is-admin .btn-admin-badge { order: 10 !important; }
-  body.is-admin .top-actions > a,
-  body.is-admin .top-actions > button[id*="Invite"],
-  body.is-admin .top-actions > button[id*="Gift"] { order: 11 !important; }
-  body.is-admin #btnOpenMonitor { order: 12 !important; }
-  body.is-admin .top-actions > button[id*="Feedback"],
-  body.is-admin .top-actions > button[id*="Report"] { order: 13 !important; }
-  body.is-admin #btnOpenMap { order: 14 !important; }
-  body.is-admin #btnHlMode { order: 15 !important; }
-  body.is-admin #btnOpenProg { order: 16 !important; }
+  /* 1줄 끝에서 강제 줄바꿈을 만들어 2줄로 내림 */
+  body.is-admin .row-top-tools::after {
+    content: "" !important;
+    order: 3 !important;
+    flex-basis: 100% !important;
+    height: 0 !important;
+  }
+  body.is-admin .top-actions {
+    order: 4 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  body.is-admin .top-actions::-webkit-scrollbar {
+    display: none !important;
+  }
+  body.is-admin .top-actions #btnOpenGuide {
+    display: none !important;
+  }
+  body.is-admin .top-actions > * {
+    padding: 4px 6px !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+  }
+  body.is-admin #btnOpenProg {
+    order: 99 !important;
+  }
 }
