@@ -910,7 +910,7 @@ async function speakCardItems(subLabel, items, cardEl = null) {
 // 원어 칸(w.hebrew)에 실제 히브리어/헬라어 문자가 빠졌을 때 root에서 원어를 추출하거나 한글 발음으로 폴백
 function resolveWordOrigSpeech(w, origLang) {
   const re = origLang === "el" ? /[\u0370-\u03FF\u1F00-\u1FFF]/ : /[\u0590-\u05FF]/;
-  if (w?.hebrew && re.test(w.hebrew)) return { text: w.hebrew, lang: origLang };
+ if (w?.hebrew && re.test(w.hebrew) && !/[가-힣]/.test(w.hebrew)) return { text: w.hebrew, lang: origLang };
   if (w?.root && re.test(w.root)) {
     const m = w.root.match(origLang === "el"
       ? /[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*/
