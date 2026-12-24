@@ -442,6 +442,8 @@ function splitTts(text, lang) {
       .replace(/[~～]/g, "무엇")
       .replace(/뭍/g, "뭇")
       .replace(/\s*[·ㆍ∙・]\s*/g, ", ")
+          // 장로교 표기 기준: 음성 낭독에서 '침례'를 '세례'로 통일 (단, 고유명사 '침례교' 등 예외 필요 시 별도 분리)
+    .replace(/침례(?!교)/g, "세례")
       // 괄호 안 한글 보충 설명은 쉼표(,)처럼 한 템포 쉬고 읽기 (뒤에 조사가 바로 붙으면 닫는 쉼표 생략)
       .replace(/[（(]\s*([^()（）]*[가-힣][^()（）]*)\s*[）)]/g, (m, inner, offset, full) => {
         const after = full.slice(offset + m.length);
