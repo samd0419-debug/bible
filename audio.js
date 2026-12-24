@@ -907,15 +907,17 @@ async function speakCardItems(subLabel, items, cardEl = null) {
   }
 }
 
-// 원어 칸(w.hebrew)에 실제 히브리어/헬라어 문자가 빠졌을 때 root에서 원어를 추출하거나 한글 발음으로 폴백
+// 원어 칸(w.hebrew)이 한글로 깨졌을 때 형태소(parts)에서 원어를 복원하거나, 없으면 한글 발음(pron)으로 폴백
 function resolveWordOrigSpeech(w, origLang) {
   const re = origLang === "el" ? /[\u0370-\u03FF\u1F00-\u1FFF]/ : /[\u0590-\u05FF]/;
- if (w?.hebrew && re.test(w.hebrew) && !/[가-힣]/.test(w.hebrew)) return { text: w.hebrew, lang: origLang };
-  if (w?.root && re.test(w.root)) {
-    const m = w.root.match(origLang === "el"
-      ? /[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*/
-      : /[\u0590-\u05FF]+(?:[\s\u05BE\u05C3]+[\u0590-\u05FF]+)*/);
-    if (m) return { text: m[0], lang: origLang };
+  if (w?.hebrew && re.test(w.hebrew) && !/[가-힣]/.test(w.hebrew)) {
+    return { text: w.hebrew, lang: origLang };
+  }
+  if (Array.isArray(w?.parts) && w.parts.length) {
+    const joined = w.parts.map(p => String(p?.hebrew || "").trim()).join("");
+    if (joined && re.test(joined) && !/[가-힣]/.test(joined)) {
+      return { text: joined, lang: origLang };
+    }
   }
   const fallbackKo = (w?.pron || w?.hebrew || "").trim();
   return fallbackKo ? { text: fallbackKo, lang: "ko" } : null;
