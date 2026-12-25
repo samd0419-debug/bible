@@ -717,11 +717,28 @@
           <div class="bar-bg sm">
             <div class="bar-fill teal" id="rcR2Bar" style="width:66.7%;"></div>
           </div>
-          <div class="rc-r2-metrics">
+          
+<div class="rc-r2-metrics">
             <div><span>현재 월 R2 비용</span><strong id="rcR2CostNow" style="color:var(--green)">₩0</strong></div>
             <div><span>100% 완주 시 예상 용량</span><strong id="rcR2ProjGb">약 20.3 GB</strong></div>
             <div><span>완주 시 월 R2 예상 비용</span><strong id="rcR2ProjCost">약 ₩267 / 월</strong></div>
-            <div><span>현재 선불 잔액</span><strong id="rcCreditNow" style="color:var(--gold)">₩11,516</strong></div>
+            <div><span>현재 크레딧·선불 잔액</span><strong id="rcCreditNow" style="color:var(--gold)">₩0</strong></div>
+          </div>
+        </div>
+
+        <div class="rc-r2-box">
+          <div class="rc-r2-top">
+            <span>이번 달 TTS 사용 글자 / 매달 무료 100만 자</span>
+            <strong id="rcTtsUsageText">0자 / 1,000,000자</strong>
+          </div>
+          <div class="bar-bg sm">
+            <div class="bar-fill" id="rcTtsBar" style="width:0%;"></div>
+          </div>
+          <div class="rc-r2-metrics">
+            <div><span>매달 무료 100만 자 잔여</span><strong id="rcTtsFreeLeft" style="color:var(--teal)">1,000,000자</strong></div>
+            <div><span>이번 달 TTS 사용 글자</span><strong id="rcTtsUsedNow" style="color:var(--blue)">0자</strong></div>
+            <div><span>크레딧·선불 잔액 (메모)</span><strong id="rcCreditMemoNow" style="color:var(--gold)">₩0</strong></div>
+            <div><span>이번 달 초과 예상 비용</span><strong id="rcTtsOverCost" style="color:var(--green)">₩0</strong></div>
           </div>
         </div>
 
@@ -895,7 +912,10 @@
   function loadCreditMemo() {
     try {
       const m = JSON.parse(localStorage.getItem(CREDIT_STORE) || "null");
-      if (m?.amount !== undefined && m?.amount !== null) $("creditBaseInput").value = m.amount;
+      if (m?.amount !== undefined && m?.amount !== null) {
+        $("creditBaseInput").value = m.amount;
+        if ($("planCreditUse")) $("planCreditUse").value = m.amount;
+      }
       if (m?.exp) $("creditExpInput").value = m.exp;
     } catch {}
     renderCreditMemo();
@@ -1073,8 +1093,26 @@
     $("rcR2CostNow").textContent = `₩${fmt(nowCostKRW)}`;
     $("rcR2CostNow").style.color = nowCostKRW > 0 ? "var(--gold)" : "var(--green)";
     $("rcR2ProjGb").textContent = `약 ${projGB.toFixed(1)} GB`;
-    $("rcR2ProjCost").textContent = `약 ₩${fmt(projMonthlyCost)} / 월`;
+   $("rcR2ProjCost").textContent = `약 ₩${fmt(projMonthlyCost)} / 월`;
     $("rcCreditNow").textContent = `₩${fmt(creditNow)}`;
+
+    const koUsed = Number(s?.ko?.chars ?? s?.koChars ?? s?.totals?.ko?.chars ?? 0);
+    const koFreeLimit = Number(s?.ko?.freeLimit ?? 1000000);
+    const koFreeLeft = Math.max(0, koFreeLimit - koUsed);
+    const koOverCost = Math.round(Math.max(0, koUsed - koFreeLimit) / 1000000 * pricePerM);
+    const koUsedPct = Math.min(100, (koUsed / koFreeLimit) * 100);
+    if ($("rcTtsUsageText")) $("rcTtsUsageText").textContent = `${fmt(koUsed)}자 / ${fmt(koFreeLimit)}자 (${((koUsed / koFreeLimit) * 100).toFixed(1)}%)`;
+    if ($("rcTtsBar")) {
+      $("rcTtsBar").style.width = `${koUsedPct.toFixed(1)}%`;
+      $("rcTtsBar").className = "bar-fill " + (koUsed >= koFreeLimit ? "danger" : (koUsed >= koFreeLimit * 0.8 ? "warn" : ""));
+    }
+    if ($("rcTtsFreeLeft")) $("rcTtsFreeLeft").textContent = koFreeLeft > 0 ? `${fmt(koFreeLeft)}자` : "0자 (초과)";
+    if ($("rcTtsUsedNow")) $("rcTtsUsedNow").textContent = `${fmt(koUsed)}자`;
+    if ($("rcCreditMemoNow")) $("rcCreditMemoNow").textContent = `₩${fmt(creditNow)}`;
+    if ($("rcTtsOverCost")) {
+      $("rcTtsOverCost").textContent = `₩${fmt(koOverCost)}`;
+      $("rcTtsOverCost").style.color = koOverCost > 0 ? "var(--gold)" : "var(--green)";
+    }
 
     const badge = $("rcR2Badge");
     if (usedGB >= R2_FREE_GB) {
