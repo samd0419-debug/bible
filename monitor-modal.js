@@ -237,6 +237,16 @@
     return modal;
   }
 
+ const REOPEN_KEY = "davar_monitor_reopen_ts";
+  const REOPEN_TTL_MS = 15 * 60 * 1000; // 15분 이내 복귀 시 모니터 자동 복원
+
+  function markMonitorOpen(on) {
+    try {
+      if (on) localStorage.setItem(REOPEN_KEY, String(Date.now()));
+      else localStorage.removeItem(REOPEN_KEY);
+    } catch {}
+  }
+
   function openMonitorModal(adminKey) {
     if (typeof adminKey === "string" && adminKey.trim()) {
       saveStoredKey(adminKey);
@@ -248,6 +258,7 @@
 
     if (frame) frame.src = `${MONITOR_URL}?embed=1`;
     modal.style.display = "flex";
+    markMonitorOpen(true);
   }
 
   function closeMonitorModal() {
@@ -256,12 +267,37 @@
     if (frame) frame.src = "about:blank";
     if (modal) modal.style.display = "none";
     unlockBodyScroll();
+    markMonitorOpen(false);
+  }
+
+  // 외부 링크(R2·크레딧 등)로 나갈 때 시간 갱신
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      const modal = document.getElementById(MODAL_ID);
+      if (modal && modal.style.display === "flex") {
+        markMonitorOpen(true);
+      }
+    }
+  });
+
+  function initMonitorModal() {
+    bindMainAdminSync();
+    try {
+      const ts = Number(localStorage.getItem(REOPEN_KEY) || 0);
+      const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
+      if (ts && hasKey && Date.now() - ts < REOPEN_TTL_MS) {
+        if (typeof closeCover === "function") closeCover();
+        openMonitorModal();
+      } else if (ts) {
+        markMonitorOpen(false);
+      }
+    } catch {}
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindMainAdminSync);
+    document.addEventListener("DOMContentLoaded", initMonitorModal);
   } else {
-    bindMainAdminSync();
+    initMonitorModal();
   }
 
   window.openMonitorModal = openMonitorModal;
