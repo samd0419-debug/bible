@@ -482,15 +482,21 @@
         if (typeof window.saveProgress === "function") window.saveProgress();
         if (typeof window.updateProgressUi === "function") window.updateProgressUi();
       }
-      if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.freeHighlights === "object") {
-        freeHighlights = cloneObj(data.freeHighlights);
-        if (typeof window.saveHighlights === "function") window.saveHighlights();
-        if (typeof state !== "undefined" && Array.isArray(state.verses) && state.verses.length) {
-          if (typeof window.renderList === "function") window.renderList();
-          if (typeof window.renderPaja === "function") window.renderPaja();
-          if (typeof window.renderTheo === "function") window.renderTheo();
+      
+if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.freeHighlights === "object") {
+        const nextHlStr = JSON.stringify(data.freeHighlights);
+        const prevHlStr = JSON.stringify(freeHighlights);
+        if (nextHlStr !== prevHlStr) {
+          freeHighlights = cloneObj(data.freeHighlights);
+          if (typeof window.saveHighlights === "function") window.saveHighlights();
+          if (typeof state !== "undefined" && Array.isArray(state.verses) && state.verses.length) {
+            if (typeof window.renderList === "function") window.renderList();
+            if (typeof window.renderPaja === "function") window.renderPaja();
+            if (typeof window.renderTheo === "function") window.renderTheo();
+          }
         }
       }
+
       if (data.positions && typeof data.positions === "object") {
         const remoteTs = Number(data.positions.updatedAt || 0);
         const localTs = Number(localStorage.getItem(LS_POS_TS) || 0);
@@ -1259,10 +1265,11 @@
   async function checkInviteAccess() {
     const savedAdminPw = getSavedAdminPass();
     if (savedAdminPw) {
+      const appAlreadyAdmin = typeof isAdmin !== "undefined" && isAdmin;
       saveAdminPass(savedAdminPw, true);
       revealGiftButton();
       pullAndMergeSync(true);
-      checkAdminPassStatus(savedAdminPw).then((st) => {
+      if (!appAlreadyAdmin) checkAdminPassStatus(savedAdminPw).then((st) => {
         if (st === "invalid") {
           clearAdminPass(true);
           hideGiftButton();
