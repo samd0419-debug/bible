@@ -1,4 +1,4 @@
-const CACHE_NAME = "davar-logos-v79";
+const CACHE_NAME = "davar-logos-v80";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,12 @@ const ASSETS = [
   "./prompts.js",
   "./audio.js",
   "./map.js",
+  "./theology-map-link.js",
   "./app.js",
+  "./invite.js",
+  "./feedback.js",
+  "./monitor-modal.js",
+  "./service-notice.js",
   "./manifest.json",
   "./icon.png"
 ];
@@ -28,22 +33,47 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// 같은 출처 앱 파일은 네트워크 우선(업데이트 즉시 반영) -> 오프라인 시 캐시 폴백
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // 1) HTML 페이지(index.html)는 네트워크 우선 -> 업데이트 즉시 반영
+  const isHtml =
+    req.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith(".html");
+
+  if (isHtml) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // 2) JS · CSS · 이미지 등은 캐시 즉시 반환 + 백그라운드 최신화 (Stale-While-Revalidate)
   event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req))
+    caches.match(req).then((cached) => {
+      const networkFetch = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      return cached || networkFetch;
+    })
   );
 });

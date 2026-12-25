@@ -2421,8 +2421,33 @@ function renderMapModal(opts = {}) {
   }
 }
 
+let leafletLoadPromise = null;
+function loadLeafletAssets() {
+  if (typeof L !== "undefined") return Promise.resolve();
+  if (leafletLoadPromise) return leafletLoadPromise;
+  leafletLoadPromise = new Promise((resolve) => {
+    if (!document.getElementById("leafletCssLink")) {
+      const link = document.createElement("link");
+      link.id = "leafletCssLink";
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      link.crossOrigin = "";
+      document.head.appendChild(link);
+    }
+    const sc = document.createElement("script");
+    sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    sc.crossOrigin = "";
+    sc.onload = () => resolve();
+    sc.onerror = () => { leafletLoadPromise = null; resolve(); };
+    document.head.appendChild(sc);
+  });
+  return leafletLoadPromise;
+}
+
 async function openMapModal() {
   $("mapModal").classList.add("open");
+  await loadLeafletAssets();
+
   const reqB = state.bookId;
   const reqC = state.chapter;
   const saved = getSavedChapterMap(reqB, reqC);
