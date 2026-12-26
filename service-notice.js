@@ -1,12 +1,5 @@
 // =============================================================================
-// service-notice.js (v1) — 다바르·로고스 서비스 일시 제한 자동 감지 및 안내 배너
-//
-// [특징]
-// 1) 평상시 추가 서버 요청 0건 (Cloudflare Workers 무료 한도를 전혀 소진하지 않음)
-// 2) 앱이 프록시(davar-bible-proxy)를 호출할 때 실패(Error 1027/429/CORS 차단) 또는
-//    월간 무료 TTS 안전 차단(503 TTS_FREE_QUOTA_GUARD)을 자동 감지해 상단 배너 + 안내창 표시
-// 3) 매일 오전 9시(KST, UTC 자정) 자동 복구 카운트다운 표시 + 복구 감지 시 배너 자동 해제
-// 4) 수동 긴급 공지(MANUAL_NOTICE) 지원: 종료 시각(until)을 지정해 두면 자동 종료됨
+// service-notice.js (v2) — 다바르·로고스 서비스 일시 제한 자동 감지 및 안내 배너
 // =============================================================================
 
 (function () {
@@ -14,12 +7,6 @@
   const NOTICE_BAR_ID = "davarServiceNoticeBar";
   const NOTICE_MODAL_ID = "davarServiceNoticeModal";
 
-  // ---------------------------------------------------------------------------
-  // [선택] 수동 긴급 공지 설정
-  // - 자동 감지만 써도 음성/해설 연결 실패 시 바로 안내가 뜹니다.
-  // - 앱을 열자마자(재생 누르기 전에도) 공지를 띄우고 싶을 때만 active를 true로 바꾸세요.
-  // - until 시각이 지나면 자동으로 숨겨지므로 깜빡하고 안 꺼도 안전합니다.
-  // ---------------------------------------------------------------------------
   const MANUAL_NOTICE = {
     active: false,
     until: "",
@@ -32,13 +19,13 @@
 
   let consecutiveProxyFails = 0;
   let lastFailAt = 0;
-  let activeType = null; // "daily_limit" | "monthly_tts" | "maintenance" | null
+  let activeType = null;
   let modalShownForType = {};
   let countdownTimer = null;
+  let modalAutoCloseTimer = null;
 
   function getNextKst9AmInfo() {
     const now = new Date();
-    // UTC 00:00 === KST 09:00
     const nextUtc = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0)
     );
@@ -46,7 +33,6 @@
     const h = Math.floor(diffMs / 3600000);
     const m = Math.floor((diffMs % 3600000) / 60000);
 
-    // KST 기준 오늘인지 내일인지 계산
     const kstNow = new Date(now.getTime() + 9 * 3600000);
     const kstHour = kstNow.getUTCHours();
     const dayLabel = kstHour < 9 ? "오늘 오전 9시" : "내일 오전 9시";
@@ -83,7 +69,6 @@
       };
     }
 
-    // 기본: daily_limit (Cloudflare Workers 일일 한도 초과 / Error 1027)
     const { dayLabel, remainLabel } = getNextKst9AmInfo();
     return {
       badge: "일시 제한",
@@ -278,7 +263,107 @@
     return bar;
   }
 
-  
+  function closeModal() {
+    if (modalAutoCloseTimer) {
+      clearTimeout(modalAutoCloseTimer);
+      modalAutoCloseTimer = null;
+    }
+    const modal = document.getElementById(NOTICE_MODAL_ID);
+    if (modal) modal.style.display = "none";
+  }
+
+  function ensureModal() {
+    injectStyles();
+    let modal = document.getElementById(NOTICE_MODAL_ID);
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = NOTICE_MODAL_ID;
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.innerHTML = `
+      <div class="snm-card">
+        <span class="snm-tag" id="snmTag">서비스 안내</span>
+        <h2 class="snm-title" id="snmTitle"></h2>
+        <p class="snm-body" id="snmBody"></p>
+        <div class="snm-time" id="snmTime"></div>
+        <div class="snm-actions">
+          <button type="button" class="snm-btn" id="snmRetry">다시 확인</button>
+          <button type="button" class="snm-btn snm-btn-primary" id="snmClose">닫기 (5초 후 자동 닫힘)</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector("#snmClose").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+    modal.querySelector("#snmRetry").addEventListener("click", () => {
+      location.reload();
+    });
+    return modal;
+  }
+
+  function renderNotice(type, custom, showPopup) {
+    activeType = type;
+    const copy = getNoticeCopy(type, custom);
+
+    const bar = ensureBar();
+    bar.className = copy.tone === "info" ? "tone-info" : "";
+    bar.querySelector("#snBarBadge").textContent = copy.badge;
+    bar.querySelector("#snBarMsg").textContent = copy.barText;
+    bar.style.display = "flex";
+
+    const pSub = document.getElementById("pSub");
+    if (pSub && type === "daily_limit") {
+      const { dayLabel } = getNextKst9AmInfo();
+      if (pSub.textContent.includes("불안정") || pSub.textContent.includes("준비")) {
+        pSub.textContent = `일일 한도 도달 · ${dayLabel} 자동 복구 예정`;
+      }
+    }
+
+    if (showPopup && !modalShownForType[type]) {
+      modalShownForType[type] = true;
+      openModal(type, custom);
+    }
+
+    if (!countdownTimer) {
+      countdownTimer = setInterval(() => {
+        if (!activeType) return;
+        const c = getNoticeCopy(
+          activeType,
+          activeType === MANUAL_NOTICE.type && MANUAL_NOTICE.active ? MANUAL_NOTICE : null
+        );
+        const barMsg = document.getElementById("snBarMsg");
+        if (barMsg) barMsg.textContent = c.barText;
+        const mTime = document.getElementById("snmTime");
+        if (mTime) mTime.textContent = c.recoverText;
+      }, 60000);
+    }
+  }
+
+  function openModal(type, custom) {
+    const copy = getNoticeCopy(type, custom);
+    const modal = ensureModal();
+    modal.className = copy.tone === "info" ? "tone-info" : "";
+    modal.querySelector("#snmTag").textContent = copy.badge;
+    modal.querySelector("#snmTitle").textContent = copy.title;
+    modal.querySelector("#snmBody").textContent = copy.body;
+    modal.querySelector("#snmTime").textContent = copy.recoverText;
+    modal.style.display = "flex";
+
+    if (modalAutoCloseTimer) clearTimeout(modalAutoCloseTimer);
+    modalAutoCloseTimer = setTimeout(closeModal, 5000);
+  }
+
+  function clearNotice() {
+    consecutiveProxyFails = 0;
+    if (!activeType) return;
+    if (isManualNoticeActive() || activeType === "monthly_tts") return;
+    activeType = null;
+    const bar = document.getElementById(NOTICE_BAR_ID);
+    if (bar) bar.style.display = "none";
+    closeModal();
+  }
 
   function isManualNoticeActive() {
     if (!MANUAL_NOTICE.active) return false;
@@ -288,7 +373,7 @@
   }
 
   function registerProxyFailure(reasonType) {
-    if (navigator.onLine === false) return; // 기기 오프라인은 기존 #offlineBar가 담당
+    if (navigator.onLine === false) return;
     const now = Date.now();
     if (reasonType === "monthly_tts") {
       renderNotice("monthly_tts", null, true);
@@ -299,7 +384,6 @@
       renderNotice("daily_limit", null, true);
       return;
     }
-    // 25초 내 프록시 연속 2회 실패 시 일일 한도/서버 제한으로 판단
     if (now - lastFailAt > 25000) consecutiveProxyFails = 0;
     lastFailAt = now;
     consecutiveProxyFails++;
@@ -308,7 +392,6 @@
     }
   }
 
-  // 1) window.fetch 수동 감시 (추가 요청 0건)
   const origFetch = window.fetch ? window.fetch.bind(window) : null;
   if (origFetch) {
     window.fetch = async function (input, init) {
@@ -339,7 +422,6 @@
         }
         return resp;
       } catch (err) {
-        // Cloudflare Error 1027 HTML 응답은 CORS 헤더가 없어 브라우저에서 TypeError로 잡힘
         if (!err || err.name !== "AbortError") {
           registerProxyFailure("proxy_fail");
         }
@@ -348,7 +430,6 @@
     };
   }
 
-  // 2) HTMLAudioElement 재생 오류 수동 감시 (<audio src="https://davar-bible-proxy...">)
   document.addEventListener(
     "error",
     (ev) => {
@@ -362,7 +443,6 @@
     true
   );
 
-  // 3) Audio 재생 성공 시 자동 해제
   document.addEventListener(
     "playing",
     (ev) => {
@@ -388,7 +468,6 @@
     init();
   }
 
-  // 콘솔 테스트 및 외부 호출용
   window.showDavarServiceNotice = (type = "daily_limit") => renderNotice(type, null, true);
   window.clearDavarServiceNotice = clearNotice;
 })();
