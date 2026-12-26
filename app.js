@@ -1463,7 +1463,13 @@ async function fetchChapterViaR2Proxy(bookId, chapter) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 11000);
   try {
-    const r = await fetch(`${PROXY_URL}/bible-cache?b=${bookId}&c=${chapter}`, { signal: ctrl.signal });
+    
+
+const _un = isAdmin ? "관리자" : String(localStorage.getItem("davar_invite_name_v1") || "").trim();
+    const _unQs = _un ? `&un=${encodeURIComponent(_un)}` : "";
+    const r = await fetch(`${PROXY_URL}/bible-cache?b=${bookId}&c=${chapter}${_unQs}`, { signal: ctrl.signal });
+
+
     if (r.status === 429) return { status: "rate_limit" };
     if (!r.ok) return { status: "fallback" };
     const j = await r.json();
@@ -1627,7 +1633,7 @@ function selectVerse(vNum, scroll = false, skipAi = false) {
   savePos();
   const refLabel = `${getBook().name} ${state.chapter}장 ${state.verse}절`;
   $("pTitle").textContent = refLabel;
-  $("coverCtaText").innerHTML = `이어서 묵상해 보세요<br/><span style="display:block;font-size:0.86em;font-weight:600;margin-top:2px;">(${refLabel})</span>`;
+  $("coverCtaText").innerHTML = `이어서 묵상하기<br/><span style="display:block;font-size:0.84em;font-weight:600;opacity:0.85;margin-top:3px;">${refLabel}</span>`;
 
   document.querySelectorAll(".v-item").forEach(el => {
     el.classList.toggle("selected", Number(el.dataset.v) === state.verse);
