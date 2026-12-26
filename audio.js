@@ -224,6 +224,13 @@ function unlockAudio() {
   try {
     // 메인 audio.src를 덮어쓰지 않고 무음 bgAudio로만 iOS/모바일 오디오 세션을 잠금 해제
     bgAudio.play().then(() => { if (!state.playing || state.paused) bgAudio.pause(); }).catch(() => { audioUnlocked = false; });
+    // 아이폰 사파리에서 기기 기본 음성(speechSynthesis)이 차단되지 않도록 미리 잠금 해제
+    if ("speechSynthesis" in window) {
+      const unlockU = new SpeechSynthesisUtterance(" ");
+      unlockU.volume = 0;
+      unlockU.lang = "ko-KR";
+      window.speechSynthesis.speak(unlockU);
+    }
   } catch { audioUnlocked = false; }
 }
 
@@ -486,23 +493,54 @@ function splitTts(text, lang) {
 }
 
 // 95만 자 무료 한도 차단(503) 시 기기 내장 음성(Web Speech API)으로 자연스럽게 이어 읽기
+let activeUtterance = null;
 function speakWithDeviceTTS(text, lang, sid) {
   return new Promise((resolve) => {
     if (!text || state.session !== sid || !("speechSynthesis" in window)) return resolve();
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang === "he" ? "he-IL" : (lang === "el" ? "el-GR" : "ko-KR");
-      u.rate = Math.min(2.0, Math.max(0.85, Number(state.speed) || 1.0));
-      let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
-      u.onend = finish;
-      u.onerror = finish;
-      window.speechSynthesis.speak(u);
-      // 일부 모바일 브라우저에서 onend가 누락될 때를 대비한 안전 타이머
-      setTimeout(finish, Math.max(4000, text.length * 260));
-    } catch {
+    const synth = window.speechSynthesis;
+    let done = false;
+    let guardTimer = null;
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      activeUtterance = null;
       resolve();
+    };
+
+    const startSpeak = () => {
+      if (done || state.session !== sid || state.paused) return finish();
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        const targetLang = lang === "he" ? "he-IL" : (lang === "el" ? "el-GR" : "ko-KR");
+        u.lang = targetLang;
+        u.rate = Math.min(2.0, Math.max(0.85, Number(state.speed) || 1.0));
+
+        const voices = synth.getVoices ? synth.getVoices() : [];
+        const matched = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+        if (matched) u.voice = matched;
+
+        u.onend = finish;
+        u.onerror = finish;
+        activeUtterance = u; // 크롬 메모리 자동 해제(중간 끊김) 방지
+        if (synth.paused) synth.resume();
+        synth.speak(u);
+        guardTimer = setTimeout(finish, Math.max(6000, text.length * 320));
+      } catch {
+        finish();
+      }
+    };
+
+    try {
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        setTimeout(startSpeak, 60); // 크롬 cancel 직후 speak 씹힘 방지
+      } else {
+        startSpeak();
+      }
+    } catch {
+      finish();
     }
   });
 }
