@@ -518,7 +518,9 @@ function speakWithDeviceTTS(text, lang, sid) {
         u.rate = Math.min(2.0, Math.max(0.85, Number(state.speed) || 1.0));
 
         const voices = synth.getVoices ? synth.getVoices() : [];
-        const matched = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+        const prefix = targetLang.slice(0, 2).toLowerCase();
+        const matched = voices.find((v) => v.localService && v.lang && v.lang.toLowerCase().startsWith(prefix))
+          || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
         if (matched) u.voice = matched;
 
         u.onend = finish;
@@ -556,6 +558,7 @@ function playChunk(text, lang, sid, retry = 0) {
     const unQs = (typeof window.getDavarUserName === "function" && window.getDavarUserName()) ? `&un=${encodeURIComponent(window.getDavarUserName())}` : "";
     const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}`;
     let doneFlag = false;
+    let errHandling = false;
     let watchTimer = null;
     let stallTimer = null;
     let lastProgressTime = -1;
@@ -637,16 +640,17 @@ function playChunk(text, lang, sid, retry = 0) {
       }
     };
 
-    const handleErr = async (err) => {
-      if (doneFlag) return;
+   const handleErr = async (err) => {
+      if (doneFlag || errHandling) return;
+      errHandling = true;
       clearWatch();
       if (state.paused && state.session === sid) {
+        errHandling = false;
         chunkCtrl.needsReload = true;
         return;
       }
-     audio.onended = audio.onerror = audio.ontimeupdate = null;
-     try { audio.pause(); } catch {}
-     try { window.speechSynthesis?.cancel(); } catch {}
+      audio.onended = audio.onerror = audio.ontimeupdate = null;
+      try { audio.pause(); } catch {}
 
       // ★ 95만 자 무료 한도 차단(503) 감지 시 즉시 기기 기본 음성으로 자동 전환
       if (retry === 0 && state.session === sid && !state.paused && navigator.onLine) {
