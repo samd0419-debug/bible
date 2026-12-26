@@ -1,4 +1,4 @@
-const CACHE_NAME = "davar-logos-v86";
+const CACHE_NAME = "davar-logos-v88";
 const ASSETS = [
   "./",
   "./index.html",

@@ -159,15 +159,16 @@ function openCover() {
 $("btnEnterApp").addEventListener("click", () => closeCover());
 $("btnEnterOT")?.addEventListener("click", () => {
   const pos = loadTestamentPos("ot");
-  closeCover("read");
+  switchTab(pos.t, false);
+  closeCover();
   loadChapter(pos.b, pos.c, pos.v, true, false);
 });
 $("btnEnterNT")?.addEventListener("click", () => {
   const pos = loadTestamentPos("nt");
-  closeCover("read");
+  switchTab(pos.t, false);
+  closeCover();
   loadChapter(pos.b, pos.c, pos.v, true, false);
 });
-
 // 상단 다바르 로고: 짧게 탭하면 커버 화면, 1.2초 길게 누르면 관리자 인증
 let homePressTimer = null;
 let homeLongPressed = false;
@@ -310,7 +311,7 @@ function getSaved(mode, vObj, b = state.bookId, c = state.chapter) {
 }
 
 function savePos() {
-  const obj = { b: state.bookId, c: state.chapter, v: state.verse };
+  const obj = { b: state.bookId, c: state.chapter, v: state.verse, t: state.tab || "read" };
   try {
     localStorage.setItem("davar_pos", JSON.stringify(obj));
     localStorage.setItem(isNtBook(state.bookId) ? "davar_pos_nt" : "davar_pos_ot", JSON.stringify(obj));
@@ -319,12 +320,13 @@ function savePos() {
 
 function loadTestamentPos(testament) {
   const key = testament === "nt" ? "davar_pos_nt" : "davar_pos_ot";
-  const def = testament === "nt" ? { b: 40, c: 1, v: 1 } : { b: 1, c: 1, v: 1 };
+  const def = testament === "nt" ? { b: 40, c: 1, v: 1, t: "read" } : { b: 1, c: 1, v: 1, t: "read" };
   try {
     const r = JSON.parse(localStorage.getItem(key));
     if (r && Number(r.b)) {
       const bObj = getBook(r.b);
-      if (bObj && bObj.testament === testament) return { b: bObj.id, c: Number(r.c) || 1, v: Number(r.v) || 1 };
+      const validTab = ["read", "paja", "theology"].includes(r.t) ? r.t : "read";
+      if (bObj && bObj.testament === testament) return { b: bObj.id, c: Number(r.c) || 1, v: Number(r.v) || 1, t: validTab };
     }
   } catch {}
   return def;
@@ -2168,11 +2170,12 @@ function scheduleAutoAi() {
 }
 
 // --- 이벤트 ---
-function switchTab(tab) {
+function switchTab(tab, shouldSave = true) {
   state.tab = tab;
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
   setPlayMode(tab === "read" ? "korean" : tab);
+  if (shouldSave) savePos();
   scheduleAutoAi();
 }
 
@@ -2817,6 +2820,9 @@ updateProgressUi();
 let saved = { b: 1, c: 1, v: 1 };
 try { const r = JSON.parse(localStorage.getItem("davar_pos")); if (r && Number(r.b)) saved = r; } catch {}
 const savedBookObj = getBook(saved.b);
+if (saved.t && ["read", "paja", "theology"].includes(saved.t)) {
+  switchTab(saved.t, false);
+}
 fillBooks(savedBookObj.testament, savedBookObj.id);
 loadChapter(savedBookObj.id, saved.c || 1, saved.v || 1, true, false);
 
