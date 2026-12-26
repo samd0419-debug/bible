@@ -515,7 +515,8 @@ function playChunk(text, lang, sid, retry = 0) {
     // 구약 한국어는 기존 R2 캐시(Aoede 여성) 100% 적중 유지, 신약 한국어만 ?voice=male(Charon 남성) 적용
     const voiceQs = (lang === "ko" && isNtBook(state.bookId)) ? "&voice=male" : "";
     const catParam = lang === "ko" ? currentTtsCat : "orig";
-    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}&q=${encodeURIComponent(text)}`;
+    const unQs = (typeof window.getDavarUserName === "function" && window.getDavarUserName()) ? `&un=${encodeURIComponent(window.getDavarUserName())}` : "";
+    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}`;
     let doneFlag = false;
     let watchTimer = null;
     let stallTimer = null;

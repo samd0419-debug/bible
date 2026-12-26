@@ -1627,7 +1627,7 @@ function selectVerse(vNum, scroll = false, skipAi = false) {
   savePos();
   const refLabel = `${getBook().name} ${state.chapter}장 ${state.verse}절`;
   $("pTitle").textContent = refLabel;
-  $("coverCtaText").textContent = `이어서 묵상해 보세요 (${refLabel})`;
+  $("coverCtaText").innerHTML = `이어서 묵상해 보세요<br/><span style="display:block;font-size:0.86em;font-weight:600;margin-top:2px;">(${refLabel})</span>`;
 
   document.querySelectorAll(".v-item").forEach(el => {
     el.classList.toggle("selected", Number(el.dataset.v) === state.verse);

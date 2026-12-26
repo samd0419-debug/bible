@@ -1505,7 +1505,7 @@
             <div class="cat-head">
               <span>
                 <span class="badge ${idx === 0 ? "warn" : "blue"}">${idx + 1}위</span>
-                <b>#${esc(r.user_hash || "??????")}</b>
+                <b>${/^[0-9A-F]{6}$/.test(String(r.user_hash || "")) ? "#" : ""}${esc(r.user_hash || "??????")}</b>
                 <span class="badge">${esc(r.region || "Unknown")} · ${isMobile ? "모바일" : "PC"}</span>
               </span>
               <span style="color:${warnCls === "danger" ? "var(--red)" : "var(--blue)"}">활동 ${fmt(hits)}회${chars > 0 ? ` · 신규 ${fmt(chars)}자` : ""}</span>

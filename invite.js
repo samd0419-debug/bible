@@ -1617,7 +1617,30 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
       { passive: false }
     );
   })();
+// 모니터 집계용 사용자 이름(관리자 / 초청장 이름) 자동 전달
+  function getDavarUserName() {
+    if (getSavedAdminPass() || (typeof isAdmin !== "undefined" && isAdmin)) return "관리자";
+    return String(localStorage.getItem(LS_INVITE_NAME) || "").trim();
+  }
+  window.getDavarUserName = getDavarUserName;
 
+  if (window.fetch) {
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      try {
+        const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+        if (urlStr.startsWith(INVITE_WORKER_URL) && !urlStr.includes("un=")) {
+          const uname = getDavarUserName();
+          if (uname) {
+            const sep = urlStr.includes("?") ? "&" : "?";
+            const nextUrl = `${urlStr}${sep}un=${encodeURIComponent(uname)}`;
+            input = typeof input === "string" ? nextUrl : new Request(nextUrl, input);
+          }
+        }
+      } catch {}
+      return _origFetch(input, init);
+    };
+  }
   // 앱 저장 함수 후킹은 즉시 실행
   installAppHooks();
 
