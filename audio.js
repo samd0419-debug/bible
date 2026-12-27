@@ -17,6 +17,7 @@ let wakeLock = null, audioUnlocked = false, resumeQueue = [];
 let chapterAlertResolver = null;
 let activeChunk = null;
 let ignorePauseUntil = 0;
+let isLoadingChunk = false;
 
 let currentTtsCat = "etc";
 function getMonitorUid() {
@@ -222,18 +223,11 @@ function unlockAudio() {
   if (audioUnlocked) return;
   audioUnlocked = true;
   try {
-    // 메인 audio.src를 덮어쓰지 않고 무음 bgAudio로만 iOS/모바일 오디오 세션을 잠금 해제
-    bgAudio.play().then(() => { if (!state.playing || state.paused) bgAudio.pause(); }).catch(() => { audioUnlocked = false; });
-    // 아이폰 사파리에서 기기 기본 음성(speechSynthesis)이 차단되지 않도록 미리 잠금 해제
-    if ("speechSynthesis" in window) {
-      const unlockU = new SpeechSynthesisUtterance(" ");
-      unlockU.volume = 0;
-      unlockU.lang = "ko-KR";
-      window.speechSynthesis.speak(unlockU);
-    }
+    bgAudio.play().then(() => {
+      if (!state.playing || state.paused) bgAudio.pause();
+    }).catch(() => { audioUnlocked = false; });
   } catch { audioUnlocked = false; }
 }
-
 // 잠금화면·제어센터 미디어 컨트롤(Media Session API) 연동
 function updateMediaSession() {
   if (!("mediaSession" in navigator)) return;
@@ -369,14 +363,25 @@ function resumePlayback() {
 }
 
 // 전화 수신·블루투스 해제 등 OS 외부 요인으로 오디오가 실제로 멈췄을 때만 UI 상태 동기화
-audio.addEventListener("pause", () => {
-  // 로딩 중(readyState < 2)이거나 load 직후 비동기 pause 이벤트는 오탐이므로 무시
-  if (!audio.paused || audio.ended || audio.readyState < 2 || Date.now() < ignorePauseUntil) return;
-  if (state.playing && !state.paused && activeChunk && activeChunk.sid === state.session) {
-    const curT = Number(audio.currentTime);
-    if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
-    setPlayerUi("paused", "일시정지되었습니다");
+audio.addEventListener("playing", () => {
+  isLoadingChunk = false;
+  if (state.playing && state.paused && activeChunk && activeChunk.sid === state.session) {
+    setPlayerUi("playing");
+    resumeQueue.splice(0).forEach(fn => fn());
   }
+});
+
+audio.addEventListener("pause", () => {
+  if (!audio.paused || audio.ended || isLoadingChunk || audio.readyState < 2 || Date.now() < ignorePauseUntil) return;
+  const sidAtPause = state.session;
+  setTimeout(() => {
+    if (!audio.paused || audio.ended || isLoadingChunk || Date.now() < ignorePauseUntil) return;
+    if (state.playing && !state.paused && activeChunk && activeChunk.sid === sidAtPause) {
+      const curT = Number(audio.currentTime);
+      if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
+      setPlayerUi("paused", "일시정지되었습니다");
+    }
+  }, 150);
 });
 
 function stopAudio() {
@@ -594,8 +599,8 @@ function playChunk(text, lang, sid, retry = 0) {
       clearWatch();
       chunkCtrl.needsReload = false;
       lastProgressTime = -1;
-      // pause()/load() 직후 비동기 pause 이벤트 오탐 방지 (1.2초)
-      ignorePauseUntil = Date.now() + 1200;
+      isLoadingChunk = true;
+      ignorePauseUntil = Date.now() + 2000;
       audio.onended = finish;
       audio.onerror = handleErr;
       audio.ontimeupdate = () => {
@@ -614,12 +619,13 @@ function playChunk(text, lang, sid, retry = 0) {
 
       const startAfterSeek = () => {
         if (doneFlag || state.session !== sid || state.paused) return;
-        ignorePauseUntil = Date.now() + 800;
+        ignorePauseUntil = Date.now() + 1500;
         if (seekSec > 0.35 && isFinite(audio.duration) && seekSec < audio.duration - 0.35) {
           try { audio.currentTime = seekSec; } catch {}
         }
         applyAudioPlaybackRate();
         audio.play().then(() => {
+          isLoadingChunk = false;
           applyAudioPlaybackRate();
           armStallWatch(12000);
         }).catch(handleErr);
