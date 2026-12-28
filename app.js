@@ -2833,3 +2833,24 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+
+// --- 관리자 전용 '음성 재생성' 버튼 자동 배치 (통독 · 핵심 원어 · 정통 주해) ---
+(function initAdminTtsRegenButtons() {
+  const addBtnAfter = (anchorId, newId, mode) => {
+    const anchor = $(anchorId);
+    if (!anchor || $(newId)) return;
+    const btn = document.createElement("button");
+    btn.id = newId;
+    btn.type = "button";
+    btn.className = anchor.className;
+    if (!btn.classList.contains("admin-only")) btn.classList.add("admin-only");
+    btn.textContent = "음성 재생성";
+    btn.title = "현재 절의 한국어 음성을 원래 목소리로 다시 생성합니다";
+    btn.addEventListener("click", () => regenCurrentVerseTts(mode, btn));
+    anchor.insertAdjacentElement("afterend", btn);
+  };
+
+  addBtnAfter("btnRePaja", "btnRegenTtsPaja", "paja");
+  addBtnAfter("btnReTheo", "btnRegenTtsTheo", "theology");
+  addBtnAfter("btnToggleComplete", "btnRegenTtsRead", "read");
+})();

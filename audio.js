@@ -1222,3 +1222,92 @@ async function playLoop(mode, startV, startStep = null) {
   }
   if (state.session === sid) { stopAudio(); $("pSub").textContent = "낭독을 마쳤습니다"; }
 }
+
+// --- 관리자 전용: 현재 절 한국어 TTS 강제 재생성 (R2 덮어쓰기 + 브라우저 캐시 갱신) ---
+async function regenCurrentVerseTts(targetTab = state.tab, btnEl = null) {
+  if (!isAdmin || !adminToken) {
+    alert("관리자 모드에서만 사용할 수 있습니다.");
+    return;
+  }
+  const v = getVerse();
+  if (!v) return;
+  if (!navigator.onLine) {
+    alert("오프라인 상태에서는 음성을 재생성할 수 없습니다.");
+    return;
+  }
+
+  const chunks = [];
+  const pushKo = (txt) => {
+    for (const c of splitTts(txt, "ko")) {
+      if (c && !chunks.includes(c)) chunks.push(c);
+    }
+  };
+
+  // 1) 현재 절 성경 본문
+  pushKo(v.korean);
+
+  // 2) 핵심 원어 또는 정통 주해 탭에서 눌렀다면 해당 해설 문장도 함께 포함
+  if (targetTab === "theology") {
+    const data = getSaved("theology", v);
+    if (data) {
+      if (data.intent) pushKo(toKoreanSpokenOrig(data.intent, data));
+      if (data.context || data.historicalContext) {
+        pushKo(toKoreanSpokenOrig(data.context || data.historicalContext, data));
+      }
+      if (data.application) pushKo(toKoreanSpokenOrig(data.application, data));
+    }
+  } else if (targetTab === "paja") {
+    const data = getSaved("paja", v);
+    if (data) {
+      if (data.coreMessage) pushKo(toKoreanSpokenOrig(data.coreMessage, data));
+      if (Array.isArray(data.keyWords)) {
+        data.keyWords.forEach((w) => {
+          const koPart = [w?.meaning, w?.desc].filter(Boolean).join(". ");
+          if (koPart) pushKo(toKoreanSpokenOrig(koPart, data));
+        });
+      }
+    }
+  }
+
+  if (!chunks.length) return;
+
+  stopAudio();
+  const origLabel = btnEl ? btnEl.textContent : "";
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = `재생성 중 (0/${chunks.length})`; }
+  $("pSub").textContent = `${getBook().name} ${state.chapter}:${v.verse} 음성 재생성 중...`;
+
+  const voiceQs = isNtBook(state.bookId) ? "&voice=male" : "";
+  const catParam = targetTab === "theology" ? "theology" : (targetTab === "paja" ? "core" : "read");
+  const unQs = (typeof window.getDavarUserName === "function" && window.getDavarUserName())
+    ? `&un=${encodeURIComponent(window.getDavarUserName())}`
+    : "";
+
+  let okCnt = 0;
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      const text = chunks[i];
+      if (btnEl) btnEl.textContent = `재생성 중 (${i + 1}/${chunks.length})`;
+      const baseQs = `lang=ko${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}`;
+
+      // 1) R2 강제 덮어쓰기 요청
+      const r = await fetch(`${PROXY_URL}?${baseQs}&force=1`, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "X-Admin-Key": adminToken,
+          "X-Admin-Bypass": "1"
+        }
+      });
+      if (r.ok) {
+        okCnt++;
+        // 2) 브라우저에 남아있던 예전 MP3 캐시도 새 음성으로 즉시 교체
+        await fetch(`${PROXY_URL}?${baseQs}`, { method: "GET", cache: "reload" }).catch(() => {});
+      }
+    }
+    $("pSub").textContent = `${getBook().name} ${state.chapter}:${v.verse} 음성 ${okCnt}/${chunks.length}건 재생성 완료`;
+  } catch (err) {
+    alert("음성 재생성 중 오류가 발생했습니다: " + (err?.message || err));
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = origLabel || "음성 재생성"; }
+  }
+}
