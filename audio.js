@@ -392,7 +392,8 @@ function stopAudio() {
   activeChunk = null;
   if (prevChunk) prevChunk.abort();
   audio.onended = audio.onerror = audio.ontimeupdate = null;
-  try { audio.pause(); } catch {}
+   ignorePauseUntil = Date.now() + 1000;
+   try { audio.pause(); } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
   resumeQueue.splice(0).forEach(fn => fn());
   setPlayerUi("idle", "재생이 정지되었습니다");
