@@ -561,7 +561,8 @@ function playChunk(text, lang, sid, retry = 0) {
     const voiceQs = (lang === "ko" && isNtBook(state.bookId)) ? "&voice=male" : "";
     const catParam = lang === "ko" ? currentTtsCat : "orig";
     const unQs = (typeof window.getDavarUserName === "function" && window.getDavarUserName()) ? `&un=${encodeURIComponent(window.getDavarUserName())}` : "";
-    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}`;
+    const bustQs = (window._ttsBust && window._ttsBust[text]) ? `&_r=${window._ttsBust[text]}` : "";
+    const url = `${PROXY_URL}?lang=${encodeURIComponent(lang)}${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}${bustQs}`;
     let doneFlag = false;
     let errHandling = false;
     let watchTimer = null;
@@ -1236,58 +1237,65 @@ async function regenCurrentVerseTts(targetTab = state.tab, btnEl = null) {
     return;
   }
 
-  const chunks = [];
-  const pushKo = (txt) => {
+  const items = [];
+  const seen = new Set();
+  const pushKo = (txt, cat) => {
     for (const c of splitTts(txt, "ko")) {
-      if (c && !chunks.includes(c)) chunks.push(c);
+      const key = `${cat}|${c}`;
+      if (c && !seen.has(key)) {
+        seen.add(key);
+        items.push({ text: c, cat });
+      }
     }
   };
 
-  // 1) 현재 절 성경 본문
-  pushKo(v.korean);
+  // 1) 현재 절 성경 본문 (실제 재생과 동일하게 cat=read)
+  pushKo(v.korean, "read");
 
-  // 2) 핵심 원어 또는 정통 주해 탭에서 눌렀다면 해당 해설 문장도 함께 포함
+  // 2) 핵심 원어 또는 정통 주해 해설 문장 (실제 재생과 동일한 cat 적용)
   if (targetTab === "theology") {
     const data = getSaved("theology", v);
     if (data) {
-      if (data.intent) pushKo(toKoreanSpokenOrig(data.intent, data));
+      if (data.intent) pushKo(toKoreanSpokenOrig(data.intent, data), "theology");
       if (data.context || data.historicalContext) {
-        pushKo(toKoreanSpokenOrig(data.context || data.historicalContext, data));
+        pushKo(toKoreanSpokenOrig(data.context || data.historicalContext, data), "theology");
       }
-      if (data.application) pushKo(toKoreanSpokenOrig(data.application, data));
+      if (data.application) pushKo(toKoreanSpokenOrig(data.application, data), "theology");
     }
   } else if (targetTab === "paja") {
     const data = getSaved("paja", v);
     if (data) {
-      if (data.coreMessage) pushKo(toKoreanSpokenOrig(data.coreMessage, data));
+      if (data.coreMessage) pushKo(toKoreanSpokenOrig(data.coreMessage, data), "core");
       if (Array.isArray(data.keyWords)) {
         data.keyWords.forEach((w) => {
           const koPart = [w?.meaning, w?.desc].filter(Boolean).join(". ");
-          if (koPart) pushKo(toKoreanSpokenOrig(koPart, data));
+          if (koPart) pushKo(toKoreanSpokenOrig(koPart, data), "card");
         });
       }
     }
   }
 
-  if (!chunks.length) return;
+  if (!items.length) return;
 
   stopAudio();
   const origLabel = btnEl ? btnEl.textContent : "";
-  if (btnEl) { btnEl.disabled = true; btnEl.textContent = `재생성 중 (0/${chunks.length})`; }
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = `재생성 중 (0/${items.length})`; }
   $("pSub").textContent = `${getBook().name} ${state.chapter}:${v.verse} 음성 재생성 중...`;
 
   const voiceQs = isNtBook(state.bookId) ? "&voice=male" : "";
-  const catParam = targetTab === "theology" ? "theology" : (targetTab === "paja" ? "core" : "read");
   const unQs = (typeof window.getDavarUserName === "function" && window.getDavarUserName())
     ? `&un=${encodeURIComponent(window.getDavarUserName())}`
     : "";
 
+  window._ttsBust = window._ttsBust || {};
+  const nowTs = Date.now();
   let okCnt = 0;
+
   try {
-    for (let i = 0; i < chunks.length; i++) {
-      const text = chunks[i];
-      if (btnEl) btnEl.textContent = `재생성 중 (${i + 1}/${chunks.length})`;
-      const baseQs = `lang=ko${voiceQs}&cat=${encodeURIComponent(catParam)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}`;
+    for (let i = 0; i < items.length; i++) {
+      const { text, cat } = items[i];
+      if (btnEl) btnEl.textContent = `재생성 중 (${i + 1}/${items.length})`;
+      const baseQs = `lang=ko${voiceQs}&cat=${encodeURIComponent(cat)}&b=${encodeURIComponent(state.bookId || 0)}&uid=${encodeURIComponent(getMonitorUid())}${unQs}&q=${encodeURIComponent(text)}`;
 
       // 1) R2 강제 덮어쓰기 요청
       const r = await fetch(`${PROXY_URL}?${baseQs}&force=1`, {
@@ -1300,11 +1308,12 @@ async function regenCurrentVerseTts(targetTab = state.tab, btnEl = null) {
       });
       if (r.ok) {
         okCnt++;
-        // 2) 브라우저에 남아있던 예전 MP3 캐시도 새 음성으로 즉시 교체
+        window._ttsBust[text] = nowTs;
+        // 2) 브라우저에 남아있던 예전 MP3 캐시도 정확한 cat 주소로 즉시 교체
         await fetch(`${PROXY_URL}?${baseQs}`, { method: "GET", cache: "reload" }).catch(() => {});
       }
     }
-    $("pSub").textContent = `${getBook().name} ${state.chapter}:${v.verse} 음성 ${okCnt}/${chunks.length}건 재생성 완료`;
+    $("pSub").textContent = `${getBook().name} ${state.chapter}:${v.verse} 음성 ${okCnt}/${items.length}건 재생성 완료`;
   } catch (err) {
     alert("음성 재생성 중 오류가 발생했습니다: " + (err?.message || err));
   } finally {
