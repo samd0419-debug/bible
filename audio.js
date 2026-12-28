@@ -685,7 +685,7 @@ function playChunk(text, lang, sid, retry = 0) {
       // ★ 95만 자 무료 한도 차단(503) 감지 시 즉시 기기 기본 음성으로 자동 전환 (3.5초 제한)
       if (retry === 0 && !isStall && state.session === sid && !state.paused && navigator.onLine) {
         const ctrl = new AbortController();
-        const tId = setTimeout(() => ctrl.abort(), 3500);
+        const tId = setTimeout(() => ctrl.abort(), 2000);
         try {
           const chk = await fetch(url, { signal: ctrl.signal });
           if (chk.status === 503) {
@@ -713,7 +713,7 @@ function playChunk(text, lang, sid, retry = 0) {
 
       // ★ 5G 이동 중 순간 끊김 대비: 최대 2회 단계적 자동 재시도 (1.2초 -> 2.5초)
       if (retry < 2 && state.session === sid && !state.paused && navigator.onLine) {
-        const waitMs = quickReady ? 350 : (retry === 0 ? 1200 : 2500);
+        const waitMs = quickReady ? 350 : (retry === 0 ? 600 : 1500);
         $("pSub").textContent = `음성 연결 재시도 중... (${retry + 1}/2)`;
         await sleep(waitMs, sid);
         if (!doneFlag && state.session === sid) {

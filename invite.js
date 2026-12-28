@@ -1142,16 +1142,23 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
       banner.remove();
     });
 
-    document.getElementById("btnInvBannerAct").addEventListener("click", async () => {
+    document.getElementById("btnInvBannerAct").addEventListener("click", async (e) => {
       if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-        deferredInstallPrompt = null;
-        if (choice && choice.outcome === "accepted") {
-          localStorage.setItem(LS_BANNER_DISMISSED, "1");
-          banner.remove();
+        try {
+          await deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+          deferredInstallPrompt = null;
+          if (choice && choice.outcome === "accepted") {
+            localStorage.setItem(LS_BANNER_DISMISSED, "1");
+            banner.remove();
+            return;
+          }
+          e.currentTarget.textContent = "추가 방법";
+          return;
+        } catch {
+          deferredInstallPrompt = null;
+          e.currentTarget.textContent = "추가 방법";
         }
-        return;
       }
 
       const modal = document.createElement("div");
@@ -1166,7 +1173,8 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
         : `
           <strong>[안드로이드 홈 화면 바로가기 추가]</strong><br/>
           1. Chrome 우측 상단 <strong>점 3개(⋮)</strong>를 누릅니다.<br/>
-          2. <strong>「홈 화면에 추가」</strong>를 누르면 별도 설치 파일 없이 바로 꺼내 쓸 수 있습니다.
+          2. <strong>「설치 및 바로가기 만들기」</strong>(또는 <strong>「홈 화면에 추가」</strong>)를 누른 뒤 <strong>「설치」</strong>(또는 <strong>「바로가기 만들기」</strong>)를 선택하세요.<br/>
+          <span style="font-size:0.78rem;color:#94a3b8;">※ 삼성 인터넷에서는 하단 <strong>줄 3개(≡) → 현재 페이지 추가 → 홈 화면</strong>을 누르시면 됩니다.</span>
         `;
       modal.innerHTML = `
         <div class="inv-modal" style="text-align:center;">
@@ -1178,7 +1186,6 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
       document.body.appendChild(modal);
       document.getElementById("btnCloseOptGuide").addEventListener("click", () => modal.remove());
     });
-  }
 
   function handleKakaoAutoEscape(onProceedHere) {
     const externalUrl = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`;
