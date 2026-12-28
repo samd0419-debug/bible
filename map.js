@@ -25,6 +25,8 @@ let activeJesusFilter = "jesus1"; // "jesus1" | "jesus2" | "jesus3" | "jesus4" |
 let mapStyleInjected = false;
 let mapFullscreen = false;
 let mapFsCtrlBtn = null;
+let mapFitTimer = null;
+let mapTempFocusMarker = null;
 
 // -----------------------------------------------------------------------------
 // 1. 내장 성경 역사 아틀라스 데이터 (AI 호출 0원 · 즉시 로딩)
@@ -2055,7 +2057,8 @@ function plotPlacesOnMap(places, markerColor = "#f59e0b", sequential = false, pr
       }
     };
     fit();
-    setTimeout(fit, 280);
+    clearTimeout(mapFitTimer);
+    mapFitTimer = setTimeout(fit, 280);
   }
 }
 
@@ -2650,3 +2653,118 @@ function initMapEvents() {
     }
   });
 }
+// -----------------------------------------------------------------------------
+// 8. 주해 지명 링크 전용 포커스 (정확한 이름 매칭 · 팝업 중앙 정렬 · 장 외 지명 자동 표시)
+// -----------------------------------------------------------------------------
+function centerMapWithPopup(lat, lng, marker, minZoom = 8) {
+  if (!bibleMap || isNaN(lat) || isNaN(lng)) return;
+  clearTimeout(mapFitTimer);
+  bibleMap.invalidateSize(true);
+  const z = Math.max(bibleMap.getZoom(), minZoom);
+  // 핀을 정중앙보다 살짝 아래(55px)에 두어 위로 뜨는 팝업이 지도 한가운데 오도록 보정
+  const pt = bibleMap.project([lat, lng], z);
+  const shifted = bibleMap.unproject([pt.x, pt.y - 55], z);
+  bibleMap.setView(shifted, z, { animate: false });
+  if (marker) {
+    setTimeout(() => {
+      if (bibleMap && marker) marker.openPopup();
+    }, 40);
+  }
+}
+
+function findPlaceByNameInList(list, placeName) {
+  if (!Array.isArray(list) || !placeName) return -1;
+  const clean = (s) => String(s || "").replace(/^[\d.\s·📍]+/, "").trim();
+  const target = clean(placeName);
+  // 1순위: 지명 완전 일치
+  let idx = list.findIndex((p) => clean(p?.name) === target);
+  if (idx >= 0) return idx;
+  // 2순위: 괄호/부연 포함 지명 일치 (예: '갈릴리 가나', '갈릴리 호수')
+  idx = list.findIndex((p) => clean(p?.name).includes(target));
+  return idx;
+}
+
+function findPlaceInAllAtlases(placeName) {
+  const pools = [
+    ...Object.values(JESUS_ROUTE_PLACES || {}).flat(),
+    ...Object.values(PAUL_ROUTE_PLACES || {}).flat(),
+    ...(HISTORICAL_ATLAS?.periods || []).flatMap((p) => p.places || []),
+    ...(typeof NT_ATLAS !== "undefined" && Array.isArray(NT_ATLAS) ? NT_ATLAS : []),
+    ...(typeof OT_ATLAS !== "undefined" && Array.isArray(OT_ATLAS) ? OT_ATLAS : [])
+  ];
+  const idx = findPlaceByNameInList(pools, placeName);
+  if (idx >= 0) return pools[idx];
+
+  // 내장 아틀라스에도 없으면 좌표 사전(BIBLICAL_COORDS)에서 찾기
+  const coords = resolvePlaceCoords({ name: placeName });
+  if (coords) {
+    return {
+      name: placeName,
+      lat: coords[0],
+      lng: coords[1],
+      modernLocation: "성경 주요 지명",
+      event: `${placeName} 위치입니다. (현재 장 주요 동선 외 언급 지명)`
+    };
+  }
+  return null;
+}
+
+window.focusBibleMapPlace = function (placeName) {
+  if (!placeName) return false;
+  const map = ensureLeafletMap();
+  if (!map) return false;
+
+  // 이전 임시 핀 정리
+  if (mapTempFocusMarker && mapMarkersLayer) {
+    mapMarkersLayer.removeLayer(mapTempFocusMarker);
+    mapTempFocusMarker = null;
+  }
+
+  // 1) 현재 장 지명 목록에서 '제목(name)'으로만 정확히 찾기 (갈릴리 -> 유대 오매칭 방지)
+  const idx = findPlaceByNameInList(currentMapPlaces, placeName);
+  if (idx >= 0) {
+    const p = currentMapPlaces[idx];
+    const lat = Number(p._lat ?? p.lat);
+    const lng = Number(p._lng ?? p.lng);
+    highlightPlaceCard(idx);
+    const modalBody = document.querySelector("#mapModal .modal-body");
+    if (modalBody) modalBody.scrollTo({ top: 0, behavior: "smooth" });
+    centerMapWithPopup(lat, lng, p._marker, 8);
+    return true;
+  }
+
+  // 2) 현재 장에 없는 지명(나사렛, 가버나움 등)은 전체 성경 아틀라스/좌표 사전에서 찾아 바로 표시
+  const fallback = findPlaceInAllAtlases(placeName);
+  if (fallback) {
+    const coords = resolvePlaceCoords(fallback);
+    if (coords && mapMarkersLayer) {
+      const [lat, lng] = coords;
+      mapTempFocusMarker = L.circleMarker([lat, lng], {
+        radius: 9,
+        color: "#ffffff",
+        weight: 2.5,
+        fillColor: "#2dd4bf",
+        fillOpacity: 1
+      }).addTo(mapMarkersLayer);
+
+      const modTag = fallback.modernLocation
+        ? `<div class="map-popup-mod">${escapeHtml(fallback.modernLocation)}</div>`
+        : "";
+      mapTempFocusMarker.bindPopup(
+        `
+        <div class="map-popup-box">
+          <div class="map-popup-title">📍 ${escapeHtml(fallback.name)}</div>
+          ${modTag}
+          <div class="map-popup-ev">${escapeHtml(fallback.event || "")}</div>
+        </div>
+        `,
+        { maxWidth: 224, minWidth: 150, autoPan: true }
+      );
+      const modalBody = document.querySelector("#mapModal .modal-body");
+      if (modalBody) modalBody.scrollTo({ top: 0, behavior: "smooth" });
+      centerMapWithPopup(lat, lng, mapTempFocusMarker, 8);
+      return true;
+    }
+  }
+  return false;
+};

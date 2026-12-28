@@ -455,6 +455,11 @@ function splitTts(text, lang) {
       .replace(/(?:…|\.{3,})(?=[가-힣])/g, "무엇")
       .replace(/[~～]/g, "무엇")
       .replace(/뭍/g, "뭇")
+          .replace(/앎이/g, "알미")
+          .replace(/앎을/g, "알믈")
+          .replace(/앎은/g, "알믄")
+          .replace(/앎으로/g, "알므로")
+          .replace(/앎에/g, "알메")
       .replace(/\s*[·ㆍ∙・]\s*/g, ", ")
           // 장로교 표기 기준: 음성 낭독에서 '침례'를 '세례'로 통일 (단, 고유명사 '침례교' 등 예외 필요 시 별도 분리)
     .replace(/침례(?!교)/g, "세례")
@@ -574,7 +579,7 @@ function playChunk(text, lang, sid, retry = 0) {
       if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
     };
 
-    const armStallWatch = (ms = 12000) => {
+    const armStallWatch = (ms = 18000) => {
       if (stallTimer) clearTimeout(stallTimer);
       if (doneFlag || state.session !== sid || state.paused) return;
       stallTimer = setTimeout(() => {
@@ -609,14 +614,14 @@ function playChunk(text, lang, sid, retry = 0) {
         const curT = audio.currentTime || 0;
         if (Math.abs(curT - lastProgressTime) > 0.05) {
           lastProgressTime = curT;
-          armStallWatch(12000);
+          armStallWatch(18000);
         }
       };
 
       try { audio.pause(); } catch {}
       audio.src = url;
       audio.load();
-      armStallWatch(12000);
+      armStallWatch(18000);
 
       const startAfterSeek = () => {
         if (doneFlag || state.session !== sid || state.paused) return;
@@ -628,7 +633,7 @@ function playChunk(text, lang, sid, retry = 0) {
         audio.play().then(() => {
           isLoadingChunk = false;
           applyAudioPlaybackRate();
-          armStallWatch(12000);
+          armStallWatch(18000);
         }).catch(handleErr);
       };
 
@@ -647,7 +652,7 @@ function playChunk(text, lang, sid, retry = 0) {
       }
     };
 
-   const handleErr = async (err) => {
+    const handleErr = async (err) => {
       if (doneFlag || errHandling) return;
       errHandling = true;
       clearWatch();
@@ -659,11 +664,17 @@ function playChunk(text, lang, sid, retry = 0) {
       audio.onended = audio.onerror = audio.ontimeupdate = null;
       try { audio.pause(); } catch {}
 
-      // ★ 95만 자 무료 한도 차단(503) 감지 시 즉시 기기 기본 음성으로 자동 전환
-      if (retry === 0 && state.session === sid && !state.paused && navigator.onLine) {
+      let quickReady = false;
+      const isStall = err?.message === "AUDIO_STALL_TIMEOUT";
+
+      // ★ 95만 자 무료 한도 차단(503) 감지 시 즉시 기기 기본 음성으로 자동 전환 (3.5초 제한)
+      if (retry === 0 && !isStall && state.session === sid && !state.paused && navigator.onLine) {
+        const ctrl = new AbortController();
+        const tId = setTimeout(() => ctrl.abort(), 3500);
         try {
-          const chk = await fetch(url);
+          const chk = await fetch(url, { signal: ctrl.signal });
           if (chk.status === 503) {
+            clearTimeout(tId);
             doneFlag = true;
             if (activeChunk === chunkCtrl) activeChunk = null;
             if (state.session === sid) {
@@ -672,18 +683,32 @@ function playChunk(text, lang, sid, retry = 0) {
             await speakWithDeviceTTS(text, lang, sid);
             return resolve();
           }
-        } catch {}
+          if (chk.ok) quickReady = true;
+        } catch {} finally {
+          clearTimeout(tId);
+        }
+        if (state.paused && state.session === sid) {
+          errHandling = false;
+          chunkCtrl.needsReload = true;
+          return;
+        }
       }
 
-      if (retry < 1 && state.session === sid && !state.paused && navigator.onLine) {
-        await sleep(350, sid);
+      // ★ 5G 이동 중 순간 끊김 대비: 최대 2회 단계적 자동 재시도 (1.2초 -> 2.5초)
+      if (retry < 2 && state.session === sid && !state.paused && navigator.onLine) {
+        const waitMs = quickReady ? 350 : (retry === 0 ? 1200 : 2500);
+        $("pSub").textContent = `음성 연결 재시도 중... (${retry + 1}/2)`;
+        await sleep(waitMs, sid);
         if (!doneFlag && state.session === sid) {
           doneFlag = true;
           if (activeChunk === chunkCtrl) activeChunk = null;
           await playChunk(text, lang, sid, retry + 1);
           return resolve();
         }
+        finish();
+        return;
       }
+
       if (state.session === sid) {
         $("pSub").textContent = !navigator.onLine
           ? "오프라인 상태 · 인터넷 연결을 확인해 주세요"
@@ -700,7 +725,7 @@ function playChunk(text, lang, sid, retry = 0) {
       clearWatch,
       abort: () => finish(),
       resume: () => {
-        if (doneFlag || state.session !== sid || state.paused) return;
+        if (doneFlag || errHandling || state.session !== sid || state.paused) return;
         clearWatch();
         if (audio.ended) {
           finish();
@@ -717,7 +742,7 @@ function playChunk(text, lang, sid, retry = 0) {
 
         const beforeTime = audio.currentTime || 0;
         applyAudioPlaybackRate();
-        armStallWatch(12000);
+        armStallWatch(18000);
         audio.play().then(() => {
           applyAudioPlaybackRate();
           watchTimer = setTimeout(() => {

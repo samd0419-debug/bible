@@ -211,7 +211,10 @@
     // 1) map.js에 전용 훅이 연결되어 있다면 우선 호출
     if (typeof window.focusBibleMapPlace === "function") {
       try {
-        if (window.focusBibleMapPlace(placeName)) return;
+        if (window.focusBibleMapPlace(placeName)) {
+  pendingFocusPlace = "";
+  return;
+}
       } catch {}
     }
 
