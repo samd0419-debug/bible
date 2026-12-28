@@ -372,16 +372,29 @@ audio.addEventListener("playing", () => {
 });
 
 audio.addEventListener("pause", () => {
-  if (!audio.paused || audio.ended || isLoadingChunk || audio.readyState < 2 || Date.now() < ignorePauseUntil) return;
+  if (!audio.paused || audio.ended || !audio.onended || isLoadingChunk || audio.readyState < 2 || Date.now() < ignorePauseUntil) return;
+  const dur = audio.duration;
+  if (isFinite(dur) && dur > 0 && dur - (audio.currentTime || 0) <= 0.6) return;
   const sidAtPause = state.session;
   setTimeout(() => {
-    if (!audio.paused || audio.ended || isLoadingChunk || Date.now() < ignorePauseUntil) return;
+    if (!audio.paused || audio.ended || !audio.onended || isLoadingChunk || Date.now() < ignorePauseUntil) return;
     if (state.playing && !state.paused && activeChunk && activeChunk.sid === sidAtPause) {
+      // 화면이 켜진 상태에서의 일시적 OS 튐은 1회 자동 복구 시도
+      if (!document.hidden) {
+        ignorePauseUntil = Date.now() + 1200;
+        audio.play().catch(() => {
+          if (state.paused || state.session !== sidAtPause || !activeChunk || activeChunk.sid !== sidAtPause) return;
+          const curT = Number(audio.currentTime);
+          if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
+          setPlayerUi("paused", "일시정지되었습니다");
+        });
+        return;
+      }
       const curT = Number(audio.currentTime);
       if (!isNaN(curT) && curT > 0) activeChunk.savedTime = curT;
       setPlayerUi("paused", "일시정지되었습니다");
     }
-  }, 150);
+  }, 250);
 });
 
 function stopAudio() {
@@ -392,15 +405,14 @@ function stopAudio() {
   activeChunk = null;
   if (prevChunk) prevChunk.abort();
   audio.onended = audio.onerror = audio.ontimeupdate = null;
-   ignorePauseUntil = Date.now() + 1000;
-   try { audio.pause(); } catch {}
+  isLoadingChunk = false;
+  try { audio.pause(); } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
   resumeQueue.splice(0).forEach(fn => fn());
   setPlayerUi("idle", "재생이 정지되었습니다");
   document.querySelectorAll(".v-item.playing").forEach(el => el.classList.remove("playing"));
   document.querySelectorAll(".reading-now").forEach(el => el.classList.remove("reading-now"));
 }
-
 async function waitPaused(sid) {
   while (state.paused && state.session === sid) await new Promise(r => resumeQueue.push(r));
 }
@@ -663,6 +675,8 @@ function playChunk(text, lang, sid, retry = 0) {
         return;
       }
       audio.onended = audio.onerror = audio.ontimeupdate = null;
+      ignorePauseUntil = Date.now() + 1500;
+      isLoadingChunk = true;
       try { audio.pause(); } catch {}
 
       let quickReady = false;
@@ -681,6 +695,7 @@ function playChunk(text, lang, sid, retry = 0) {
             if (state.session === sid) {
               $("pSub").textContent = "무료 한도 보호 중 · 기기 기본 음성으로 이어 읽습니다";
             }
+            isLoadingChunk = false;
             await speakWithDeviceTTS(text, lang, sid);
             return resolve();
           }
@@ -689,6 +704,7 @@ function playChunk(text, lang, sid, retry = 0) {
           clearTimeout(tId);
         }
         if (state.paused && state.session === sid) {
+          isLoadingChunk = false;
           errHandling = false;
           chunkCtrl.needsReload = true;
           return;
@@ -706,6 +722,7 @@ function playChunk(text, lang, sid, retry = 0) {
           await playChunk(text, lang, sid, retry + 1);
           return resolve();
         }
+        isLoadingChunk = false;
         finish();
         return;
       }
@@ -715,6 +732,7 @@ function playChunk(text, lang, sid, retry = 0) {
           ? "오프라인 상태 · 인터넷 연결을 확인해 주세요"
           : "음성 연결이 불안정해 다음 구간으로 이동합니다";
       }
+      isLoadingChunk = false;
       finish();
     };
 
