@@ -13,6 +13,7 @@
   const LS_SYNC_PROFILE = "davar_sync_profile_v1";
   const LS_POS_TS = "davar_pos_ts_v1";
   const SS_SYNC_LATER = "davar_sync_prompt_later";
+  const LS_SYNC_PENDING = "davar_sync_pending_v1";
 
   let deferredInstallPrompt = null;
 
@@ -357,6 +358,36 @@
   let syncLastSavedText = "";
   const pendingRemovedChapters = new Set();
   const pendingRemovedHighlights = new Map(); // key "b::w" -> { b, w }
+  const pendingAddedChapters = new Set();
+  const pendingAddedHighlights = new Map(); // key "b::w" -> { b, w }
+
+  function loadPendingSyncQueues() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_SYNC_PENDING) || "null");
+      if (!raw || typeof raw !== "object") return;
+      (raw.remCh || []).forEach((k) => pendingRemovedChapters.add(String(k)));
+      (raw.addCh || []).forEach((k) => pendingAddedChapters.add(String(k)));
+      (raw.remHl || []).forEach((it) => { if (it?.b && it?.w !== undefined) pendingRemovedHighlights.set(`${it.b}::${it.w}`, { b: String(it.b), w: String(it.w) }); });
+      (raw.addHl || []).forEach((it) => { if (it?.b && it?.w !== undefined) pendingAddedHighlights.set(`${it.b}::${it.w}`, { b: String(it.b), w: String(it.w) }); });
+    } catch {}
+  }
+
+  function savePendingSyncQueues() {
+    try {
+      const hasAny = pendingRemovedChapters.size || pendingRemovedHighlights.size || pendingAddedChapters.size || pendingAddedHighlights.size;
+      if (!hasAny) {
+        localStorage.removeItem(LS_SYNC_PENDING);
+        return;
+      }
+      localStorage.setItem(LS_SYNC_PENDING, JSON.stringify({
+        remCh: Array.from(pendingRemovedChapters),
+        addCh: Array.from(pendingAddedChapters),
+        remHl: Array.from(pendingRemovedHighlights.values()),
+        addHl: Array.from(pendingAddedHighlights.values()),
+      }));
+    } catch {}
+  }
+  loadPendingSyncQueues();
 
   function cloneObj(obj) {
     try {
@@ -444,29 +475,51 @@
   }
 
   function mergeClientData(remote, localProg, localHl) {
+    const tombCh = remote?.tombstones?.chapters && typeof remote.tombstones.chapters === "object" ? remote.tombstones.chapters : {};
+    const tombHl = remote?.tombstones?.highlights && typeof remote.tombstones.highlights === "object" ? remote.tombstones.highlights : {};
+
     const mergedProg = {};
-    const addProg = (obj) => {
+    const addProg = (obj, isRemote) => {
       if (!obj || typeof obj !== "object") return;
       for (const [bk, arr] of Object.entries(obj)) {
         if (!Array.isArray(arr)) continue;
         if (!mergedProg[bk]) mergedProg[bk] = new Set();
-        arr.forEach((c) => mergedProg[bk].add(Number(c)));
+        arr.forEach((c) => {
+          const cNum = Number(c);
+          const key = `${bk}-${cNum}`;
+          if (isRemote && pendingRemovedChapters.has(key)) return;
+          if (!isRemote && tombCh[key] && !pendingAddedChapters.has(key)) return;
+          mergedProg[bk].add(cNum);
+        });
       }
     };
-    addProg(remote?.readProgress);
-    addProg(localProg);
+    addProg(remote?.readProgress, true);
+    addProg(localProg, false);
     const outProg = {};
     for (const [bk, set] of Object.entries(mergedProg)) {
       if (set.size > 0) outProg[bk] = Array.from(set).sort((a, b) => a - b);
     }
 
-    const outHl = cloneObj(remote?.freeHighlights);
+    const outHl = {};
+    if (remote?.freeHighlights && typeof remote.freeHighlights === "object") {
+      for (const [blockId, words] of Object.entries(remote.freeHighlights)) {
+        if (!words || typeof words !== "object") continue;
+        for (const [wi, color] of Object.entries(words)) {
+          if (!color || pendingRemovedHighlights.has(`${blockId}::${wi}`)) continue;
+          if (!outHl[blockId]) outHl[blockId] = {};
+          outHl[blockId][wi] = color;
+        }
+      }
+    }
     if (localHl && typeof localHl === "object") {
       for (const [blockId, words] of Object.entries(localHl)) {
         if (!words || typeof words !== "object") continue;
-        if (!outHl[blockId]) outHl[blockId] = {};
         for (const [wi, color] of Object.entries(words)) {
-          if (color) outHl[blockId][wi] = color;
+          const key = `${blockId}::${wi}`;
+          if (!color) continue;
+          if (tombHl[key] && !pendingAddedHighlights.has(key)) continue;
+          if (!outHl[blockId]) outHl[blockId] = {};
+          outHl[blockId][wi] = color;
         }
       }
     }
@@ -547,7 +600,7 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
     return { ok: res.ok && data.ok, status: res.status, data };
   }
 
-  async function pushSyncNow(keepalive = false) {
+  async function pushSyncNow(keepalive = false, extraOpts = {}) {
     clearTimeout(syncPushTimer);
     syncPushTimer = null;
     if (!navigator.onLine) return false;
@@ -556,14 +609,30 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
 
     const delChapters = Array.from(pendingRemovedChapters);
     const delHighlights = Array.from(pendingRemovedHighlights.values());
+    const addChapters = Array.from(pendingAddedChapters);
+    const addHighlights = Array.from(pendingAddedHighlights.values());
+
     pendingRemovedChapters.clear();
     pendingRemovedHighlights.clear();
+    pendingAddedChapters.clear();
+    pendingAddedHighlights.clear();
+    savePendingSyncQueues();
 
     const payload = {
       readProgress: getAppProgress(),
       freeHighlights: getAppHighlights(),
       positions: getAppPositions(),
       deletions: { chapters: delChapters, highlights: delHighlights },
+      readded: { chapters: addChapters, highlights: addHighlights },
+      ...(extraOpts.switching ? { switching: true } : {}),
+    };
+
+    const restoreQueues = () => {
+      delChapters.forEach((c) => pendingRemovedChapters.add(c));
+      delHighlights.forEach((h) => pendingRemovedHighlights.set(`${h.b}::${h.w}`, h));
+      addChapters.forEach((c) => pendingAddedChapters.add(c));
+      addHighlights.forEach((h) => pendingAddedHighlights.set(`${h.b}::${h.w}`, h));
+      savePendingSyncQueues();
     };
 
     try {
@@ -576,9 +645,9 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
         renderSyncStatusBar();
         return true;
       }
+      restoreQueues();
     } catch {
-      delChapters.forEach((c) => pendingRemovedChapters.add(c));
-      delHighlights.forEach((h) => pendingRemovedHighlights.set(`${h.b}::${h.w}`, h));
+      restoreQueues();
     }
     return false;
   }
@@ -661,19 +730,27 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
           if (!Array.isArray(prevArr)) continue;
           const curSet = new Set(Array.isArray(cur[bk]) ? cur[bk] : []);
           for (const ch of prevArr) {
-            if (!curSet.has(ch)) pendingRemovedChapters.add(`${bk}-${ch}`);
+            if (!curSet.has(ch)) {
+              pendingRemovedChapters.add(`${bk}-${ch}`);
+              pendingAddedChapters.delete(`${bk}-${ch}`);
+            }
           }
         }
         for (const [bk, curArr] of Object.entries(cur)) {
           if (!Array.isArray(curArr)) continue;
+          const prevSet = new Set(Array.isArray(prevProgSnapshot[bk]) ? prevProgSnapshot[bk] : []);
           for (const ch of curArr) {
             pendingRemovedChapters.delete(`${bk}-${ch}`);
+            if (!prevSet.has(ch)) pendingAddedChapters.add(`${bk}-${ch}`);
           }
         }
+        savePendingSyncQueues();
         prevProgSnapshot = cloneObj(cur);
         scheduleSyncPush(900);
       };
     }
+
+    
 
     if (typeof window.saveHighlights === "function") {
       const origSaveHighlights = window.saveHighlights;
@@ -894,7 +971,7 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
           true
         );
       }
-      await pushSyncNow(false);
+      await pushSyncNow(false, { switching: true });
       syncInitialDone = true;
       renderSyncStatusBar();
       closeModal(false);
@@ -920,7 +997,7 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
       try {
         const hash = await makeSyncHash(name, phone4);
         const auth = { mode: "user", code, deviceId: getDeviceId(), userHash: hash };
-        const res = await apiSyncRequest("/sync-get", auth);
+        const res = await apiSyncRequest("/sync-get", auth, { switching: true });
         if (!res.ok) {
           errEl.textContent = res.data?.error || "서버 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.";
           submitBtn.disabled = false;

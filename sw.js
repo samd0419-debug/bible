@@ -2,17 +2,17 @@ const CACHE_NAME = "davar-logos-v108";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./data.js",
-  "./prompts.js",
-  "./audio.js",
-  "./map.js",
-  "./theology-map-link.js",
-  "./app.js",
-  "./invite.js",
-  "./feedback.js",
-  "./monitor-modal.js",
-  "./service-notice.js",
+  "./style.css?v=20",
+  "./data.js?v=4",
+  "./prompts.js?v=4",
+  "./audio.js?v=26",
+  "./map.js?v=10",
+  "./theology-map-link.js?v=4",
+  "./app.js?v=13",
+  "./invite.js?v=17",
+  "./feedback.js?v=3",
+  "./monitor-modal.js?v=4",
+  "./service-notice.js?v=5",
   "./manifest.json",
   "./icon.png"
 ];
@@ -55,12 +55,12 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req).then((m) => m || caches.match("./index.html")))
     );
     return;
   }
 
-  // 2) JS · CSS · 이미지 등은 캐시 즉시 반환 + 백그라운드 최신화 (Stale-While-Revalidate)
+  // 2) JS · CSS · 이미지 등은 캐시 즉시 반환 + 백그라운드 최신화 (오프라인 시 쿼리 무시 폴백)
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || caches.match(req, { ignoreSearch: true }));
 
       return cached || networkFetch;
     })
