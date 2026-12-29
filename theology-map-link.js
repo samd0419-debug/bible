@@ -188,6 +188,7 @@
         btn.textContent = place;
         btn.title = `${place} 위치 지도로 보기`;
         btn.addEventListener("click", (ev) => {
+          if (document.body.classList.contains("hl-mode")) return;
           ev.stopPropagation();
           openMapAndFocus(place);
         });
