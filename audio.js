@@ -195,14 +195,26 @@ function scrollToReadingEl(el) {
   if (!el || document.hidden) return;
   const panel = el.closest(".panel");
   if (panel && !panel.classList.contains("active")) return;
-  const headerH = document.querySelector(".sticky-top")?.offsetHeight || 100;
-  const playerH = document.querySelector(".player")?.offsetHeight || 86;
+
+  const stickyTop = document.querySelector(".sticky-top");
+  let topSafe = stickyTop ? Math.max(stickyTop.offsetHeight, stickyTop.getBoundingClientRect().bottom) : 100;
+
+  // 패널 상단에 고정된 제목·글자크기 바(.card-head) 높이까지 포함해 윗부분 잘림 방지
+  const cardHead = panel?.querySelector(".card-head");
+  if (cardHead && ["sticky", "fixed"].includes(getComputedStyle(cardHead).position)) {
+    const stuckTop = parseFloat(getComputedStyle(cardHead).top);
+    const baseTop = isNaN(stuckTop) ? topSafe : Math.max(topSafe, stuckTop);
+    topSafe = baseTop + cardHead.offsetHeight;
+  }
+
+  const playerEl = document.querySelector(".player-wrap") || document.querySelector(".player");
+  const playerH = playerEl ? playerEl.getBoundingClientRect().height : 120;
   const rect = el.getBoundingClientRect();
-  const visibleH = Math.max(120, window.innerHeight - headerH - playerH);
-  const targetTop = window.scrollY + rect.top - headerH - Math.max(14, (visibleH - rect.height) * 0.35);
+  const visibleH = Math.max(120, window.innerHeight - topSafe - playerH);
+  const extraSpace = rect.height < visibleH ? Math.min(24, (visibleH - rect.height) * 0.25) : 0;
+  const targetTop = window.scrollY + rect.top - topSafe - 16 - extraSpace;
   window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
 }
-
 function markReading(el) {
   document.querySelectorAll(".reading-now").forEach(x => x.classList.remove("reading-now"));
   if (!el) return;
