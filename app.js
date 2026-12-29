@@ -2430,6 +2430,91 @@ $("btnResetAllProg").addEventListener("click", () => {
   }
 });
 
+// --- 통독 기록 · 형광펜 JSON 백업 저장 & 불러오기 ---
+$("btnExportBackup")?.addEventListener("click", () => {
+  try {
+    const payload = {
+      app: "davar-logos",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      readProgress,
+      freeHighlights,
+      pos: { b: state.bookId, c: state.chapter, v: state.verse, t: state.tab }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `davar-logos-backup-${day}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    alert("백업 파일 저장 중 오류가 발생했습니다.");
+  }
+});
+
+$("btnImportBackup")?.addEventListener("click", () => {
+  const input = $("backupFileInput");
+  if (input) {
+    input.value = "";
+    input.click();
+  }
+});
+
+$("backupFileInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (!data || typeof data !== "object" || (!data.readProgress && !data.freeHighlights)) {
+      alert("올바른 다바르·로고스 백업 파일(JSON)이 아닙니다.");
+      return;
+    }
+    if (!confirm("백업 파일의 통독 기록과 형광펜을 현재 기기 기록과 합칠까요?")) return;
+
+    // 1) 통독 기록 병합
+    if (data.readProgress && typeof data.readProgress === "object") {
+      for (const [bk, arr] of Object.entries(data.readProgress)) {
+        const bNum = Number(bk);
+        if (!Number.isInteger(bNum) || bNum < 1 || bNum > 66 || !Array.isArray(arr)) continue;
+        const set = new Set(Array.isArray(readProgress[String(bNum)]) ? readProgress[String(bNum)] : []);
+        for (const ch of arr) {
+          const cNum = Number(ch);
+          if (Number.isInteger(cNum) && cNum >= 1 && cNum <= 150) set.add(cNum);
+        }
+        if (set.size > 0) readProgress[String(bNum)] = Array.from(set).sort((a, b) => a - b);
+      }
+      saveProgress();
+    }
+
+    // 2) 형광펜 밑줄 병합
+    if (data.freeHighlights && typeof data.freeHighlights === "object") {
+      const validColors = new Set(["yellow", "mint", "pink", "blue"]);
+      for (const [blockId, words] of Object.entries(data.freeHighlights)) {
+        if (!blockId || !words || typeof words !== "object") continue;
+        if (!freeHighlights[blockId]) freeHighlights[blockId] = {};
+        for (const [wi, color] of Object.entries(words)) {
+          if (validColors.has(String(color))) freeHighlights[blockId][String(wi)] = String(color);
+        }
+      }
+      saveHighlights();
+    }
+
+    updateProgressUi();
+    renderList();
+    renderPaja();
+    renderTheo();
+    alert("백업 기록을 성공적으로 불러왔습니다.");
+  } catch (err) {
+    alert("백업 파일을 읽지 못했습니다. JSON 파일인지 확인해 주세요.");
+  }
+});
+
+
 $("bookProgList").addEventListener("click", (e) => {
   const toggleBtn = e.target.closest("[data-toggle-book]");
   if (toggleBtn) {
