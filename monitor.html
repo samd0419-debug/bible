@@ -962,8 +962,7 @@
 
   async function apiFetch(path) {
     const headers = { "X-Admin-Key": state.key };
-    
-    const resp = await fetch(`${WORKER_BASE}${path}${sep}key=${encodeURIComponent(state.key)}`, { headers });
+    const resp = await fetch(`${WORKER_BASE}${path}`, { headers });
     if (resp.status === 1027 || resp.status === 429) {
       const err = new Error(`Cloudflare 한도 초과/차단 (HTTP ${resp.status}). 오전 9시(KST) 이후 다시 시도하세요.`);
       err.status = resp.status;
