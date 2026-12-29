@@ -301,44 +301,67 @@
       }
     }
 
-    /* 지도 팝업·요약·장소 목록·학습 안내 글자 크기 연동 (--fs 기준) */
-    #mapOverviewBox {
+   /* 지도 팝업·요약·장소 목록·학습 안내 글자 크기 연동 (--fs 기준) */
+    #mapOverviewBox,
+    #mapOverviewBox div,
+    #mapOverviewBox p,
+    #mapOverviewBox span {
       font-size: calc(14px * var(--fs, 1)) !important;
       line-height: 1.62 !important;
     }
     #mapOverviewBox h3,
     #mapOverviewBox h4 {
-      font-size: calc(14.5px * var(--fs, 1)) !important;
+      font-size: calc(15px * var(--fs, 1)) !important;
+      line-height: 1.45 !important;
     }
-    #mapOverviewBox p {
-      font-size: calc(14px * var(--fs, 1)) !important;
-      line-height: 1.62 !important;
-    }
-    #mapPlaceList {
+
+    #mapPlaceList,
+    #mapPlaceList div,
+    #mapPlaceList p,
+    #mapPlaceList li,
+    #mapPlaceList span {
       font-size: calc(13.5px * var(--fs, 1)) !important;
       line-height: 1.58 !important;
     }
     #mapPlaceList h3,
-    #mapPlaceList h4 {
+    #mapPlaceList h4,
+    #mapPlaceList [class*="name"],
+    #mapPlaceList [class*="title"] {
       font-size: calc(14.5px * var(--fs, 1)) !important;
+      line-height: 1.45 !important;
     }
-    #mapPlaceList p,
-    #mapPlaceList li {
-      font-size: calc(13.5px * var(--fs, 1)) !important;
-      line-height: 1.58 !important;
+    #mapPlaceList [class*="tag"],
+    #mapPlaceList [class*="badge"],
+    #mapPlaceList [class*="chip"],
+    #mapPlaceList a,
+    #mapPlaceList button {
+      font-size: calc(12px * var(--fs, 1)) !important;
+      line-height: 1.4 !important;
     }
+    #mapPlaceList [class*="num"],
+    #mapPlaceList [class*="idx"] {
+      font-size: calc(11.5px * var(--fs, 1)) !important;
+      width: calc(22px * var(--fs, 1)) !important;
+      height: calc(22px * var(--fs, 1)) !important;
+      min-width: calc(22px * var(--fs, 1)) !important;
+    }
+
     #mapModal .basis-box h4 {
-      font-size: calc(13px * var(--fs, 1)) !important;
+      font-size: calc(13.5px * var(--fs, 1)) !important;
     }
-    #mapModal .basis-box p {
+    #mapModal .basis-box p,
+    #mapModal .basis-box div {
       font-size: calc(12.5px * var(--fs, 1)) !important;
       line-height: 1.55 !important;
     }
+
     #bibleMapCanvas .leaflet-popup-content,
-    #bibleMapCanvas .leaflet-popup-content p {
+    #bibleMapCanvas .leaflet-popup-content div,
+    #bibleMapCanvas .leaflet-popup-content p,
+    #bibleMapCanvas .leaflet-popup-content span {
       font-size: calc(13px * var(--fs, 1)) !important;
       line-height: 1.52 !important;
-     }
+    }
 </style>
 
 </head>
