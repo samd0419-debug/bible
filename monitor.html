@@ -962,7 +962,7 @@
 
   async function apiFetch(path) {
     const headers = { "X-Admin-Key": state.key };
-    const sep = path.includes("?") ? "&" : "?";
+    
     const resp = await fetch(`${WORKER_BASE}${path}${sep}key=${encodeURIComponent(state.key)}`, { headers });
     if (resp.status === 1027 || resp.status === 429) {
       const err = new Error(`Cloudflare 한도 초과/차단 (HTTP ${resp.status}). 오전 9시(KST) 이후 다시 시도하세요.`);
@@ -1285,8 +1285,8 @@
       nt = Number(inv.by_testament.nt?.objects || 0);
       unk = Number(inv.by_testament.unk?.objects || 0);
       src = "R2 창고 파일 수";
-    } else if (Array.isArray(s?.byTestament) && s.byTestament.length) {
-      for (const r of s.byTestament) {
+    } else if (Array.isArray(s?.byCategory) && s.byCategory.length) {
+      for (const r of s.byCategory) {
         if (r.testament === "ot") ot += Number(r.chars || 0);
         else if (r.testament === "nt") nt += Number(r.chars || 0);
         else unk += Number(r.chars || 0);
