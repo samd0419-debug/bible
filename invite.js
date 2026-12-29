@@ -1186,6 +1186,7 @@ if (typeof freeHighlights !== "undefined" && data.freeHighlights && typeof data.
       document.body.appendChild(modal);
       document.getElementById("btnCloseOptGuide").addEventListener("click", () => modal.remove());
     });
+   }
 
   function handleKakaoAutoEscape(onProceedHere) {
     const externalUrl = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`;
