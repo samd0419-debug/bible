@@ -604,7 +604,7 @@ function playChunk(text, lang, sid, retry = 0) {
       if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
     };
 
-    const armStallWatch = (ms = 18000) => {
+    const armStallWatch = (ms = 8000) => {
       if (stallTimer) clearTimeout(stallTimer);
       if (doneFlag || state.session !== sid || state.paused) return;
       stallTimer = setTimeout(() => {
@@ -639,14 +639,14 @@ function playChunk(text, lang, sid, retry = 0) {
         const curT = audio.currentTime || 0;
         if (Math.abs(curT - lastProgressTime) > 0.05) {
           lastProgressTime = curT;
-          armStallWatch(18000);
+          armStallWatch(8000);
         }
       };
 
       try { audio.pause(); } catch {}
       audio.src = url;
       audio.load();
-      armStallWatch(18000);
+      armStallWatch(8000);
 
       const startAfterSeek = () => {
         if (doneFlag || state.session !== sid || state.paused) return;
@@ -658,7 +658,7 @@ function playChunk(text, lang, sid, retry = 0) {
         audio.play().then(() => {
           isLoadingChunk = false;
           applyAudioPlaybackRate();
-          armStallWatch(18000);
+          armStallWatch(8000);
         }).catch(handleErr);
       };
 
@@ -773,7 +773,7 @@ function playChunk(text, lang, sid, retry = 0) {
 
         const beforeTime = audio.currentTime || 0;
         applyAudioPlaybackRate();
-        armStallWatch(18000);
+        armStallWatch(8000);
         audio.play().then(() => {
           applyAudioPlaybackRate();
           watchTimer = setTimeout(() => {
