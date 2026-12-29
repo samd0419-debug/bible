@@ -517,7 +517,7 @@
     document.getElementById("fbUserModal")?.classList.remove("open");
     document.getElementById("fbAdminModal")?.classList.remove("open");
     document.getElementById("fbNotiModal")?.classList.remove("open");
-
+    if (typeof closeCover === "function") closeCover();
     if (typeof loadChapter === "function") {
       loadChapter(b, c, tab === "map" ? 1 : v, true, false).then(() => {
         if (tab === "map" && typeof openMapModal === "function") {
@@ -630,6 +630,8 @@
     renderCatButtons();
     renderQuickButtons();
     document.getElementById("fbUserModal")?.classList.add("open");
+    const fbBody = document.querySelector("#fbUserModal .fb-modal-body");
+    if (fbBody) fbBody.scrollTop = 0;
     refreshMyFeedback(false);
   }
 

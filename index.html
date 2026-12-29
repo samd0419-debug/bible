@@ -19,8 +19,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
   
   <link rel="stylesheet" href="./style.css?v=20" />
-  <style id="mobile-ui-patch">
-    /* 1. 상단 툴바 통일: 모바일에서 ? 버튼은 1줄 우측 끝 고정, 기능 버튼은 2줄 정렬 */
+  
+<style id="mobile-ui-patch">
+    /* 1. 상단 툴바 통일: 아이폰 유지 + 갤럭시 일반 사용자 1줄에도 장·절 표시 */
     .row-top-tools {
       position: relative !important;
       flex-wrap: wrap !important;
@@ -37,6 +38,23 @@
     .top-actions > * {
       flex-shrink: 0 !important;
       white-space: nowrap !important;
+    }
+    @media (max-width: 700px) {
+      .bible-now-label {
+        display: inline-block !important;
+        font-size: 0.9rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      #readCount {
+        display: inline-block !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      #readCount:empty {
+        display: none !important;
+      }
     }
     @media (max-width: 640px) {
       .top-brand {
@@ -138,28 +156,43 @@
       }
     }
 
-    /* 3. 모바일 원어·주해 '연속 듣기' 버튼 가로 꽉 채우기 & 관리자 버튼 줄 정리 */
+    /* 3. 모바일 원어·주해 '연속 듣기' & '오류 제보' 버튼 정렬 */
     @media (max-width: 640px) {
       .actions {
         display: flex !important;
         flex-wrap: wrap !important;
         align-items: center !important;
-        gap: 8px !important;
+        gap: 6px !important;
       }
-      #btnPlayPaja,
-      #btnPlayTheo {
+      /* 일반 사용자: 연속 듣기 + 오류 제보 한 줄에 나란히 배치 */
+      body:not(.is-admin) .actions {
+        flex-wrap: nowrap !important;
+      }
+      body:not(.is-admin) .actions-admin {
+        display: none !important;
+      }
+      body:not(.is-admin) #btnPlayPaja,
+      body:not(.is-admin) #btnPlayTheo {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+      }
+      body:not(.is-admin) .btn-fb-inline {
+        flex: 0 0 auto !important;
+        padding: 7px 10px !important;
+      }
+      /* 관리자: 1줄 연속 듣기 꽉 채움, 2줄 관리자 버튼 + 오류 제보 정렬 */
+      body.is-admin #btnPlayPaja,
+      body.is-admin #btnPlayTheo {
         flex: 1 1 100% !important;
         justify-content: center !important;
       }
-      .actions-admin {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        gap: 6px !important;
-        width: 100% !important;
+      body.is-admin .actions-admin {
+        display: contents !important;
       }
     }
 
-    /* 4. 성경 지도 말풍선 팝업 다크모드 고정 (글씨 안 보임 해결) */
+    /* 4. 성경 지도 말풍선 팝업 다크모드 고정 */
     #bibleMapCanvas .leaflet-popup-content-wrapper,
     #bibleMapCanvas .leaflet-popup-tip {
       background: #121a26 !important;
@@ -169,7 +202,29 @@
     #bibleMapCanvas .leaflet-popup-close-button {
       color: #94a3b8 !important;
     }
-   /* 커버 화면: 374px 이하 좁은 화면(갤럭시 등)에만 적용 · 아이폰(375px 이상) 무영향 */
+
+    /* 5. 오류 제보 창: 갤럭시 좁은 화면 상단 눌림·잘림 방지 */
+    #fbUserModal .fb-modal-card,
+    #fbAdminModal .fb-modal-card {
+      max-height: 84dvh !important;
+    }
+    #fbUserModal .fb-modal-body,
+    #fbAdminModal .fb-modal-body {
+      display: block !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      padding-bottom: 18px !important;
+    }
+    #fbUserModal .fb-modal-body > *,
+    #fbAdminModal .fb-modal-body > * {
+      margin-bottom: 10px !important;
+    }
+    #fbUserModal .fb-modal-body > *:last-child,
+    #fbAdminModal .fb-modal-body > *:last-child {
+      margin-bottom: 0 !important;
+    }
+
+    /* 6. 커버 화면: 374px 이하 좁은 화면(갤럭시)에만 적용 · 아이폰(375px 이상) 무영향 */
     @media (max-width: 374px) {
       .cover-card {
         padding-left: 14px !important;
@@ -202,6 +257,7 @@
       }
     }
   </style>
+
 </head>
 <body class="cover-open">
 
@@ -826,9 +882,9 @@
 <script src="./audio.js?v=26"></script>
 <script src="./map.js?v=10"></script>
 <script src="./theology-map-link.js?v=3"></script>
-<script src="./app.js?v=8"></script>
+<script src="./app.js?v=9"></script>
 <script src="./invite.js?v=16"></script>
-<script src="./feedback.js?v=2"></script>
+<script src="./feedback.js?v=3"></script>
 <script src="./monitor-modal.js?v=4"></script>
 <script src="./service-notice.js?v=4"></script>
 </body>

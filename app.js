@@ -2801,12 +2801,16 @@ function initAdminEditEvents() {
 }
 
 function syncStickyHeaderOffset() {
-  const h = document.querySelector(".sticky-top")?.offsetHeight || 118;
+  const el = document.querySelector(".sticky-top");
+  const h = el ? Math.ceil(el.getBoundingClientRect().height) : 118;
   document.documentElement.style.setProperty("--sticky-top-h", `${h}px`);
 }
 window.addEventListener("load", syncStickyHeaderOffset);
 window.addEventListener("resize", syncStickyHeaderOffset);
-
+if (typeof ResizeObserver !== "undefined") {
+  const _stickyEl = document.querySelector(".sticky-top");
+  if (_stickyEl) new ResizeObserver(syncStickyHeaderOffset).observe(_stickyEl);
+}
 // 초기화
 initMapEvents();
 initGuideEvents();
