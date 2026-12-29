@@ -41,6 +41,20 @@
   }
 
   function getNoticeCopy(type, custom) {
+if (type === "rate_limit") {
+      const sec = Math.max(1, Number(custom?.retryAfter) || 60);
+      return {
+        badge: "잠시 대기",
+        tone: "info",
+        barText: `짧은 시간에 요청이 많아 잠시 대기 중입니다. 약 ${sec}초 후 다시 시도해 주세요.`,
+        title: "잠시만 기다려 주세요",
+        body:
+          "짧은 시간에 요청이 연속으로 들어와 서버 보호를 위해 잠시 대기 중입니다.\n\n" +
+          "• 잠시 후 다시 누르시면 바로 정상 이용하실 수 있습니다.\n" +
+          "• 이미 불러온 성경 본문 읽기는 계속 이용하실 수 있습니다.",
+        recoverText: `약 ${sec}초 후 다시 시도해 주세요.`
+      };
+    }
     if (type === "monthly_tts") {
       return {
         badge: "음성 안내",
@@ -405,8 +419,15 @@
           clearNotice();
           return resp;
         }
-        if (resp.status === 429 || resp.status === 1027) {
+        if (resp.status === 1027) {
           registerProxyFailure("daily_limit_confirmed");
+        } else if (resp.status === 429) {
+          const retrySec = parseInt(resp.headers.get("Retry-After") || "0", 10);
+          if (retrySec > 0) {
+            renderNotice("rate_limit", { retryAfter: retrySec }, false);
+          } else {
+            registerProxyFailure("daily_limit_confirmed");
+          }
         } else if (resp.status === 503) {
           try {
             const clone = resp.clone();
