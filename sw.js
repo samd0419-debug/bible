@@ -1,4 +1,4 @@
-const CACHE_NAME = "davar-logos-v108";
+const CACHE_NAME = "davar-logos-v109";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,7 @@ const ASSETS = [
   "./audio.js?v=26",
   "./map.js?v=10",
   "./theology-map-link.js?v=4",
-  "./app.js?v=13",
+  "./app.js?v=14",
   "./invite.js?v=17",
   "./feedback.js?v=3",
   "./monitor-modal.js?v=4",

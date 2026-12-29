@@ -2494,30 +2494,23 @@ $("btnExportBackup")?.addEventListener("click", async () => {
   }
 });
 
-$("btnImportBackup")?.addEventListener("click", () => {
-  const input = $("backupFileInput");
-  if (input) {
-    input.value = "";
-    input.click();
+function importBackupJsonText(text) {
+  if (typeof text !== "string" || !text.trim()) {
+    alert("복원할 백업 데이터가 비어 있습니다.");
+    return;
   }
-});
-
-$("backupFileInput")?.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  if (file.size > 2 * 1024 * 1024) {
-    alert("백업 파일 크기가 너무 큽니다(최대 2MB). 올바른 백업 파일인지 확인해 주세요.");
+  if (text.length > 2 * 1024 * 1024) {
+    alert("백업 데이터 크기가 너무 큽니다(최대 2MB). 올바른 백업 내용인지 확인해 주세요.");
     return;
   }
   try {
-    const text = await file.text();
     const data = JSON.parse(text);
     if (!data || typeof data !== "object" || Array.isArray(data) || (!data.readProgress && !data.freeHighlights)) {
-      alert("올바른 다바르·로고스 백업 파일(JSON)이 아닙니다.");
+      alert("올바른 다바르·로고스 백업 데이터(JSON)가 아닙니다.");
       return;
     }
 
-    // 1) 기존 데이터를 건드리지 않고 먼저 새 병합본을 검증·구성
+    const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
     const nextProg = JSON.parse(JSON.stringify(readProgress || {}));
     const nextHl = JSON.parse(JSON.stringify(freeHighlights || {}));
     let importedCh = 0;
@@ -2542,7 +2535,7 @@ $("backupFileInput")?.addEventListener("change", async (e) => {
     if (data.freeHighlights && typeof data.freeHighlights === "object" && !Array.isArray(data.freeHighlights)) {
       const validColors = new Set(["yellow", "mint", "pink", "blue"]);
       for (const [blockId, words] of Object.entries(data.freeHighlights)) {
-        if (!blockId || blockId.length > 80 || !words || typeof words !== "object" || Array.isArray(words)) continue;
+        if (!blockId || blockId.length > 80 || FORBIDDEN_KEYS.has(blockId) || !words || typeof words !== "object" || Array.isArray(words)) continue;
         for (const [wi, color] of Object.entries(words)) {
           if (!/^\d{1,4}$/.test(String(wi))) continue;
           const cStr = String(color);
@@ -2554,7 +2547,7 @@ $("backupFileInput")?.addEventListener("change", async (e) => {
       }
     }
 
-    if (!confirm(`백업 파일의 기록(신규 통독 ${importedCh}장 · 형광펜 ${importedHl}단어)을 현재 기기 기록과 합칠까요?`)) return;
+    if (!confirm(`백업 기록(신규 통독 ${importedCh}장 · 형광펜 ${importedHl}단어)을 현재 기기 기록과 합칠까요?`)) return;
 
     readProgress = nextProg;
     freeHighlights = nextHl;
@@ -2567,10 +2560,46 @@ $("backupFileInput")?.addEventListener("change", async (e) => {
     renderTheo();
     alert("백업 기록을 성공적으로 불러왔습니다.");
   } catch {
-    alert("백업 파일을 읽지 못했습니다. 손상되지 않은 JSON 파일인지 확인해 주세요.");
+    alert("백업 데이터를 읽지 못했습니다. 손상되지 않은 JSON 형식인지 확인해 주세요.");
+  }
+}
+
+$("btnImportBackup")?.addEventListener("click", () => {
+  const input = $("backupFileInput");
+  if (input) {
+    input.value = "";
+    input.click();
   }
 });
 
+$("backupFileInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    alert("백업 파일 크기가 너무 큽니다(최대 2MB). 올바른 백업 파일인지 확인해 주세요.");
+    return;
+  }
+  try {
+    importBackupJsonText(await file.text());
+  } catch {
+    alert("백업 파일을 읽지 못했습니다.");
+  }
+});
+
+$("btnPasteBackup")?.addEventListener("click", async () => {
+  let pasted = "";
+  try {
+    if (navigator.clipboard?.readText) {
+      pasted = await navigator.clipboard.readText();
+    }
+  } catch {}
+  if (!pasted || !pasted.trim().startsWith("{")) {
+    const manual = prompt("복사해 둔 백업 JSON 텍스트를 붙여넣어 주세요:");
+    if (!manual) return;
+    pasted = manual;
+  }
+  importBackupJsonText(pasted);
+});
 $("bookProgList").addEventListener("click", (e) => {
   const toggleBtn = e.target.closest("[data-toggle-book]");
   if (toggleBtn) {
