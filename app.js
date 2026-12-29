@@ -1720,7 +1720,7 @@ function renderPaja() {
       </div>
       <div class="basis-box">
         <h4>학습 안내 및 원문 대조 (${srcTag})</h4>
-        <p>이 원어 풀이는 ${origName} 원문과 개역한글(KRV)을 바탕으로 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다. 사전 원문이나 스트롱 번호를 직접 대조하려면 아래 링크를 참고하세요.</p>
+        <p>이 원어 풀이는 ${origName} 원문과 개역한글(KRV)을 바탕으로 AI가 일반 성도의 이해를 돕기 위해 정리한 학습 보조 자료입니다. 원문 사본과 번역본의 차이로 일부 절 번호·표현이 다를 수 있으며, 원어 음성은 현대 ${origName} TTS 기준이라 성경 시대 발음과 다소 차이가 있을 수 있습니다. 사전 원문이나 스트롱 번호를 직접 대조하려면 아래 링크를 참고하세요.</p>
         ${getVerifyLinks(b, state.chapter, v.verse)}
       </div>`;
   } else if (loading) {
