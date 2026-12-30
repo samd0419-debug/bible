@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>다바르·로고스 통합 모니터링 &amp; 캐시 인벤토리</title>
+  <title>다바르·로고스 통합 모니터</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M6 22l5-6 5 4 6-9 4 5' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -13,6 +13,7 @@
       --border: #24334d;
       --text: #e2e8f0;
       --sub: #94a3b8;
+      --muted: #64748b;
       --blue: #38bdf8;
       --teal: #2dd4bf;
       --gold: #fbbf24;
@@ -35,37 +36,37 @@
       line-height: 1.45;
     }
     body {
-      padding: max(12px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
+      padding: max(12px, env(safe-area-inset-top)) 12px max(32px, env(safe-area-inset-bottom));
     }
     body.embedded { padding-top: 10px; }
     body.embedded .brand h1,
     body.embedded #btnReload { display: none; }
 
-    input, select, textarea {
-      font-size: 16px !important;
-      touch-action: manipulation;
-    }
+    input, select, textarea { font-size: 16px !important; touch-action: manipulation; }
 
-    .wrap { max-width: 1080px; margin: 0 auto; width: 100%; }
+    .wrap { max-width: 1060px; margin: 0 auto; width: 100%; }
+
+    /* 상단 바 */
     .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
     .brand .meta { font-size: 12px; color: var(--sub); word-break: keep-all; }
     .top-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
     .btn, .link-btn {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 7px 10px;
+      padding: 6px 10px;
       border-radius: 8px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       border: 1px solid var(--border);
       background: var(--card2);
@@ -79,8 +80,12 @@
     .link-orange { color: var(--orange); }
     .link-muted { color: var(--sub); }
     .link-gold { color: var(--gold); }
+    .link-teal { color: var(--teal); }
     .btn:active { opacity: 0.85; }
+    .file-label { position: relative; overflow: hidden; }
+    .file-label input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
+    /* 로그인 화면 */
     .login-box {
       max-width: 420px;
       margin: 28px auto;
@@ -103,27 +108,84 @@
     .input:focus { border-color: var(--blue); }
     .err { color: var(--red); font-size: 12.5px; min-height: 18px; margin-top: 8px; }
 
-    .tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+    /* 최상단 한눈에 보는 요약 스트립 (이달의 예산 + Cloudflare 3종) */
+    .budget-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
     }
-    .tabs::-webkit-scrollbar { display: none; }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--sub);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--sub);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 상태 배너 */
+    .banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .banner.ok { border-color: rgba(52, 211, 153, 0.4); background: rgba(16, 185, 129, 0.07); }
+    .banner.warn { border-color: rgba(251, 191, 36, 0.5); background: rgba(245, 158, 11, 0.09); }
+    .banner.danger { border-color: rgba(248, 113, 113, 0.55); background: rgba(239, 68, 68, 0.11); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: var(--green); }
+    .banner.warn .dot { background: var(--gold); }
+    .banner.danger .dot { background: var(--red); }
+
+    /* 4개 메인 탭 */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
     .tab {
-      padding: 8px 13px;
-      border-radius: 999px;
+      padding: 9px 6px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--sub);
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      text-align: center;
       white-space: nowrap;
-      flex-shrink: 0;
       touch-action: manipulation;
     }
     .tab.active {
@@ -134,72 +196,30 @@
     .pane { display: none; }
     .pane.active { display: block; }
 
-    .banner {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
-    .banner.ok { border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.08); }
-    .banner.warn { border-color: rgba(251, 191, 36, 0.55); background: rgba(245, 158, 11, 0.10); }
-    .banner.danger { border-color: rgba(248, 113, 113, 0.6); background: rgba(239, 68, 68, 0.12); }
-    .dot {
-      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
-      background: var(--green);
-    }
-    .banner.warn .dot { background: var(--gold); }
-    .banner.danger .dot { background: var(--red); }
-
-    .sec-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 14px 2px 8px;
-    }
-    .sec-head h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--text); }
-    .sec-head span { font-size: 11.5px; color: var(--sub); }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
+    /* 공통 카드·배지·게이지 */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 13px;
       min-width: 0;
+      margin-bottom: 12px;
     }
     .card-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--sub);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     .badge {
       display: inline-block;
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       background: #1e293b;
       color: var(--sub);
@@ -210,34 +230,17 @@
     .badge.warn { background: rgba(251, 191, 36, 0.18); color: var(--gold); }
     .badge.danger { background: rgba(248, 113, 113, 0.2); color: var(--red); }
     .badge.blue { background: rgba(56, 189, 248, 0.16); color: var(--blue); }
-
-    .score-line {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .big { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
-    .big.blue { color: var(--blue); }
-    .big.purple { color: var(--purple); }
-    .big.green { color: var(--green); }
-    .big.gold { color: var(--gold); }
-    .big.orange { color: var(--orange); }
-    .big.teal { color: var(--teal); }
-    .big.red { color: var(--red); }
-    .limit-txt { font-size: 12px; color: var(--sub); font-weight: 600; }
-    .sub { font-size: 12px; color: var(--sub); margin-top: 4px; word-break: keep-all; }
+    .badge.purple { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
 
     .bar-bg {
-      height: 10px;
+      height: 7px;
       background: #1e293b;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 8px;
+      margin-top: 5px;
       position: relative;
     }
-    .bar-bg.sm { height: 7px; margin-top: 4px; }
+    .bar-bg.md { height: 9px; margin-top: 7px; }
     .bar-fill {
       height: 100%;
       border-radius: 999px;
@@ -251,60 +254,70 @@
     .bar-fill.gold { background: var(--gold); }
     .bar-marker {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: rgba(251, 191, 36, 0.85);
+      top: 0; bottom: 0; width: 2px;
+      background: rgba(251, 191, 36, 0.9);
     }
 
-    .score-list { display: flex; flex-direction: column; gap: 9px; }
-    .score-item {
-      background: var(--card2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    .sub { font-size: 12px; color: var(--sub); word-break: keep-all; }
+    .empty { padding: 20px; text-align: center; color: var(--sub); font-size: 13px; }
+
+    /* 탭 1: 4개 핵심 작업 현황 카드 (2x2 그리드) */
+    .work-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .score-item-top {
+    .work-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wc-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
+      gap: 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #1e293b;
     }
-    .score-item-val {
+    .wc-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .wc-rows { display: flex; flex-direction: column; gap: 9px; }
+    .wc-row {
+      background: var(--card2);
+      border: 1px solid rgba(36, 51, 77, 0.7);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .wc-row-top {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      flex-wrap: wrap;
       gap: 6px;
-      margin-top: 4px;
-      font-size: 12.5px;
+      font-size: 12px;
+      font-weight: 700;
     }
-    .score-item-val b { font-size: 15px; }
-
-    .cat-list { display: flex; flex-direction: column; gap: 9px; }
-    .cat-row {
-      background: var(--card2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .cat-head {
+    .wc-pct { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .wc-split {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      flex-wrap: wrap;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
     }
-    .cat-sub { font-size: 11.5px; color: var(--sub); margin-top: 4px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .wc-split b { color: var(--text); font-weight: 700; }
 
+    /* 탭 2: 66권 진행률 */
     .filter-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       margin-bottom: 10px;
     }
@@ -323,18 +336,51 @@
       border-radius: 10px;
       max-width: 100%;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 620px; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #1e293b; text-align: left; }
-    th { background: #142035; color: var(--sub); font-weight: 700; position: sticky; top: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 600px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid #1e293b; text-align: left; }
+    th { background: #142035; color: var(--sub); font-weight: 700; position: sticky; top: 0; white-space: nowrap; }
     tr:hover td { background: rgba(56, 189, 248, 0.04); }
-    .mini-bar { display: flex; align-items: center; gap: 6px; min-width: 86px; }
+    .mini-bar { display: flex; align-items: center; gap: 6px; min-width: 82px; }
     .mini-bar .bar-bg { flex: 1; margin: 0; height: 6px; }
+
+    /* 탭 3: 시스템 · 추이 */
+    .sys-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .gauge-list { display: flex; flex-direction: column; gap: 8px; }
+    .gauge-item {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .gauge-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .gauge-val {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .gauge-val b { font-size: 14px; color: var(--text); }
 
     .trend-chart {
       display: flex;
       align-items: flex-end;
       gap: 4px;
-      height: 150px;
+      height: 145px;
       padding: 10px 4px 24px;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -349,80 +395,123 @@
       justify-content: flex-end;
       align-items: center;
       position: relative;
+      cursor: pointer;
     }
+    .trend-col.active .trend-lbl { color: var(--blue); font-weight: 700; }
     .trend-bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--blue); min-height: 2px; }
     .trend-bar.orig { background: var(--purple); }
     .trend-lbl { position: absolute; bottom: -19px; font-size: 9.5px; color: var(--sub); white-space: nowrap; }
+    .trend-detail {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
+    /* 접이식 시뮬레이터 */
+    details.fold-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
       margin-bottom: 12px;
     }
-    label.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); font-weight: 600; }
-
-    .ot-nt-split {
+    details.fold-card summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      list-style: none;
       display: flex;
-      height: 16px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: #1e293b;
-      margin: 10px 0 6px;
+      justify-content: space-between;
+      align-items: center;
     }
-    .ot-seg { background: var(--gold); height: 100%; }
-    .nt-seg { background: var(--blue); height: 100%; }
-    .unk-seg { background: #64748b; height: 100%; }
-    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--sub); }
-    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
-    .empty { padding: 20px; text-align: center; color: var(--sub); font-size: 13px; }
-    .file-label { position: relative; overflow: hidden; }
-    .file-label input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    details.fold-card summary::-webkit-details-marker { display: none; }
+    details.fold-card[open] summary { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    label.fl { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--sub); font-weight: 600; }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+    .plan-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+    }
+    .plan-box .big { font-size: 17px; font-weight: 800; margin-top: 3px; }
 
-    /* 실측 기반 R2 용량·잔여 작업량 패널 */
-    .rc-r2-box {
+    /* 탭 4: 사용자 TOP 10 */
+    .user-list { display: flex; flex-direction: column; gap: 8px; }
+    .user-row {
       background: var(--card2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
+      padding: 10px 12px;
     }
-    .rc-r2-top {
+    .user-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
       font-size: 13px;
-      margin-bottom: 6px;
+      font-weight: 700;
     }
-    .rc-r2-metrics {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
+    .user-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
     }
-    .rc-r2-metrics span { display: block; color: var(--sub); margin-bottom: 2px; font-size: 11px; }
-    .rc-r2-metrics strong { font-size: 14px; color: var(--text); }
-    .rc-chart-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-    .rc-bar-row {
-      display: grid;
-      grid-template-columns: 165px 1fr 105px;
+    .u-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-size: 12px;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--blue);
     }
-    .rc-bar-label { color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rc-bar-val { text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
-    .rc-table { min-width: 520px; font-variant-numeric: tabular-nums; }
-    .rc-table th.num, .rc-table td.num { text-align: right; }
-    .rc-table tfoot td { font-weight: 800; color: var(--blue); border-top: 1px solid var(--border); border-bottom: none; background: rgba(56, 189, 248, 0.06); }
-    @media (max-width: 680px) {
-      .rc-r2-metrics { grid-template-columns: repeat(2, 1fr); }
-      .rc-bar-row { grid-template-columns: 120px 1fr 84px; gap: 6px; font-size: 11.5px; }
+    .u-pill.teal { background: rgba(45, 212, 191, 0.12); color: var(--teal); }
+    .u-pill.gold { background: rgba(251, 191, 36, 0.12); color: var(--gold); }
+    .u-pill.muted { background: rgba(148, 163, 184, 0.1); color: var(--sub); font-weight: 600; }
+
+    .cat-list { display: flex; flex-direction: column; gap: 8px; }
+    .cat-row {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .cat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 760px) {
+      .budget-strip { grid-template-columns: repeat(2, 1fr); }
+      .work-grid { grid-template-columns: 1fr; }
+      .sys-grid { grid-template-columns: 1fr; }
+      .tab { font-size: 12px; padding: 8px 4px; }
     }
   </style>
 </head>
@@ -431,12 +520,12 @@
   <!-- 로그인 화면 -->
   <div id="loginView" class="login-box" style="display:none;">
     <h2>다바르·로고스 모니터 로그인</h2>
-    <p>관리자 비밀번호를 한 번만 입력하면 앱을 껐다 켜도 자동 로그인됩니다. (해제: 상단 <b>잠금</b> 버튼)</p>
+    <p>관리자 비밀번호를 한 번만 입력하면 자동 로그인됩니다. (해제: 상단 <b>잠금</b>)</p>
     <input type="password" id="loginKey" class="input" placeholder="관리자 비밀번호" autocomplete="off" />
     <div id="loginErr" class="err"></div>
     <button type="button" id="btnLogin" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px; margin-top:6px;">접속하기</button>
     <p style="margin-top:14px; font-size:12px; color:#64748b;">
-      ※ Worker 일일 한도(Error 1027)로 로그인이 막혔을 때도 아래 버튼으로 로컬 <b>cache_inventory.json</b>은 바로 볼 수 있습니다.
+      ※ Worker 일일 한도 초과 시에도 아래 버튼으로 로컬 <b>cache_inventory.json</b>은 바로 확인할 수 있습니다.
     </p>
     <label class="btn file-label" style="width:100%; justify-content:center;">
       로컬 cache_inventory.json 열기
@@ -448,14 +537,14 @@
   <div id="dashView" style="display:none;">
     <div class="topbar">
       <div class="brand">
-        <h1>다바르·로고스 통합 모니터링</h1>
+        <h1>다바르·로고스 통합 모니터</h1>
         <div class="meta" id="metaLine">불러오는 중...</div>
       </div>
       <div class="top-btns">
         <a class="link-btn link-orange" href="https://dash.cloudflare.com/?to=/:account/workers/services/view/davar-bible-proxy/production/metrics" target="_blank" rel="noopener noreferrer">Workers ↗</a>
         <a class="link-btn link-muted" href="https://dash.cloudflare.com/?to=/:account/billing/billable-usage" target="_blank" rel="noopener noreferrer">R2 결제 ↗</a>
         <a class="link-btn link-gold" href="https://console.cloud.google.com/billing/01B84E-CF4727-DC987D/credits/all?project=gen-lang-client-0546682506" target="_blank" rel="noopener noreferrer">크레딧 ↗</a>
-        <a class="link-btn" style="color:var(--teal);" href="https://console.cloud.google.com/billing/01B84E-CF4727-DC987D/history/prepaidTransactions?project=gen-lang-client-0546682506" target="_blank" rel="noopener noreferrer">선불잔액 ↗</a>
+        <a class="link-btn link-teal" href="https://console.cloud.google.com/billing/01B84E-CF4727-DC987D/history/prepaidTransactions?project=gen-lang-client-0546682506" target="_blank" rel="noopener noreferrer">선불잔액 ↗</a>
         <label class="btn file-label" title="r2_inventory_scan.py로 생성한 cache_inventory.json 열기">
           JSON 열기
           <input type="file" id="invFileInput" accept=".json" />
@@ -465,213 +554,91 @@
       </div>
     </div>
 
+    <!-- 최상단 핵심 KPI 4칸: 이달의 무료 한도 · 크레딧 · R2 · Workers/D1 -->
+    <div class="budget-strip">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>이달 한국어 TTS</span>
+          <span class="badge ok" id="kpiTtsBadge">정상</span>
+        </div>
+        <div class="kpi-val" style="color:var(--blue)" id="kpiTtsVal">-</div>
+        <div class="bar-bg"><div class="bar-fill" id="kpiTtsBar" style="width:0%"></div><div class="bar-marker" style="left:80%"></div></div>
+        <div class="kpi-sub" id="kpiTtsSub">무료 100만 자 기준</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>크레딧 · 배치 여유</span>
+          <span class="badge warn" id="kpiCreditBadge">D-?</span>
+        </div>
+        <div class="kpi-val" style="color:var(--gold)" id="kpiCreditVal">-</div>
+        <div class="kpi-sub" id="kpiCreditSub">환산 약 -자</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>R2 저장 용량</span>
+          <span class="badge ok" id="kpiR2Badge">무료</span>
+        </div>
+        <div class="kpi-val" style="color:var(--teal)" id="kpiR2Val">-</div>
+        <div class="bar-bg"><div class="bar-fill teal" id="kpiR2Bar" style="width:0%"></div></div>
+        <div class="kpi-sub" id="kpiR2Sub">/ 10.00 GB · 파일 -개</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Workers · D1 (일)</span>
+          <span class="badge ok" id="kpiCfBadge">안정</span>
+        </div>
+        <div class="kpi-val" style="color:var(--orange)" id="kpiCfVal">-</div>
+        <div class="bar-bg"><div class="bar-fill warn" id="kpiCfBar" style="width:0%"></div></div>
+        <div class="kpi-sub" id="kpiCfSub">D1 읽기 - · 쓰기 -</div>
+      </div>
+    </div>
+
+    <!-- 상태 알림 배너 -->
     <div id="healthBanner" class="banner ok">
       <span class="dot"></span>
       <div id="healthBannerText">서비스 상태를 점검 중입니다...</div>
     </div>
 
+    <!-- 4개 탭 -->
     <div class="tabs" role="tablist">
-      <button type="button" class="tab active" data-pane="summary">1번 장부 · 한도 스코어</button>
-      <button type="button" class="tab" data-pane="detail">2번 장부 · 분야별 완성도</button>
-      <button type="button" class="tab" data-pane="books">66권 진행률</button>
-      <button type="button" class="tab" data-pane="plan">24개월 운영 계산</button>
-      <button type="button" class="tab" data-pane="trend">일별 추이</button>
-      <button type="button" class="tab" data-pane="users">사용자 TOP 10</button>
+      <button type="button" class="tab active" data-pane="work">1. 작업 현황</button>
+      <button type="button" class="tab" data-pane="books">2. 66권 진행률</button>
+      <button type="button" class="tab" data-pane="system">3. 시스템·추이</button>
+      <button type="button" class="tab" data-pane="users">4. 사용자 TOP 10</button>
     </div>
 
-    <!-- 탭 1: 1번 장부 -->
-    <section id="pane-summary" class="pane active">
-      <div class="sec-head">
-        <h2>Cloudflare 하루(일간) 리미트 스코어</h2>
-        <span id="dailyResetTxt">매일 오전 9시(KST) 초기화</span>
-      </div>
-      <div class="card" style="margin-bottom:12px;">
-        <div class="score-list">
-          <div class="score-item">
-            <div class="score-item-top">
-              <span>Workers 요청 (출입문 · 계정 합산)</span>
-              <span class="badge" id="wBadge">연동 대기</span>
-            </div>
-            <div class="score-item-val">
-              <span><b style="color:var(--orange)" id="wScore">-</b> <span class="limit-txt">/ 100,000건 (일)</span></span>
-              <span class="limit-txt" id="wRemain">잔여 -</span>
-            </div>
-            <div class="bar-bg sm"><div class="bar-fill warn" id="wBar" style="width:0%"></div></div>
-            <div class="sub" id="wSub">오류율 · 연동 상태 확인 중</div>
-          </div>
-
-          <div class="score-item">
-            <div class="score-item-top">
-              <span>D1 DB 쓰기 (Rows Written)</span>
-              <span class="badge" id="d1wBadge">연동 대기</span>
-            </div>
-            <div class="score-item-val">
-              <span><b style="color:var(--blue)" id="d1wScore">-</b> <span class="limit-txt">/ 100,000행 (일)</span></span>
-              <span class="limit-txt" id="d1wRemain">잔여 -</span>
-            </div>
-            <div class="bar-bg sm"><div class="bar-fill" id="d1wBar" style="width:0%"></div></div>
-          </div>
-
-          <div class="score-item">
-            <div class="score-item-top">
-              <span>D1 DB 읽기 (Rows Read)</span>
-              <span class="badge" id="d1rBadge">연동 대기</span>
-            </div>
-            <div class="score-item-val">
-              <span><b style="color:var(--teal)" id="d1rScore">-</b> <span class="limit-txt">/ 5,000,000행 (일)</span></span>
-              <span class="limit-txt" id="d1rRemain">잔여 -</span>
-            </div>
-            <div class="bar-bg sm"><div class="bar-fill teal" id="d1rBar" style="width:0%"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="sec-head">
-        <h2>Cloudflare 한달(월간) 리미트 스코어 (R2 창고)</h2>
-        <span>매월 무료 한도 · 트래픽(Egress) 무제한 무료</span>
-      </div>
-      <div class="card" style="margin-bottom:12px;">
-        <div class="score-list">
-          <div class="score-item">
-            <div class="score-item-top">
-              <span>R2 저장 용량 (davar-audio)</span>
-              <span class="badge" id="r2StBadge">연동 대기</span>
-            </div>
-            <div class="score-item-val">
-              <span><b style="color:var(--teal)" id="r2StScore">-</b> <span class="limit-txt">/ 10.00 GB (월)</span></span>
-              <span class="limit-txt" id="r2StRemain">파일 -개</span>
-            </div>
-            <div class="bar-bg sm"><div class="bar-fill teal" id="r2StBar" style="width:0%"></div></div>
-          </div>
-
-          <div class="score-item">
-            <div class="score-item-top">
-              <span>R2 쓰기·목록 (Class A)</span>
-              <span class="badge" id="r2ABadge">연동 대기</span>
-            </div>
-            <div class="score-item-val">
-              <span><b style="color:var(--gold)" id="r2AScore">-</b> <span class="limit-txt">/ 1,000,000건 (월)</span></span>
-              <span class="limit-txt" id="r2ARemain">잔여 -</span>
-            </div>
-            <div class="bar-bg sm"><div class="bar-fill gold" id="r2ABar" style="width:0%"></div></div>
-          </div>
-
-          <div class="score-item">
-            <div class="score-item-top">
-              <span>R2 읽기 (Class B)</span>
-              <span class="badge" id="r2BBadge">연동 대기</span>
-            </div>
-            <div class="score-item-val">
-              <span><b style="color:var(--green)" id="r2BScore">-</b> <span class="limit-txt">/ 10,000,000건 (월)</span></span>
-              <span class="limit-txt" id="r2BRemain">잔여 -</span>
-            </div>
-            <div class="bar-bg sm"><div class="bar-fill" id="r2BBar" style="width:0%"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="sec-head">
-        <h2>Google Cloud TTS 한달(월간) 무료 스코어</h2>
-        <span id="monthlyResetTxt">매월 1일 오후 5시(KST) 초기화</span>
-      </div>
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title">
-            <span>한국어 TTS (Chirp 3: HD)</span>
-            <span class="badge ok" id="cbBadge">정상</span>
-          </div>
-          <div class="score-line">
-            <span class="big blue" id="koChars">-</span>
-            <span class="limit-txt">/ 1,000,000자</span>
-          </div>
-          <div class="bar-bg">
-            <div class="bar-fill" id="koBar" style="width:0%"></div>
-            <div class="bar-marker" style="left:80%" title="배치 권장 상한 80만 자 (실사용자 버퍼 20만 자 확보)"></div>
-          </div>
-          <div class="sub" id="koSub">무료 한도 사용률 확인 중</div>
-          <div class="sub" id="estCostLine" style="margin-top:6px; color:var(--green); font-weight:700;">이번 달 초과 예상 비용: 0원</div>
-          <div class="sub" style="color:#cbd5e1; margin-top:6px;">
-            권장 운영: <b>배치 최대 80만 자</b> · <b>실사용자 버퍼 15만 자</b> · <b>95만 자 자동 차단</b> (기존 R2 캐시는 계속 재생)
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>원어 TTS (Standard · 히브리어/헬라어)</span>
-            <span class="badge blue">he / el</span>
-          </div>
-          <div class="score-line">
-            <span class="big purple" id="origChars">-</span>
-            <span class="limit-txt">/ 4,000,000자</span>
-          </div>
-          <div class="bar-bg"><div class="bar-fill purple" id="origBar" style="width:0%"></div></div>
-          <div class="sub" id="origSub">무료 4,000,000자 기준 (Worker 경유 실시간 집계)</div>
-          
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title">
-            <span>Google 선불 잔액 메모 (수동)</span>
-            <span class="badge warn" id="creditDDay">만료 2027-03-18</span>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <input type="number" id="creditBaseInput" class="input-sm" style="width:140px;" value="11516" />
-            <span style="font-size:12px; color:var(--sub);">원 / 만료</span>
-            <input type="date" id="creditExpInput" class="input-sm" value="2027-03-18" />
-          </div>
-          <div class="sub" id="creditCalc" style="margin-top:8px; color:#cbd5e1;"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>구약 vs 신약 비율</span>
-            <span class="badge" id="otNtSourceBadge">집계 기준</span>
-          </div>
-          <div class="ot-nt-split">
-            <div class="ot-seg" id="otSeg" style="width:50%"></div>
-            <div class="nt-seg" id="ntSeg" style="width:50%"></div>
-            <div class="unk-seg" id="unkSeg" style="width:0%"></div>
-          </div>
-          <div class="legend" id="otNtLegend">집계 데이터 없음</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 탭 2: 2번 장부 -->
-    <section id="pane-detail" class="pane">
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-title">
-          <span>전체 R2 창고 완성도 (영구 — 월간 로그 초기화와 무관)</span>
-          <span class="badge" id="invStatusBadge">인벤토리 미연동</span>
-        </div>
-        <div class="sub" id="invMeta" style="margin-bottom:10px;">
-          <code>python r2_inventory_scan.py --upload-r2</code>를 실행하거나 상단 <b>JSON 열기</b>로 불러오면 구약/신약·분야별로 표시됩니다.
-        </div>
-        <div id="invCatList" class="cat-list"></div>
+    <!-- ==================== 탭 1: 4대 영역 작업 현황 (메인) ==================== -->
+    <section id="pane-work" class="pane active">
+      <div class="work-grid" id="workCardsGrid">
+        <div class="empty" style="grid-column:1/-1;">R2 인벤토리를 불러오는 중입니다...</div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>이번 달(PT) 실시간 TTS 로그 세부 (tts_logs 기준)</span>
-          <span class="badge blue" id="logSchemaBadge">v1/v2</span>
+          <span>부가 현황 · 지도 &amp; 스캔 기준</span>
+          <span class="badge" id="invStatusBadge">인벤토리 확인 중</span>
         </div>
-        <div id="logCatList" class="cat-list"></div>
+        <div class="sub" id="invMeta">
+          R2 창고 스캔 데이터(<code>cache_inventory.json</code>)를 기반으로 구약(23,145절/929장)·신약(7,958절/260장) 작업률을 자동 계산합니다.
+        </div>
       </div>
     </section>
 
-    <!-- 탭 3: 66권 진행률 -->
+    <!-- ==================== 탭 2: 66권 진행률 ==================== -->
     <section id="pane-books" class="pane">
       <div class="card">
         <div class="filter-row">
           <button type="button" class="btn" data-bf="all" style="border-color:var(--blue);color:var(--blue);">전체 66권</button>
           <button type="button" class="btn" data-bf="ot">구약 39권</button>
           <button type="button" class="btn" data-bf="nt">신약 27권</button>
-          <input type="search" id="bookSearch" class="input-sm" style="flex:1; min-width:130px;" placeholder="성경 검색 (예: 창세기)" />
+          <input type="search" id="bookSearch" class="input-sm" style="flex:1; min-width:130px;" placeholder="성경 검색 (예: 사사기)" />
           <select id="bookSort" class="select-sm">
             <option value="id">권 번호순</option>
             <option value="read_asc">통독 적은 순</option>
+            <option value="paja_asc">원어 적은 순</option>
             <option value="theo_asc">주해 적은 순</option>
           </select>
         </div>
@@ -679,158 +646,153 @@
           <table>
             <thead>
               <tr>
-                <th>구분</th>
                 <th>성경 (장)</th>
-                <th>통독</th>
-                <th>원어음성</th>
-                <th>핵심원어 (메/카/AI)</th>
+                <th>통독 (한 / 원)</th>
+                <th>원어 (해설 / 카드 / AI)</th>
                 <th>정통주해 (1·2·3 / AI)</th>
                 <th>지도 (장)</th>
                 <th>용량</th>
               </tr>
             </thead>
             <tbody id="booksTbody">
-              <tr><td colspan="8" class="empty">R2 인벤토리 JSON을 불러오면 66권 전체 진행률이 표시됩니다.</td></tr>
+              <tr><td colspan="6" class="empty">R2 인벤토리 JSON을 불러오면 66권 진행률이 표시됩니다.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- 탭 4: 24개월 운영 계산 + 실측 R2/잔여 작업 대시보드 -->
-    <section id="pane-plan" class="pane">
-      <!-- [신규] 실측 기반 잔여 작업량 · R2 용량 및 비용 -->
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-title">
-          <span>실측 기반 잔여 작업량 · R2 용량 및 비용 (추가 호출 0건)</span>
-          <span class="badge ok" id="rcR2Badge">R2 무료 구간</span>
-        </div>
-        <div class="sub" id="rcSyncMeta" style="margin:0 0 12px;">
-          R2 인벤토리 스캔 + 0원 실측(dry-run) 기준 · 스캔 이후 신규 TTS 로그 자동 반영
-        </div>
-
-        <div class="rc-r2-box">
-          <div class="rc-r2-top">
-            <span>R2 저장 용량 (무료 한도 10.00 GB)</span>
-            <strong id="rcR2Text">6.67 GB / 10.00 GB (여유 3.33 GB)</strong>
+    <!-- ==================== 탭 3: 시스템(Cloudflare·TTS) · 일별 추이 ==================== -->
+    <section id="pane-system" class="pane">
+      <div class="sys-grid">
+        <!-- Cloudflare 3종 (Workers · D1 · R2, KV 제외) -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">
+            <span>Cloudflare 리미트 (Workers · D1 · R2)</span>
+            <span class="badge" id="dailyResetTxt">09:00 KST 초기화</span>
           </div>
-          <div class="bar-bg sm">
-            <div class="bar-fill teal" id="rcR2Bar" style="width:66.7%;"></div>
-          </div>
-          
-<div class="rc-r2-metrics">
-            <div><span>현재 월 R2 비용</span><strong id="rcR2CostNow" style="color:var(--green)">₩0</strong></div>
-            <div><span>100% 완주 시 예상 용량</span><strong id="rcR2ProjGb">약 20.3 GB</strong></div>
-            <div><span>완주 시 월 R2 예상 비용</span><strong id="rcR2ProjCost">약 ₩267 / 월</strong></div>
-            <div><span>현재 크레딧·선불 잔액</span><strong id="rcCreditNow" style="color:var(--gold)">₩0</strong></div>
-          </div>
-        </div>
-
-        <div class="rc-r2-box">
-          <div class="rc-r2-top">
-            <span>이번 달 TTS 사용 글자 / 매달 무료 100만 자</span>
-            <strong id="rcTtsUsageText">0자 / 1,000,000자</strong>
-          </div>
-          <div class="bar-bg sm">
-            <div class="bar-fill" id="rcTtsBar" style="width:0%;"></div>
-          </div>
-          <div class="rc-r2-metrics">
-            <div><span>매달 무료 100만 자 잔여</span><strong id="rcTtsFreeLeft" style="color:var(--teal)">1,000,000자</strong></div>
-            <div><span>이번 달 TTS 사용 글자</span><strong id="rcTtsUsedNow" style="color:var(--blue)">0자</strong></div>
-            <div><span>크레딧·선불 잔액 (메모)</span><strong id="rcCreditMemoNow" style="color:var(--gold)">₩0</strong></div>
-            <div><span>이번 달 초과 예상 비용</span><strong id="rcTtsOverCost" style="color:var(--green)">₩0</strong></div>
+          <div class="gauge-list">
+            <div class="gauge-item">
+              <div class="gauge-top"><span>Workers 요청 (일 · 계정 합산)</span><span class="badge" id="wBadge">대기</span></div>
+              <div class="gauge-val"><span><b id="wScore">-</b> / 100,000건</span><span id="wSub">오류율 -</span></div>
+              <div class="bar-bg"><div class="bar-fill warn" id="wBar" style="width:0%"></div></div>
+            </div>
+            <div class="gauge-item">
+              <div class="gauge-top"><span>D1 쓰기 / 읽기 (일)</span><span class="badge" id="d1Badge">대기</span></div>
+              <div class="gauge-val"><span>쓰기 <b id="d1wScore">-</b> / 100k</span><span>읽기 <b id="d1rScore">-</b> / 5M</span></div>
+              <div class="bar-bg"><div class="bar-fill" id="d1Bar" style="width:0%"></div></div>
+            </div>
+            <div class="gauge-item">
+              <div class="gauge-top"><span>R2 용량 (월 · 무료 10GB)</span><span class="badge" id="r2StBadge">대기</span></div>
+              <div class="gauge-val"><span><b id="r2StScore">-</b> / 10.00 GB</span><span id="r2StRemain">파일 -개</span></div>
+              <div class="bar-bg"><div class="bar-fill teal" id="r2StBar" style="width:0%"></div></div>
+            </div>
+            <div class="gauge-item">
+              <div class="gauge-top"><span>R2 요청 Class A(쓰기) / B(읽기)</span><span class="badge" id="r2OpBadge">대기</span></div>
+              <div class="gauge-val"><span>A <b id="r2AScore">-</b> / 1M</span><span>B <b id="r2BScore">-</b> / 10M</span></div>
+              <div class="bar-bg"><div class="bar-fill gold" id="r2OpBar" style="width:0%"></div></div>
+            </div>
           </div>
         </div>
 
-        <div class="rc-chart-box" id="rcBars"></div>
+        <!-- Google Cloud TTS 월간 + 선불/크레딧 메모 -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">
+            <span>Google TTS 월간 &amp; 크레딧</span>
+            <span class="badge blue" id="monthlyResetTxt">매월 1일 PT 초기화</span>
+          </div>
+          <div class="gauge-list">
+            <div class="gauge-item">
+              <div class="gauge-top">
+                <span>한국어 Chirp 3: HD</span>
+                <span class="badge ok" id="cbBadge">정상</span>
+              </div>
+              <div class="gauge-val">
+                <span><b style="color:var(--blue)" id="koChars">-</b> / 1,000,000자</span>
+                <span id="koHardBadge" style="color:var(--gold); font-weight:700;">차단선 -</span>
+              </div>
+              <div class="bar-bg md"><div class="bar-fill" id="koBar" style="width:0%"></div><div class="bar-marker" style="left:80%"></div></div>
+              <div class="sub" id="koSub" style="margin-top:5px;">무료 한도 확인 중</div>
+            </div>
 
-        <div class="tbl-wrap">
-          <table class="rc-table">
-            <thead>
-              <tr>
-                <th>구분</th>
-                <th>세부 항목</th>
-                <th class="num">잔여 글자 수</th>
-                <th class="num">전액 유료 시</th>
-                <th class="num">월 80만 자 무료 시</th>
-              </tr>
-            </thead>
-            <tbody id="rcTbody"></tbody>
-            <tfoot id="rcTfoot"></tfoot>
-          </table>
+            <div class="gauge-item">
+              <div class="gauge-top"><span>원어 Standard (히브리어/헬라어)</span><span class="badge purple">he / el</span></div>
+              <div class="gauge-val"><span><b style="color:var(--purple)" id="origChars">-</b> / 4,000,000자</span><span id="origSub">-</span></div>
+              <div class="bar-bg"><div class="bar-fill purple" id="origBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="gauge-item">
+              <div class="gauge-top"><span>웰컴 크레딧 · 선불 잔액 (수동 메모)</span><span class="badge warn" id="creditDDay">만료일</span></div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+                <input type="number" id="creditBaseInput" class="input-sm" style="width:125px;" value="30000" />
+                <span style="font-size:12px; color:var(--sub);">원 · 만료</span>
+                <input type="date" id="creditExpInput" class="input-sm" value="2027-03-18" />
+              </div>
+              <div class="sub" id="creditCalc" style="margin-top:6px; color:#cbd5e1;"></div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- 기존 시뮬레이터 (실측 기본값 반영) -->
+      <!-- 일별 추이 -->
       <div class="card">
         <div class="card-title">
-          <span>월 100만 자 무료 한도 기반 24개월 시뮬레이터</span>
-          <span class="badge blue">배치+실사용자 분리</span>
-        </div>
-        <p class="sub" style="margin:0 0 12px;">
-          매달 무료 100만 자 중 <b>실사용자용 버퍼(예: 20만 자)</b>를 남기고, 매월 말 남은 무료 한도(예: 80만 자)만 배치로 채우면 서비스 중단 없이 무료 한도를 100% 활용할 수 있습니다.
-        </p>
-        <div class="form-grid">
-          <label class="fl">잔여 통독/오류 보완 (자)
-            <input type="number" id="planReadLeft" class="input-sm" value="20000" step="10000" />
-          </label>
-          <label class="fl">핵심원어 단어카드 잔여 (자)
-            <input type="number" id="planPajaLeft" class="input-sm" value="6865433" step="100000" />
-          </label>
-          <label class="fl">신·구약 정통주해 잔여 (자)
-            <input type="number" id="planTheoLeft" class="input-sm" value="13813717" step="100000" />
-          </label>
-          <label class="fl">월간 배치 투입량 (자/월)
-            <input type="number" id="planMonthlyFree" class="input-sm" value="800000" step="50000" />
-          </label>
-          <label class="fl">잔여 선불 크레딧 투입 (원)
-            <input type="number" id="planCreditUse" class="input-sm" value="11516" step="1000" />
-          </label>
-          <label class="fl">100만 자당 단가 (원)
-            <input type="number" id="planPricePerM" class="input-sm" value="42000" step="1000" />
-          </label>
-        </div>
-        <div class="grid" id="planResult"></div>
-      </div>
-    </section>
-
-    <!-- 탭 5: 일별 추이 -->
-    <section id="pane-trend" class="pane">
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-title">
-          <span>일별 신규 TTS 생성 글자 수 (한국어 파랑 / 원어 보라)</span>
-          <span class="badge">최근 최대 31일</span>
+          <span>일별 신규 TTS 생성 추이 (한국어 파랑 / 원어 보라)</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" id="btnTrendScale" class="btn" style="padding:4px 8px; font-size:11px;">실제 비율 보기</button>
+            <span class="badge">최근 31일</span>
+          </div>
         </div>
         <div id="trendChart" class="trend-chart"></div>
+        <div id="trendDetail" class="trend-detail">날짜 막대를 탭하면 일일·월 누적 상세가 표시됩니다.</div>
       </div>
+
+      <!-- 이번 달 상위 성경 권 -->
       <div class="card">
-        <div class="card-title"><span>이번 달 신규 TTS 글자 수 상위 성경 권</span></div>
+        <div class="card-title"><span>이번 달 신규 TTS 상위 성경 권</span><span class="badge">Top 15</span></div>
         <div id="topBooksList" class="cat-list"></div>
       </div>
+
+      <!-- 접이식: 24개월 무료 배치 시뮬레이터 -->
+      <details class="fold-card">
+        <summary>
+          <span>24개월 무료 배치 시뮬레이터 (펼쳐서 계산)</span>
+          <span class="badge blue">월 80만 자 기준</span>
+        </summary>
+        <div class="form-grid">
+          <label class="fl">잔여 통독/보완 (자)<input type="number" id="planReadLeft" class="input-sm" value="20000" step="10000" /></label>
+          <label class="fl">원어카드 잔여 (자)<input type="number" id="planPajaLeft" class="input-sm" value="6865433" step="100000" /></label>
+          <label class="fl">정통주해 잔여 (자)<input type="number" id="planTheoLeft" class="input-sm" value="13813717" step="100000" /></label>
+          <label class="fl">월간 배치 투입 (자)<input type="number" id="planMonthlyFree" class="input-sm" value="800000" step="50000" /></label>
+          <label class="fl">크레딧 투입 (원)<input type="number" id="planCreditUse" class="input-sm" value="30000" step="1000" /></label>
+          <label class="fl">100만 자 단가 (원)<input type="number" id="planPricePerM" class="input-sm" value="42000" step="1000" /></label>
+        </div>
+        <div class="plan-grid" id="planResult"></div>
+      </details>
     </section>
 
-    <!-- 탭 6: 익명 사용자 TOP 10 -->
+    <!-- ==================== 탭 4: 사용자 TOP 10 ==================== -->
     <section id="pane-users" class="pane">
-      <div class="card" style="margin-bottom:12px;">
+      <div class="card">
         <div class="card-title">
-          <span>오늘(KST) 익명 사용자 TOP 10</span>
+          <span>오늘(KST) 사용자 TOP 10</span>
           <span class="badge blue" id="usersTodayBadge">0명</span>
         </div>
-        <div class="sub" style="margin:0 0 10px;">
-          원본 IP는 저장하지 않고 6자리 익명 해시(#ID)로만 집계하며, 본문 열람·음성 재생·해설 조회 등 모든 앱 활동(총 이용 횟수)과 신규 TTS·AI 생성량을 함께 기록합니다.
+        <div class="sub" style="margin-bottom:10px;">
+          원본 IP 없이 6자리 익명 ID(또는 초대 이름)로 집계합니다. <b>체류 시간 · 열람 장 수 · 음성 청취 시간</b>은 <code>/usage-ping</code> 연동 즉시 자동 표시됩니다.
         </div>
-        <div id="topUsersTodayList" class="cat-list">
-          <div class="empty">오늘 집계된 신규 생성 사용자가 없습니다.</div>
+        <div id="topUsersTodayList" class="user-list">
+          <div class="empty">오늘 집계된 이용 기록이 없습니다.</div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>이번 달(KST) 익명 사용자 TOP 10</span>
+          <span>이번 달(KST) 사용자 TOP 10</span>
           <span class="badge" id="usersMonthBadge">0명</span>
         </div>
-        <div id="topUsersMonthList" class="cat-list">
-          <div class="empty">이번 달 집계된 신규 생성 사용자가 없습니다.</div>
+        <div id="topUsersMonthList" class="user-list">
+          <div class="empty">이번 달 집계된 이용 기록이 없습니다.</div>
         </div>
       </div>
     </section>
@@ -848,6 +810,13 @@
   const SESSION_KEY = "davar_monitor_key";
   const CREDIT_STORE = "davar_credit_memo_v1";
 
+  const OT_VERSES = 23145;
+  const NT_VERSES = 7958;
+  const ALL_VERSES = OT_VERSES + NT_VERSES; // 31,103
+  const OT_CHAPTERS = 929;
+  const NT_CHAPTERS = 260;
+  const ALL_CHAPTERS = OT_CHAPTERS + NT_CHAPTERS; // 1,189
+
   const BOOK_NAMES = {
     1:"창세기",2:"출애굽기",3:"레위기",4:"민수기",5:"신명기",6:"여호수아",7:"사사기",8:"룻기",9:"사무엘상",10:"사무엘하",
     11:"열왕기상",12:"열왕기하",13:"역대상",14:"역대하",15:"에스라",16:"느헤미야",17:"에스더",18:"욥기",19:"시편",20:"잠언",
@@ -858,27 +827,24 @@
     60:"베드로전서",61:"베드로후서",62:"요한일서",63:"요한이서",64:"요한삼서",65:"유다서",66:"요한계시록"
   };
 
-  const CAT_LABELS = {
-    read: "성경 통독 음성 (read)",
-    orig_he: "구약 히브리어 음성 (orig_he)",
-    orig_el: "신약 헬라어 음성 (orig_el)",
-    core: "핵심 원어 · 핵심 메시지 (core)",
-    card: "핵심 원어 · 단어카드 해설 (card)",
-    theo_intent: "정통 주해 · 1.쉬운 말 (theo_intent)",
-    theo_context: "정통 주해 · 2.문맥 해석 (theo_context)",
-    theo_app: "정통 주해 · 3.개혁주의 관점 (theo_app)",
-    theology: "정통 주해 음성 (구분 전 통합)",
-    ai_paja: "AI 텍스트 · 핵심 원어 JSON",
-    ai_theology: "AI 텍스트 · 정통 주해 JSON",
-    ai_map: "AI 텍스트 · 성경 지도 JSON",
-    ai_other: "AI 텍스트 · 기타",
-    audio_unclassified: "미분류 오디오 (해시 키/manifest 필요)",
-    other: "기타"
-  };
-
   let state = { key: "", stats: null, health: null, inventory: null, bookFilter: "all" };
+  let trendCompressed = true;
+
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n || 0).toLocaleString("ko-KR");
+  const fmtPct = (num, den) => {
+    if (!den) return 0;
+    return Math.min(100, (Number(num || 0) / den) * 100);
+  };
+  const fmtDur = (sec) => {
+    const s = Math.max(0, Math.round(Number(sec || 0)));
+    if (s < 60) return `${s}초`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}분`;
+    const h = Math.floor(m / 60);
+    const rm = m % 60;
+    return rm ? `${h}시간 ${rm}분` : `${h}시간`;
+  };
   const fmtBytes = (b) => {
     const v = Number(b || 0);
     if (v >= 1024 ** 3) return (v / 1024 ** 3).toFixed(2) + " GB";
@@ -900,6 +866,7 @@
     $("dashView").style.display = isDash ? "block" : "none";
   }
 
+  // 4개 탭 전환
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
@@ -909,6 +876,7 @@
     });
   });
 
+  // 크레딧 메모 로드/렌더
   function loadCreditMemo() {
     try {
       const m = JSON.parse(localStorage.getItem(CREDIT_STORE) || "null");
@@ -920,6 +888,7 @@
     } catch {}
     renderCreditMemo();
   }
+
   function renderCreditMemo() {
     const amount = Number($("creditBaseInput").value || 0);
     const expStr = $("creditExpInput").value || "2027-03-18";
@@ -927,13 +896,22 @@
     const now = new Date();
     const expDate = new Date(expStr + "T23:59:59+09:00");
     const dday = Math.ceil((expDate - now) / 86400000);
-    $("creditDDay").textContent = dday >= 0 ? `만료 ${expStr} (D-${dday})` : `만료됨 (${expStr})`;
-    $("creditDDay").className = "badge " + (dday < 30 ? "danger" : (dday < 70 ? "warn" : "ok"));
     const pricePerM = Number($("planPricePerM")?.value || 42000);
     const charsAvail = pricePerM > 0 ? Math.floor((amount / pricePerM) * 1000000) : 0;
-    const perDay = dday > 0 ? Math.floor(charsAvail / dday) : 0;
-    $("creditCalc").textContent = `Chirp3-HD 환산 약 ${fmt(charsAvail)}자 · 만료 전 균등 사용 시 일 약 ${fmt(perDay)}자`;
+
+    const dText = dday >= 0 ? `D-${dday}` : "만료";
+    const dCls = "badge " + (dday < 30 ? "danger" : (dday < 70 ? "warn" : "ok"));
+    $("creditDDay").textContent = dday >= 0 ? `만료 ${expStr} (${dText})` : `만료됨 (${expStr})`;
+    $("creditDDay").className = dCls;
+    $("creditCalc").textContent = `Chirp3-HD 환산 약 ${fmt(charsAvail)}자 (100만 자당 ${fmt(pricePerM)}원 기준)`;
+
+    // 상단 KPI 반영
+    $("kpiCreditVal").textContent = `₩${fmt(amount)}`;
+    $("kpiCreditBadge").textContent = dText;
+    $("kpiCreditBadge").className = dCls;
+    $("kpiCreditSub").textContent = `크레딧 환산 약 ${(charsAvail / 10000).toFixed(1)}만 자`;
   }
+
   $("creditBaseInput").addEventListener("input", () => {
     $("planCreditUse").value = $("creditBaseInput").value;
     renderCreditMemo();
@@ -946,7 +924,7 @@
     const nextUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
     const diffW = Math.max(0, nextUtc - now);
     const wh = Math.floor(diffW / 3600000), wm = Math.floor((diffW % 3600000) / 60000);
-    $("dailyResetTxt").textContent = `매일 09:00 KST 초기화 (약 ${wh}시간 ${wm}분 남음)`;
+    $("dailyResetTxt").textContent = `09:00 KST 초기화 (${wh}h ${wm}m 남음)`;
 
     const ptParts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit" }).formatToParts(now);
     const py = Number(ptParts.find((p) => p.type === "year").value);
@@ -957,12 +935,11 @@
     const nextPt = new Date(Date.UTC(ny, nm - 1, 1, offsetH, 0, 0));
     const diffG = Math.max(0, nextPt - now);
     const gd = Math.floor(diffG / 86400000), gh = Math.floor((diffG % 86400000) / 3600000);
-    $("monthlyResetTxt").textContent = `${nm}/1 PT 자정 초기화 (약 ${gd}일 ${gh}시간 남음)`;
+    $("monthlyResetTxt").textContent = `${nm}/1 PT 초기화 (${gd}일 ${gh}h 남음)`;
   }
 
   async function apiFetch(path) {
-    const headers = { "X-Admin-Key": state.key };
-    const resp = await fetch(`${WORKER_BASE}${path}`, { headers });
+    const resp = await fetch(`${WORKER_BASE}${path}`, { headers: { "X-Admin-Key": state.key } });
     if (resp.status === 1027 || resp.status === 429) {
       const err = new Error(`Cloudflare 한도 초과/차단 (HTTP ${resp.status}). 오전 9시(KST) 이후 다시 시도하세요.`);
       err.status = resp.status;
@@ -1026,354 +1003,140 @@
     return inv;
   }
 
-  function renderRealCostAndR2Panel() {
-    const inv = state.inventory;
-    const h = state.health;
-    const s = state.stats;
-
-    const pricePerM = Math.max(1000, Number($("planPricePerM")?.value || 42000));
-    const mFree = Math.max(100000, Number($("planMonthlyFree")?.value || 800000));
-    const creditNow = Math.max(0, Number($("planCreditUse")?.value || 11516));
-    const R2_FREE_GB = 10.0;
-    const R2_KRW_PER_GB = 0.0185 * 1400; // $0.0185/GB × 1,400원 ≈ 25.9원
-    const AVG_KB_PER_CHUNK = 32;
-
-    // 1) R2 현재 용량 (실시간 Analytics 우선 → 없으면 인벤토리 스캔 + 스캔 이후 신규 로그 추정치)
-    let usedBytes = 0;
-    let sourceDesc = "R2 인벤토리 스캔 기준";
-    if (h?.configured && !h.error && Number(h?.r2?.bytes || 0) > 0) {
-      usedBytes = Number(h.r2.bytes);
-      sourceDesc = "Cloudflare R2 실시간 집계 기준";
-    } else if (Number(inv?.summary?.total_bytes || 0) > 0) {
-      usedBytes = Number(inv.summary.total_bytes);
-      const scanMs = inv?.scanned_at ? Date.parse(inv.scanned_at) : 0;
-      const recentList = Array.isArray(s?.recent) ? s.recent : [];
-      const sinceScanCnt = scanMs > 0 ? recentList.filter((r) => Number(r.created_at || 0) > scanMs).length : 0;
-      if (sinceScanCnt > 0) {
-        usedBytes += sinceScanCnt * AVG_KB_PER_CHUNK * 1024;
-        sourceDesc = `스캔(${inv.scanned_at.slice(5, 16).replace("T", " ")}) + 이후 신규 ${sinceScanCnt}건 합산`;
-      } else if (inv?.scanned_at) {
-        sourceDesc = `R2 인벤토리 스캔(${inv.scanned_at.slice(5, 16).replace("T", " ")}) 기준`;
-      }
-    } else {
-      usedBytes = 6.67 * (1024 ** 3);
-    }
-
-    const usedGB = usedBytes / (1024 ** 3);
-    const remainGB = Math.max(0, R2_FREE_GB - usedGB);
-    const overGB = Math.max(0, usedGB - R2_FREE_GB);
-    const nowCostKRW = Math.round(overGB * R2_KRW_PER_GB);
-
-    // 2) 12-24 0원 스캔(dry-run) 실측 기준 잔여 작업 항목
-    const items = [
-      { group: "통독 보완", name: "통독 누락 402절 (read)", chars: 20000, chunks: 402, color: "#2dd4bf" },
-      { group: "신약 주해", name: "1단락 · 쉬운 말 (intent)", chars: 488677, chunks: 7829, color: "#38bdf8" },
-      { group: "신약 주해", name: "2단락 · 문맥 해석 (context)", chars: 977353, chunks: 15658, color: "#0284c7" },
-      { group: "신약 주해", name: "3단락 · 개혁주의 (app)", chars: 488676, chunks: 7829, color: "#0369a1" },
-      { group: "구약 주해", name: "1단락 · 쉬운 말 (intent)", chars: 2964753, chunks: 47937, color: "#a78bfa" },
-      { group: "구약 주해", name: "2단락 · 문맥 해석 (context)", chars: 5929505, chunks: 95874, color: "#8b5cf6" },
-      { group: "구약 주해", name: "3단락 · 개혁주의 (app)", chars: 2964753, chunks: 47937, color: "#6d28d9" },
-      { group: "원어 카드", name: "단어카드 해설 (card)", chars: 6865433, chunks: 203490, color: "#fbbf24" }
-    ];
-
-    const totalChars = items.reduce((acc, x) => acc + x.chars, 0);
-    const totalChunks = items.reduce((acc, x) => acc + x.chunks, 0);
-    const totalCost = Math.round((totalChars / 1000000) * pricePerM);
-    const totalMonths = (totalChars / mFree).toFixed(1);
-
-    const projGB = usedGB + (totalChunks * AVG_KB_PER_CHUNK) / (1024 ** 2);
-    const projMonthlyCost = Math.round(Math.max(0, projGB - R2_FREE_GB) * R2_KRW_PER_GB);
-
-    const pct = Math.min(100, (usedGB / R2_FREE_GB) * 100);
-    $("rcSyncMeta").textContent = `${sourceDesc} · 추가 R2/Worker 호출 0건`;
-    $("rcR2Bar").style.width = `${pct.toFixed(1)}%`;
-    $("rcR2Bar").className = "bar-fill " + (usedGB >= R2_FREE_GB ? "warn" : "teal");
-    $("rcR2Text").textContent = `${usedGB.toFixed(2)} GB / ${R2_FREE_GB.toFixed(2)} GB (${remainGB > 0 ? `여유 ${remainGB.toFixed(2)} GB` : `초과 ${overGB.toFixed(2)} GB`})`;
-    $("rcR2CostNow").textContent = `₩${fmt(nowCostKRW)}`;
-    $("rcR2CostNow").style.color = nowCostKRW > 0 ? "var(--gold)" : "var(--green)";
-    $("rcR2ProjGb").textContent = `약 ${projGB.toFixed(1)} GB`;
-   $("rcR2ProjCost").textContent = `약 ₩${fmt(projMonthlyCost)} / 월`;
-    $("rcCreditNow").textContent = `₩${fmt(creditNow)}`;
-
-    const koUsed = Number(s?.ko?.chars ?? s?.koChars ?? s?.totals?.ko?.chars ?? 0);
-    const koFreeLimit = Number(s?.ko?.freeLimit ?? 1000000);
-    const koFreeLeft = Math.max(0, koFreeLimit - koUsed);
-    const koOverCost = Math.round(Math.max(0, koUsed - koFreeLimit) / 1000000 * pricePerM);
-    const koUsedPct = Math.min(100, (koUsed / koFreeLimit) * 100);
-    if ($("rcTtsUsageText")) $("rcTtsUsageText").textContent = `${fmt(koUsed)}자 / ${fmt(koFreeLimit)}자 (${((koUsed / koFreeLimit) * 100).toFixed(1)}%)`;
-    if ($("rcTtsBar")) {
-      $("rcTtsBar").style.width = `${koUsedPct.toFixed(1)}%`;
-      $("rcTtsBar").className = "bar-fill " + (koUsed >= koFreeLimit ? "danger" : (koUsed >= koFreeLimit * 0.8 ? "warn" : ""));
-    }
-    if ($("rcTtsFreeLeft")) $("rcTtsFreeLeft").textContent = koFreeLeft > 0 ? `${fmt(koFreeLeft)}자` : "0자 (초과)";
-    if ($("rcTtsUsedNow")) $("rcTtsUsedNow").textContent = `${fmt(koUsed)}자`;
-    if ($("rcCreditMemoNow")) $("rcCreditMemoNow").textContent = `₩${fmt(creditNow)}`;
-    if ($("rcTtsOverCost")) {
-      $("rcTtsOverCost").textContent = `₩${fmt(koOverCost)}`;
-      $("rcTtsOverCost").style.color = koOverCost > 0 ? "var(--gold)" : "var(--green)";
-    }
-
-    const badge = $("rcR2Badge");
-    if (usedGB >= R2_FREE_GB) {
-      badge.textContent = "R2 유료 구간";
-      badge.className = "badge warn";
-    } else {
-      badge.textContent = `R2 무료 구간 (${pct.toFixed(1)}%)`;
-      badge.className = "badge ok";
-    }
-
-    const maxChars = Math.max(...items.map((x) => x.chars));
-    $("rcBars").innerHTML = items.map((item) => {
-      const share = ((item.chars / totalChars) * 100).toFixed(1);
-      const w = Math.max(1.5, (item.chars / maxChars) * 100).toFixed(1);
-      return `
-        <div class="rc-bar-row">
-          <div class="rc-bar-label">${esc(item.group)} · ${esc(item.name.split(" (")[0])}</div>
-          <div class="bar-bg sm" style="margin:0;">
-            <div class="bar-fill" style="width:${w}%; background:${item.color};"></div>
-          </div>
-          <div class="rc-bar-val">${share}% (${(item.chars / 10000).toFixed(1)}만자)</div>
-        </div>`;
-    }).join("");
-
-    $("rcTbody").innerHTML = items.map((item) => {
-      const won = Math.round((item.chars / 1000000) * pricePerM);
-      const mon = (item.chars / mFree).toFixed(1);
-      return `
-        <tr>
-          <td>${esc(item.group)}</td>
-          <td>${esc(item.name)}</td>
-          <td class="num">${fmt(item.chars)}자</td>
-          <td class="num">약 ₩${fmt(won)}</td>
-          <td class="num">${mon}개월</td>
-        </tr>`;
-    }).join("");
-
-    $("rcTfoot").innerHTML = `
-      <tr>
-        <td colspan="2">최종 합계 (실측 기반)</td>
-        <td class="num">${fmt(totalChars)}자</td>
-        <td class="num">약 ₩${fmt(totalCost)}</td>
-        <td class="num">${totalMonths}개월 (0원)</td>
-      </tr>`;
-  }
-
-  function renderAll() {
-    const s = state.stats, h = state.health, inv = state.inventory;
-    const updatedStr = new Date().toLocaleTimeString("ko-KR");
-    $("metaLine").textContent = `갱신 ${updatedStr}` + (s?.monthPt ? ` · PT월 ${s.monthPt}` : "") + (inv?.scanned_at ? ` · 스캔 ${inv.scanned_at.slice(5, 16).replace("T", " ")}` : "");
-
-    let bannerLevel = "ok";
-    const msgs = [];
-
-    if (h?.configured && !h.error && h.workers) {
-      const wReq = Number(h.workers.accountRequests || 0);
-      const wLim = Number(h.workers.dailyLimit || 100000);
-      const wPct = (wReq / wLim) * 100;
-      $("wScore").textContent = `${fmt(wReq)}건`;
-      $("wRemain").textContent = `잔여 ${fmt(Math.max(0, wLim - wReq))}건`;
-      $("wBar").style.width = `${Math.min(100, wPct)}%`;
-      $("wBar").className = "bar-fill " + (wPct >= 90 ? "danger" : (wPct >= 70 ? "warn" : ""));
-      setStatusBadge($("wBadge"), wPct);
-      $("wSub").textContent = `오류 ${fmt(h.workers.accountErrors)}건 (${h.workers.errorRatePct}%) · 서브요청 ${fmt(h.workers.accountSubrequests)}건`;
-
-      if (wPct >= 90) { bannerLevel = "danger"; msgs.push(`Workers 하루 한도 ${wPct.toFixed(1)}% 위험`); }
-      else if (wPct >= 70) { if (bannerLevel === "ok") bannerLevel = "warn"; msgs.push(`Workers 하루 한도 ${wPct.toFixed(1)}% 주의`); }
-
-      if (h.d1?.available) {
-        const dw = Number(h.d1.rowsWritten || 0), dwLim = Number(h.d1.writeLimit || 100000), dwPct = (dw / dwLim) * 100;
-        $("d1wScore").textContent = `${fmt(dw)}행`;
-        $("d1wRemain").textContent = `잔여 ${fmt(Math.max(0, dwLim - dw))}행`;
-        $("d1wBar").style.width = `${Math.min(100, dwPct)}%`;
-        setStatusBadge($("d1wBadge"), dwPct);
-
-        const dr = Number(h.d1.rowsRead || 0), drLim = Number(h.d1.readLimit || 5000000), drPct = (dr / drLim) * 100;
-        $("d1rScore").textContent = `${fmt(dr)}행`;
-        $("d1rRemain").textContent = `잔여 ${fmt(Math.max(0, drLim - dr))}행`;
-        $("d1rBar").style.width = `${Math.min(100, drPct)}%`;
-        setStatusBadge($("d1rBadge"), drPct);
-      } else {
-        $("d1wScore").textContent = "집계 대기"; $("d1wRemain").textContent = "D1 Analytics 권한 확인"; $("d1wBadge").textContent = "권한 필요";
-        $("d1rScore").textContent = "집계 대기"; $("d1rRemain").textContent = "D1 Analytics 권한 확인"; $("d1rBadge").textContent = "권한 필요";
-      }
-
-      const rBytes = Number(h.r2.bytes || 0), rLim = Number(h.r2.storageFreeBytes || 10 * 1024 ** 3), rPct = (rBytes / rLim) * 100;
-      $("r2StScore").textContent = fmtBytes(rBytes);
-      $("r2StRemain").textContent = `파일 ${fmt(h.r2.objects)}개 · 잔여 ${fmtBytes(Math.max(0, rLim - rBytes))}`;
-      $("r2StBar").style.width = `${Math.min(100, rPct)}%`;
-      setStatusBadge($("r2StBadge"), rPct);
-
-      const ca = Number(h.r2.classA || 0), caLim = Number(h.r2.classAFree || 1000000), caPct = (ca / caLim) * 100;
-      $("r2AScore").textContent = `${fmt(ca)}건`;
-      $("r2ARemain").textContent = `잔여 ${fmt(Math.max(0, caLim - ca))}건`;
-      $("r2ABar").style.width = `${Math.min(100, caPct)}%`;
-      setStatusBadge($("r2ABadge"), caPct);
-
-      const cb = Number(h.r2.classB || 0), cbLim = Number(h.r2.classBFree || 10000000), cbPct = (cb / cbLim) * 100;
-      $("r2BScore").textContent = `${fmt(cb)}건`;
-      $("r2BRemain").textContent = `잔여 ${fmt(Math.max(0, cbLim - cb))}건`;
-      $("r2BBar").style.width = `${Math.min(100, cbPct)}%`;
-      setStatusBadge($("r2BBadge"), cbPct);
-    } else {
-      const reason = h?.error ? `오류: ${h.error}` : "CF_ANALYTICS_TOKEN 연결 시 실시간 자동 표시";
-      $("wScore").textContent = "연동 대기"; $("wRemain").textContent = "상단 'Workers ↗' 확인"; $("wSub").textContent = reason;
-      $("d1wScore").textContent = "연동 대기"; $("d1wRemain").textContent = "토큰 설정 필요";
-      $("d1rScore").textContent = "연동 대기"; $("d1rRemain").textContent = "토큰 설정 필요";
-      $("r2AScore").textContent = "연동 대기"; $("r2ARemain").textContent = "상단 'R2 ↗' 확인";
-      $("r2BScore").textContent = "연동 대기"; $("r2BRemain").textContent = "상단 'R2 ↗' 확인";
-      if (inv?.summary) {
-        const rb = Number(inv.summary.total_bytes || 0), rLim = 10 * 1024 ** 3, rp = (rb / rLim) * 100;
-        $("r2StScore").textContent = fmtBytes(rb);
-        $("r2StRemain").textContent = `스캔 기준 파일 ${fmt(inv.summary.total_objects)}개`;
-        $("r2StBar").style.width = `${Math.min(100, rp)}%`;
-        setStatusBadge($("r2StBadge"), rp, "스캔");
-      } else {
-        $("r2StScore").textContent = "연동 대기"; $("r2StRemain").textContent = "상단 'R2 ↗' 확인";
-      }
-    }
-
-    const koChars = Number(s?.ko?.chars ?? s?.koChars ?? s?.totals?.ko?.chars ?? 0);
-    const koCount = Number(s?.ko?.count ?? s?.koCount ?? s?.totals?.ko?.count ?? 0);
-    const koLimit = Number(s?.ko?.freeLimit ?? 1000000);
-    const koPct = (koChars / koLimit) * 100;
-    const origChars = Number(s?.orig?.chars ?? s?.origChars ?? s?.totals?.orig?.chars ?? 0);
-    const origCount = Number(s?.orig?.count ?? s?.origCount ?? s?.totals?.orig?.count ?? 0);
-    const origLimit = Number(s?.orig?.freeLimit ?? 4000000);
-    const origPct = (origChars / origLimit) * 100;
-    const estKrw = Math.round(Math.max(0, koChars - koLimit) / 1000000 * 42000);
-
-    $("koChars").textContent = `${fmt(koChars)}자`;
-    $("koSub").textContent = `${fmt(koCount)}건 · ${koPct.toFixed(1)}% 사용 · 잔여 ${fmt(Math.max(0, koLimit - koChars))}자`;
-    $("koBar").style.width = `${Math.min(100, koPct)}%`;
-    $("koBar").className = "bar-fill " + (koPct >= 95 ? "danger" : (koPct >= 80 ? "warn" : ""));
-
-    $("origChars").textContent = `${fmt(origChars)}자`;
-    $("origSub").textContent = `${fmt(origCount)}건 · ${origPct.toFixed(1)}% 사용 · 잔여 ${fmt(Math.max(0, origLimit - origChars))}자`;
-    $("origBar").style.width = `${Math.min(100, origPct)}%`;
-    $("estCostLine").textContent = `이번 달 초과 예상 비용: ${fmt(estKrw)}원`;
-    $("estCostLine").style.color = estKrw > 0 ? "var(--gold)" : "var(--green)";
-
-    const cbLevel = s?.circuitBreaker?.level || (koPct >= 95 ? "blocked" : (koPct >= 80 ? "warn" : "ok"));
-    $("cbBadge").textContent = cbLevel === "blocked" ? "신규 생성 차단 중" : (cbLevel === "warn" ? "버퍼 구간(80%+)" : "정상");
-    $("cbBadge").className = "badge " + (cbLevel === "blocked" ? "danger" : (cbLevel === "warn" ? "warn" : "ok"));
-    $("logSchemaBadge").textContent = s?.schemaVersion || (s ? "v1-기존" : "미연결");
-
-    if (cbLevel === "blocked") { bannerLevel = "danger"; msgs.push("한국어 TTS 월 무료 95% 도달 — 신규 생성만 차단됨"); }
-    else if (cbLevel === "warn") { if (bannerLevel === "ok") bannerLevel = "warn"; msgs.push(`한국어 TTS 월 무료 ${koPct.toFixed(1)}% (실사용자 버퍼 구간)`); }
-
-    $("healthBanner").className = "banner " + bannerLevel;
-    $("healthBannerText").textContent = msgs.length
-      ? msgs.join(" · ")
-      : "모든 확인된 지표가 안정 범위입니다. 대량 배치는 반드시 창고 뒷문(R2 직접 업로드)으로 실행하세요.";
-
-    renderOtNt(s, inv);
-    renderDetails(s, inv);
-    renderBooks(inv);
-    renderTrend(s);
-    renderUsers(s);
-    renderTimers();
-    renderCreditMemo();
-    renderPlan();
-    renderRealCostAndR2Panel();
-  }
-
-  function renderOtNt(s, inv) {
-    let ot = 0, nt = 0, unk = 0, src = "";
-    if (inv?.by_testament) {
-      ot = Number(inv.by_testament.ot?.objects || 0);
-      nt = Number(inv.by_testament.nt?.objects || 0);
-      unk = Number(inv.by_testament.unk?.objects || 0);
-      src = "R2 창고 파일 수";
-    } else if (Array.isArray(s?.byCategory) && s.byCategory.length) {
-      for (const r of s.byCategory) {
-        if (r.testament === "ot") ot += Number(r.chars || 0);
-        else if (r.testament === "nt") nt += Number(r.chars || 0);
-        else unk += Number(r.chars || 0);
-      }
-      src = "이번 달 tts_logs";
-    }
-    const sum = ot + nt + unk;
-    $("otNtSourceBadge").textContent = src || "집계 대기";
-    if (!sum) {
-      $("otSeg").style.width = "0%"; $("ntSeg").style.width = "0%"; $("unkSeg").style.width = "100%";
-      $("otNtLegend").textContent = "R2 스캔 또는 worker 확장 적용 후 구약·신약 비율이 표시됩니다.";
-      return;
-    }
-    const unit = src.includes("파일") ? "개" : "자";
-    $("otSeg").style.width = `${(ot / sum) * 100}%`;
-    $("ntSeg").style.width = `${(nt / sum) * 100}%`;
-    $("unkSeg").style.width = `${(unk / sum) * 100}%`;
-    $("otNtLegend").innerHTML =
-      `<span><i style="background:var(--gold)"></i>구약: ${fmt(ot)}${unit} (${((ot/sum)*100).toFixed(1)}%)</span>` +
-      `<span><i style="background:var(--blue)"></i>신약: ${fmt(nt)}${unit} (${((nt/sum)*100).toFixed(1)}%)</span>` +
-      (unk ? `<span><i style="background:#64748b"></i>미분류: ${fmt(unk)}${unit} (${((unk/sum)*100).toFixed(1)}%)</span>` : "");
-  }
-
-  function renderDetails(s, inv) {
-    if (inv?.by_cat) {
-      $("invStatusBadge").textContent = `파일 ${fmt(inv.summary?.total_objects)}개 · ${fmtBytes(inv.summary?.total_bytes)}`;
-      $("invStatusBadge").className = "badge ok";
-      $("invMeta").textContent =
-        `스캔: ${inv.scanned_at || "-"} · 미분류 ${fmt(inv.summary?.unclassified_objects)}개 · 누락(통독/히/헬): ${fmt(inv.summary?.ko_missing_count)} / ${fmt(inv.summary?.he_missing_count)} / ${fmt(inv.summary?.el_missing_count)}`;
-      const entries = Object.entries(inv.by_cat).sort((a, b) => (b[1].chunks || 0) - (a[1].chunks || 0));
-      $("invCatList").innerHTML = entries.map(([cat, d]) => {
-        const denom = cat === "ai_map" ? 1189 : (cat === "orig_he" ? 23145 : (cat === "orig_el" ? 7958 : 31103));
-        const pct = Math.min(100, (Number(d.items || 0) / denom) * 100);
-        const showPct = ["read","orig_he","orig_el","core","theo_intent","theo_context","theo_app","theology","ai_paja","ai_theology","ai_map"].includes(cat);
-        return `<div class="cat-row">
-          <div class="cat-head">
-            <span>${esc(CAT_LABELS[cat] || cat)}</span>
-            <span>${fmt(d.items)}항목 (${fmt(d.chunks)}파일)${showPct ? ` · ~${pct.toFixed(1)}%` : ""}</span>
-          </div>
-          ${showPct ? `<div class="bar-bg sm"><div class="bar-fill ${cat.startsWith("orig")?"purple":(cat.startsWith("theo")||cat==="ai_theology"?"":"gold")}" style="width:${pct}%"></div></div>` : ""}
-          <div class="cat-sub">
-            <span>구약 ${fmt(d.ot_items)} / 신약 ${fmt(d.nt_items)}</span>
-            <span>${fmtBytes(d.bytes)}</span>
-          </div>
-        </div>`;
-      }).join("") || `<div class="empty">카테고리 데이터가 비어 있습니다.</div>`;
-    } else {
+  // ==================== 탭 1: 4대 핵심 작업 현황 렌더링 ====================
+  function renderWorkCards(inv) {
+    const grid = $("workCardsGrid");
+    if (!inv?.by_cat) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">R2 인벤토리(<code>cache_inventory.json</code>)가 연동되면 4대 영역(통독·원어해설·원어카드·정통주해)의 구약/신약 작업률이 표시됩니다.</div>`;
       $("invStatusBadge").textContent = "인벤토리 미연동";
       $("invStatusBadge").className = "badge";
-      $("invCatList").innerHTML = `<div class="empty">아직 업로드된 R2 인벤토리가 없습니다.</div>`;
+      return;
     }
 
-    const rawCats = s?.byCategory || s?.categories || [];
-    if (Array.isArray(rawCats) && rawCats.length) {
-      const grouped = {};
-      for (const r of rawCats) {
-        const c = r.cat || "other";
-        if (!grouped[c]) grouped[c] = { chars: 0, cnt: 0, ot: 0, nt: 0, langs: new Set() };
-        grouped[c].chars += Number(r.chars || 0);
-        grouped[c].cnt += Number(r.cnt || r.count || 0);
-        if (r.testament === "ot") grouped[c].ot += Number(r.chars || 0);
-        if (r.testament === "nt") grouped[c].nt += Number(r.chars || 0);
-        if (r.lang) grouped[c].langs.add(r.lang);
+    const cat = (k) => inv.by_cat[k] || { items: 0, chunks: 0, bytes: 0, ot_items: 0, nt_items: 0 };
+
+    // 1) 통독
+    const readKo = cat("read");
+    const origHe = cat("orig_he");
+    const origEl = cat("orig_el");
+    const bibleTxt = inv.by_cat.bible || inv.by_cat.bible_text || null;
+
+    // 2) 원어해설
+    const aiPaja = cat("ai_paja");
+    const coreKo = cat("core");
+
+    // 3) 원어카드
+    const cardKo = cat("card");
+
+    // 4) 정통주해 (1·2·3단락 합산 → 절 환산 평균)
+    const aiTheo = cat("ai_theology");
+    const t1 = cat("theo_intent"), t2 = cat("theo_context"), t3 = cat("theo_app");
+    const theoKoOt = Math.round((Number(t1.ot_items || 0) + Number(t2.ot_items || 0) + Number(t3.ot_items || 0)) / 3);
+    const theoKoNt = Math.round((Number(t1.nt_items || 0) + Number(t2.nt_items || 0) + Number(t3.nt_items || 0)) / 3);
+    const theoKoAll = theoKoOt + theoKoNt;
+
+    // 지도
+    const aiMap = cat("ai_map");
+
+    const buildRow = (label, otVal, otDen, ntVal, ntDen, colorCls, note = "") => {
+      if (otVal === null) {
+        return `
+          <div class="wc-row">
+            <div class="wc-row-top">
+              <span>${label}</span>
+              <span style="color:var(--muted); font-size:12px;">${note || "해당 없음"}</span>
+            </div>
+          </div>`;
       }
-      const list = Object.entries(grouped).sort((a, b) => b[1].chars - a[1].chars);
-      const maxC = list[0]?.[1]?.chars || 1;
-      $("logCatList").innerHTML = list.map(([c, g]) => `
-        <div class="cat-row">
-          <div class="cat-head">
-            <span>${esc(CAT_LABELS[c] || c)}</span>
-            <span>${fmt(g.chars)}자 (${fmt(g.cnt)}건)</span>
+      const allVal = Number(otVal || 0) + Number(ntVal || 0);
+      const allDen = otDen + ntDen;
+      const pAll = fmtPct(allVal, allDen);
+      const pOt = fmtPct(otVal, otDen);
+      const pNt = fmtPct(ntVal, ntDen);
+      return `
+        <div class="wc-row">
+          <div class="wc-row-top">
+            <span>${label}</span>
+            <span class="wc-pct" style="color:var(--${colorCls === "gold" ? "gold" : (colorCls === "purple" ? "purple" : (colorCls === "teal" ? "teal" : "blue"))})">${pAll.toFixed(1)}%</span>
           </div>
-          <div class="bar-bg sm"><div class="bar-fill" style="width:${(g.chars / maxC) * 100}%"></div></div>
-          <div class="cat-sub">
-            <span>언어: ${esc([...g.langs].join(", ") || "-")}</span>
-            <span>구약 ${fmt(g.ot)}자 / 신약 ${fmt(g.nt)}자</span>
+          <div class="bar-bg"><div class="bar-fill ${colorCls}" style="width:${pAll}%"></div></div>
+          <div class="wc-split">
+            <span>구약 <b>${pOt.toFixed(1)}%</b> (${fmt(otVal)})</span>
+            <span>신약 <b>${pNt.toFixed(1)}%</b> (${fmt(ntVal)})</span>
           </div>
+          ${note ? `<div class="sub" style="font-size:10.5px; margin-top:3px;">${note}</div>` : ""}
+        </div>`;
+    };
+
+    const cards = [
+      {
+        title: "1. 성경 통독",
+        badge: `${fmt(readKo.items)} / ${fmt(ALL_VERSES)}절`,
+        badgeCls: fmtPct(readKo.items, ALL_VERSES) >= 98 ? "ok" : "blue",
+        rows: [
+          bibleTxt
+            ? buildRow("텍스트 (개역·원문)", bibleTxt.ot_items, OT_CHAPTERS, bibleTxt.nt_items, NT_CHAPTERS, "teal")
+            : buildRow("텍스트 (개역·원문)", OT_CHAPTERS, OT_CHAPTERS, NT_CHAPTERS, NT_CHAPTERS, "teal", "KRV·WLC·TR 실시간 조회 + R2 영구 캐싱"),
+          buildRow("한국어 TTS (Chirp3-HD)", readKo.ot_items, OT_VERSES, readKo.nt_items, NT_VERSES, ""),
+          buildRow("원어 TTS (히브리어·헬라어)", origHe.ot_items || origHe.items, OT_VERSES, origEl.nt_items || origEl.items, NT_VERSES, "purple")
+        ]
+      },
+      {
+        title: "2. 핵심 원어 해설",
+        badge: `TTS ${fmtPct(coreKo.items, ALL_VERSES).toFixed(1)}%`,
+        badgeCls: fmtPct(coreKo.items, ALL_VERSES) >= 95 ? "ok" : "warn",
+        rows: [
+          buildRow("텍스트 (AI 원어 JSON)", aiPaja.ot_items, OT_VERSES, aiPaja.nt_items, NT_VERSES, "teal"),
+          buildRow("한국어 TTS (핵심 메시지)", coreKo.ot_items, OT_VERSES, coreKo.nt_items, NT_VERSES, "gold"),
+          buildRow("원어 TTS", null, 0, null, 0, "", "통독 원어 음성과 공용")
+        ]
+      },
+      {
+        title: "3. 핵심 원어 단어카드",
+        badge: `파일 ${fmt(cardKo.chunks)}개`,
+        badgeCls: "warn",
+        rows: [
+          buildRow("텍스트 (원어 JSON 공유)", aiPaja.ot_items, OT_VERSES, aiPaja.nt_items, NT_VERSES, "teal"),
+          buildRow("한국어 TTS (단어카드)", cardKo.ot_items, OT_VERSES, cardKo.nt_items, NT_VERSES, "gold", `총 ${fmt(cardKo.chunks)}개 오디오 파일 (${fmtBytes(cardKo.bytes)})`),
+          buildRow("원어 TTS", null, 0, null, 0, "", "단어 발음은 실시간/공용 캐시")
+        ]
+      },
+      {
+        title: "4. 정통 주해 (1·2·3단락)",
+        badge: `TTS ${fmtPct(theoKoAll, ALL_VERSES).toFixed(1)}%`,
+        badgeCls: fmtPct(theoKoAll, ALL_VERSES) >= 95 ? "ok" : "blue",
+        rows: [
+          buildRow("텍스트 (AI 주해 JSON)", aiTheo.ot_items, OT_VERSES, aiTheo.nt_items, NT_VERSES, "teal"),
+          buildRow("한국어 TTS (1·2·3단락 평균)", theoKoOt, OT_VERSES, theoKoNt, NT_VERSES, "", `1단락 ${fmt(t1.items)} · 2단락 ${fmt(t2.items)} · 3단락 ${fmt(t3.items)}`),
+          buildRow("원어 TTS", null, 0, null, 0, "", "한국어 해설 전용")
+        ]
+      }
+    ];
+
+    grid.innerHTML = cards.map((c) => `
+      <div class="work-card">
+        <div class="wc-head">
+          <span class="wc-title">${c.title}</span>
+          <span class="badge ${c.badgeCls}">${c.badge}</span>
         </div>
-      `).join("");
-    } else {
-      $("logCatList").innerHTML = `<div class="empty">이번 달 집계된 tts_logs 세부 데이터가 없습니다.</div>`;
-    }
+        <div class="wc-rows">${c.rows.join("")}</div>
+      </div>
+    `).join("");
+
+    const mapPct = fmtPct(aiMap.items, ALL_CHAPTERS).toFixed(1);
+    $("invStatusBadge").textContent = `총 ${fmt(inv.summary?.total_objects)}파일 · ${fmtBytes(inv.summary?.total_bytes)}`;
+    $("invStatusBadge").className = "badge ok";
+    $("invMeta").innerHTML =
+      `성경 지도: <b>${fmt(aiMap.items)} / ${fmt(ALL_CHAPTERS)}장 (${mapPct}%)</b> (구약 ${fmt(aiMap.ot_items)} · 신약 ${fmt(aiMap.nt_items)})` +
+      ` · 스캔 시각: ${esc(inv.scanned_at ? inv.scanned_at.slice(0, 16).replace("T", " ") : "-")}` +
+      ` · 통독 누락: 한 ${fmt(inv.summary?.ko_missing_count)} / 히 ${fmt(inv.summary?.he_missing_count)} / 헬 ${fmt(inv.summary?.el_missing_count)}`;
   }
 
+  // ==================== 탭 2: 66권 진행률 렌더링 ====================
   function renderBooks(inv) {
     const tbody = $("booksTbody");
     if (!inv?.books?.length) {
-      tbody.innerHTML = `<tr><td colspan="8" class="empty">R2 인벤토리 JSON을 불러오면 66권 전체 진행률이 표시됩니다.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="empty">R2 인벤토리 JSON을 불러오면 66권 진행률이 표시됩니다.</td></tr>`;
       return;
     }
     const q = ($("bookSearch").value || "").trim();
@@ -1386,17 +1149,16 @@
     const totalBytes = (b) => Object.values(b.cats || {}).reduce((acc, d) => acc + Number(d.bytes || 0), 0);
 
     if (sort === "read_asc") rows.sort((a, b) => sumCat(a, ["read"]) - sumCat(b, ["read"]));
-    else if (sort === "theo_asc") rows.sort((a, b) => sumCat(a, ["theo_intent","theo_context","theo_app","theology","ai_theology"]) - sumCat(b, ["theo_intent","theo_context","theo_app","theology","ai_theology"]));
+    else if (sort === "paja_asc") rows.sort((a, b) => sumCat(a, ["core", "card"]) - sumCat(b, ["core", "card"]));
+    else if (sort === "theo_asc") rows.sort((a, b) => sumCat(a, ["theo_intent","theo_context","theo_app"]) - sumCat(b, ["theo_intent","theo_context","theo_app"]));
     else rows.sort((a, b) => a.book_id - b.book_id);
 
     const liveBookMap = {};
-    for (const lb of (state.stats?.byBook || [])) {
-      liveBookMap[Number(lb.book_id)] = lb;
-    }
+    for (const lb of (state.stats?.byBook || [])) liveBookMap[Number(lb.book_id)] = lb;
 
     tbody.innerHTML = rows.map((b) => {
       const live = liveBookMap[Number(b.book_id)];
-      const liveBadge = live ? ` <span class="badge ok" title="이번 달 실시간 신규 TTS">+${fmt(live.cnt)}건</span>` : "";
+      const liveBadge = live ? ` <span class="badge ok">+${fmt(live.cnt)}</span>` : "";
       const readI = sumCat(b, ["read"]);
       const origI = sumCat(b, ["orig_he", "orig_el"]);
       const cCore = Number(b.cats?.core?.items || 0);
@@ -1405,22 +1167,24 @@
       const t1 = Number(b.cats?.theo_intent?.items || 0);
       const t2 = Number(b.cats?.theo_context?.items || 0);
       const t3 = Number(b.cats?.theo_app?.items || 0);
-      const tMix = Number(b.cats?.theology?.items || 0);
       const tAi = Number(b.cats?.ai_theology?.items || 0);
       const mapI = sumCat(b, ["ai_map"]);
       const ch = Number(b.chapters || 0);
       const mapPct = ch > 0 ? Math.min(100, (mapI / ch) * 100) : 0;
+
       return `<tr>
-        <td><span class="badge ${b.testament === "ot" ? "warn" : "blue"}">${b.testament === "ot" ? "구약" : "신약"}</span></td>
-        <td><b>${esc(b.name || BOOK_NAMES[b.book_id])}</b> <span style="color:var(--sub)">${ch ? `(${ch})` : ""}</span>${liveBadge}</td>
-        <td>${fmt(readI)}</td>
-        <td>${origI > 0 ? fmt(origI) : `<span class="badge ok">완료</span>`}</td>
-        <td style="font-size:11.5px;white-space:nowrap;">${fmt(cCore)} / ${fmt(cCard)} / ${fmt(cAiPaja)}</td>
-        <td style="font-size:11.5px;white-space:nowrap;">${fmt(t1)}·${fmt(t2)}·${fmt(t3)} / ${fmt(tAi)}</td>
+        <td>
+          <span class="badge ${b.testament === "ot" ? "warn" : "blue"}">${b.testament === "ot" ? "구" : "신"}</span>
+          <b>${esc(b.name || BOOK_NAMES[b.book_id])}</b>
+          <span style="color:var(--sub)">${ch ? `(${ch})` : ""}</span>${liveBadge}
+        </td>
+        <td>${fmt(readI)} / ${origI > 0 ? fmt(origI) : `<span class="badge ok">완료</span>`}</td>
+        <td>${fmt(cCore)} / ${fmt(cCard)} / <span style="color:var(--teal)">${fmt(cAiPaja)}</span></td>
+        <td>${fmt(t1)}·${fmt(t2)}·${fmt(t3)} / <span style="color:var(--teal)">${fmt(tAi)}</span></td>
         <td><div class="mini-bar"><div class="bar-bg"><div class="bar-fill teal" style="width:${mapPct}%"></div></div><span>${mapI}/${ch}</span></div></td>
         <td>${fmtBytes(totalBytes(b))}</td>
       </tr>`;
-    }).join("") || `<tr><td colspan="8" class="empty">검색 결과가 없습니다.</td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="empty">검색 결과가 없습니다.</td></tr>`;
   }
 
   document.querySelectorAll("[data-bf]").forEach((btn) => {
@@ -1434,34 +1198,23 @@
   $("bookSearch").addEventListener("input", () => renderBooks(state.inventory));
   $("bookSort").addEventListener("change", () => renderBooks(state.inventory));
 
-  let trendCompressed = true;
-
+  // ==================== 탭 3: 일별 추이 ====================
   function renderTrend(s) {
     const chart = $("trendChart");
+    const detail = $("trendDetail");
     const rows = s?.dailyTrend || s?.daily || [];
-
-    let detail = $("trendDetail");
-    if (!detail && chart?.parentNode) {
-      detail = document.createElement("div");
-      detail.id = "trendDetail";
-      detail.className = "trend-detail";
-      chart.insertAdjacentElement("afterend", detail);
-    }
 
     const scaleBtn = $("btnTrendScale");
     if (scaleBtn) {
       scaleBtn.textContent = trendCompressed ? "실제 비율 보기" : "압축 보기";
       scaleBtn.style.borderColor = trendCompressed ? "var(--blue)" : "";
       scaleBtn.style.color = trendCompressed ? "var(--blue)" : "";
-      scaleBtn.onclick = () => {
-        trendCompressed = !trendCompressed;
-        renderTrend(state.stats);
-      };
+      scaleBtn.onclick = () => { trendCompressed = !trendCompressed; renderTrend(state.stats); };
     }
 
     if (!rows.length) {
       chart.innerHTML = `<div class="empty" style="width:100%;">일별 집계 데이터가 없습니다.</div>`;
-      if (detail) detail.textContent = "선택한 날짜의 상세 수치가 여기에 표시됩니다.";
+      detail.textContent = "선택한 날짜의 상세 수치가 여기에 표시됩니다.";
     } else {
       const grouped = {};
       for (const r of rows) {
@@ -1476,63 +1229,46 @@
       const monthKoTotal = Number(s?.ko?.chars ?? 0);
       const monthOrigTotal = Number(s?.orig?.chars ?? 0);
 
-      let cumKo = 0;
-      let cumOrig = 0;
+      let cumKo = 0, cumOrig = 0;
       const dayStats = {};
       for (const d of days) {
         const g = grouped[d];
-        if (!monthPrefix || d.startsWith(monthPrefix)) {
-          cumKo += g.ko;
-          cumOrig += g.orig;
-        }
+        if (!monthPrefix || d.startsWith(monthPrefix)) { cumKo += g.ko; cumOrig += g.orig; }
         dayStats[d] = {
-          ko: g.ko,
-          orig: g.orig,
-          total: g.ko + g.orig,
+          ko: g.ko, orig: g.orig, total: g.ko + g.orig,
           cumKo: monthKoTotal > 0 && d === days[days.length - 1] ? Math.max(cumKo, monthKoTotal) : cumKo,
           cumOrig: monthOrigTotal > 0 && d === days[days.length - 1] ? Math.max(cumOrig, monthOrigTotal) : cumOrig
         };
       }
 
-      const totals = days.map((d) => dayStats[d].total);
       const scaleVal = (v) => (v <= 0 ? 0 : (trendCompressed ? Math.log10(v + 1) : v));
-      const maxScale = Math.max(1, ...totals.map(scaleVal));
+      const maxScale = Math.max(1, ...days.map((d) => scaleVal(dayStats[d].total)));
 
       chart.innerHTML = days.map((d, i) => {
         const st = dayStats[d];
-        const kh = st.total > 0 ? Math.max(4, Math.round((scaleVal(st.ko) / maxScale) * 115)) : 0;
-        const oh = st.total > 0 ? Math.max(st.orig > 0 ? 3 : 0, Math.round((scaleVal(st.orig) / maxScale) * 115)) : 0;
-        const isLast = i === days.length - 1;
-        return `<div class="trend-col${isLast ? " active" : ""}" data-day="${esc(d)}" title="${d} · 일일 ${fmt(st.total)}자 · 월 누적 ${fmt(st.cumKo + st.cumOrig)}자">
+        const kh = st.total > 0 ? Math.max(4, Math.round((scaleVal(st.ko) / maxScale) * 110)) : 0;
+        const oh = st.total > 0 ? Math.max(st.orig > 0 ? 3 : 0, Math.round((scaleVal(st.orig) / maxScale) * 110)) : 0;
+        return `<div class="trend-col${i === days.length - 1 ? " active" : ""}" data-day="${esc(d)}">
           ${st.orig ? `<div class="trend-bar orig" style="height:${oh}px"></div>` : ""}
           <div class="trend-bar" style="height:${Math.max(st.ko ? 3 : 0, kh)}px"></div>
           <span class="trend-lbl">${d.slice(5)}</span>
         </div>`;
       }).join("");
 
-      const showDayDetail = (d) => {
+      const showDay = (d) => {
         const st = dayStats[d] || { ko: 0, orig: 0, total: 0, cumKo: 0, cumOrig: 0 };
-        const monthSum = st.cumKo + st.cumOrig;
-        if (detail) {
-          detail.innerHTML =
-            `<div><strong>${esc(d)}</strong> · 일일 <b>${fmt(st.total)}자</b> (한국어 <b style="color:var(--blue)">${fmt(st.ko)}자</b> · 원어 <b style="color:var(--purple)">${fmt(st.orig)}자</b>)</div>` +
-            `<div>한 달 누적: <b style="color:var(--teal)">${fmt(monthSum)}자</b> <span style="color:var(--sub);font-size:11.5px;">(한국어 ${fmt(st.cumKo)}자 · 원어 ${fmt(st.cumOrig)}자)</span></div>`;
-        }
-        chart.querySelectorAll(".trend-col").forEach((col) => {
-          col.classList.toggle("active", col.dataset.day === d);
-        });
+        detail.innerHTML =
+          `<div><strong>${esc(d)}</strong> · 일일 <b>${fmt(st.total)}자</b> (한국어 <b style="color:var(--blue)">${fmt(st.ko)}자</b> · 원어 <b style="color:var(--purple)">${fmt(st.orig)}자</b>)</div>` +
+          `<div>한 달 누적: <b style="color:var(--teal)">${fmt(st.cumKo + st.cumOrig)}자</b> <span style="color:var(--sub);font-size:11.5px;">(한국어 ${fmt(st.cumKo)}자 · 원어 ${fmt(st.cumOrig)}자)</span></div>`;
+        chart.querySelectorAll(".trend-col").forEach((col) => col.classList.toggle("active", col.dataset.day === d));
       };
-
-      chart.onclick = (e) => {
-        const col = e.target.closest(".trend-col");
-        if (col?.dataset.day) showDayDetail(col.dataset.day);
-      };
-      showDayDetail(days[days.length - 1]);
+      chart.onclick = (e) => { const col = e.target.closest(".trend-col"); if (col?.dataset.day) showDay(col.dataset.day); };
+      showDay(days[days.length - 1]);
     }
 
-    const top = s?.byBook || [];
+    const top = (s?.byBook || []).slice(0, 15);
     if (!top.length) {
-      $("topBooksList").innerHTML = `<div class="empty">worker 확장 적용 후 권별 사용량 Top 20이 표시됩니다.</div>`;
+      $("topBooksList").innerHTML = `<div class="empty">이번 달 권별 신규 TTS 기록이 없습니다.</div>`;
     } else {
       const maxB = top[0]?.chars || 1;
       $("topBooksList").innerHTML = top.map((b) => `
@@ -1541,50 +1277,56 @@
             <span><span class="badge ${b.testament === "ot" ? "warn" : "blue"}">${b.testament === "ot" ? "구약" : "신약"}</span> ${esc(BOOK_NAMES[b.book_id] || b.book_id + "권")}</span>
             <span>${fmt(b.chars)}자 (${fmt(b.cnt)}건)</span>
           </div>
-          <div class="bar-bg sm"><div class="bar-fill" style="width:${(b.chars / maxB) * 100}%"></div></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${(b.chars / maxB) * 100}%"></div></div>
         </div>
       `).join("");
     }
   }
 
+  // ==================== 탭 4: 사용자 TOP 10 (체류·열람장·음성시간 우선 표시) ====================
   function renderUsers(s) {
     const renderList = (elId, badgeId, rows, emptyMsg) => {
-      const el = $(elId);
-      const badge = $(badgeId);
-      if (!el) return;
+      const el = $(elId), badge = $(badgeId);
       const list = Array.isArray(rows) ? rows : [];
       if (badge) badge.textContent = `${list.length}명`;
-      if (!list.length) {
-        el.innerHTML = `<div class="empty">${emptyMsg}</div>`;
-        return;
-      }
-      const maxHits = Math.max(1, ...list.map((r) => Number(r.hits || 0) || Number(r.tts_calls || 0) + Number(r.ai_calls || 0)));
+      if (!list.length) { el.innerHTML = `<div class="empty">${emptyMsg}</div>`; return; }
+
+      const hasRich = list.some((r) => Number(r.stay_sec || 0) > 0 || Number(r.chapters_read || 0) > 0);
+      const maxScore = Math.max(1, ...list.map((r) => hasRich ? (Number(r.stay_sec || 0) || Number(r.hits || 0)) : (Number(r.hits || 0) || 1)));
+
       el.innerHTML = list.map((r, idx) => {
         const hits = Number(r.hits || 0);
+        const staySec = Number(r.stay_sec || 0);
+        const audioSec = Number(r.audio_sec || 0);
+        const chRead = Number(r.chapters_read || 0);
         const chars = Number(r.tts_chars || 0);
-        const ttsCalls = Number(r.tts_calls || 0);
         const aiCalls = Number(r.ai_calls || 0);
-        const score = hits || (ttsCalls + aiCalls);
-        const pct = Math.min(100, (score / maxHits) * 100);
+        const score = hasRich ? (staySec || hits) : hits;
+        const pct = Math.min(100, (score / maxScore) * 100);
         const isMobile = String(r.device || "") === "Mobile";
-        const warnCls = chars >= 50000 || hits >= 500 ? "danger" : (chars >= 20000 || hits >= 200 ? "warn" : "");
+        const namePrefix = /^[0-9A-F]{6}$/.test(String(r.user_hash || "")) ? "#" : "";
+
+        const pills = [];
+        if (staySec > 0) pills.push(`<span class="u-pill teal">체류 ${fmtDur(staySec)}</span>`);
+        if (chRead > 0) pills.push(`<span class="u-pill">열람 ${fmt(chRead)}장</span>`);
+        if (audioSec > 0) pills.push(`<span class="u-pill gold">음성 ${fmtDur(audioSec)}</span>`);
+        pills.push(`<span class="u-pill muted">요청 ${fmt(hits)}회</span>`);
+        if (chars > 0) pills.push(`<span class="u-pill muted">신규 TTS ${fmt(chars)}자</span>`);
+        if (aiCalls > 0) pills.push(`<span class="u-pill muted">AI ${fmt(aiCalls)}회</span>`);
+
         return `
-          <div class="cat-row">
-            <div class="cat-head">
+          <div class="user-row">
+            <div class="user-top">
               <span>
                 <span class="badge ${idx === 0 ? "warn" : "blue"}">${idx + 1}위</span>
-                <b>${/^[0-9A-F]{6}$/.test(String(r.user_hash || "")) ? "#" : ""}${esc(r.user_hash || "??????")}</b>
+                <b>${namePrefix}${esc(r.user_hash || "??????")}</b>
                 <span class="badge">${esc(r.region || "Unknown")} · ${isMobile ? "모바일" : "PC"}</span>
               </span>
-              <span style="color:${warnCls === "danger" ? "var(--red)" : "var(--blue)"}">활동 ${fmt(hits)}회${chars > 0 ? ` · 신규 ${fmt(chars)}자` : ""}</span>
+              <span style="font-size:11.5px; color:var(--sub);">최근 ${esc(r.last_seen || "-")}</span>
             </div>
-            <div class="bar-bg sm"><div class="bar-fill ${warnCls}" style="width:${pct}%"></div></div>
-            <div class="cat-sub">
-              <span>신규 TTS ${fmt(ttsCalls)}회 · AI ${fmt(aiCalls)}회</span>
-              <span>최근 ${esc(r.last_seen || "-")}</span>
-            </div>
-          </div>
-        `;
+            <div class="user-metrics">${pills.join("")}</div>
+            <div class="bar-bg"><div class="bar-fill teal" style="width:${pct}%"></div></div>
+          </div>`;
       }).join("");
     };
 
@@ -1592,6 +1334,7 @@
     renderList("topUsersMonthList", "usersMonthBadge", s?.topUsersMonth, "이번 달 집계된 앱 이용 기록이 없습니다.");
   }
 
+  // ==================== 24개월 시뮬레이터 ====================
   function renderPlan() {
     const readL = Math.max(0, Number($("planReadLeft").value || 0));
     const pajaL = Math.max(0, Number($("planPajaLeft").value || 0));
@@ -1602,42 +1345,144 @@
 
     const totalNeed = readL + pajaL + theoL;
     const creditChars = Math.floor((credit / pricePerM) * 1000000);
-    const monthsFreeOnly = totalNeed / mFree;
     const monthsWithCredit = Math.max(0, totalNeed - creditChars) / mFree;
-    const needPerMonth24 = Math.ceil(Math.max(0, totalNeed - creditChars) / 24);
     const overageKrw = Math.max(0, totalNeed - creditChars - mFree * 24) / 1000000 * pricePerM;
 
     $("planResult").innerHTML = `
-      <div class="card">
-        <div class="card-title">남은 총 추정 글자 수</div>
-        <div class="big blue">${fmt(totalNeed)}자</div>
-        <div class="sub">크레딧 환산 약 ${fmt(creditChars)}자 차감 가능</div>
-      </div>
-      <div class="card">
-        <div class="card-title">무료 배치만 사용 시</div>
-        <div class="big gold">약 ${monthsFreeOnly.toFixed(1)}개월</div>
-        <div class="sub">월 ${fmt(mFree)}자 배치 기준</div>
-      </div>
-      <div class="card">
-        <div class="card-title">크레딧 선소진 포함 시</div>
-        <div class="big green">약 ${monthsWithCredit.toFixed(1)}개월</div>
-        <div class="sub">24개월 완주 시 월 약 ${fmt(needPerMonth24)}자 필요</div>
-      </div>
-      <div class="card">
-        <div class="card-title">24개월 초과분 예상 비용</div>
-        <div class="big ${overageKrw > 0 ? "orange" : "green"}">${fmt(Math.round(overageKrw))}원</div>
-        <div class="sub">${overageKrw > 0 ? "우선순위 선별 또는 Standard 혼용 권장" : "24개월 무료 한도 내 커버 가능"}</div>
-      </div>
+      <div class="plan-box"><div class="sub">남은 총 추정 글자</div><div class="big" style="color:var(--blue)">${fmt(totalNeed)}자</div></div>
+      <div class="plan-box"><div class="sub">크레딧 차감 후 소요</div><div class="big" style="color:var(--green)">약 ${monthsWithCredit.toFixed(1)}개월</div></div>
+      <div class="plan-box"><div class="sub">24개월 초과 예상 비용</div><div class="big" style="color:${overageKrw > 0 ? "var(--orange)" : "var(--green)"}">${fmt(Math.round(overageKrw))}원</div></div>
     `;
   }
   ["planReadLeft","planPajaLeft","planTheoLeft","planMonthlyFree","planCreditUse","planPricePerM"].forEach((id) => {
-    $(id).addEventListener("input", () => {
-      renderPlan();
-      renderCreditMemo();
-      renderRealCostAndR2Panel();
-    });
+    $(id).addEventListener("input", () => { renderPlan(); renderCreditMemo(); });
   });
 
+  // ==================== 전체 렌더링 ====================
+  function renderAll() {
+    const s = state.stats, h = state.health, inv = state.inventory;
+    const updatedStr = new Date().toLocaleTimeString("ko-KR");
+    $("metaLine").textContent = `갱신 ${updatedStr}` + (s?.monthPt ? ` · PT월 ${s.monthPt}` : "") + (inv?.scanned_at ? ` · 스캔 ${inv.scanned_at.slice(5, 16).replace("T", " ")}` : "");
+
+    let bannerLevel = "ok";
+    const msgs = [];
+
+    // 1) Google TTS
+    const koChars = Number(s?.ko?.chars ?? 0);
+    const koCount = Number(s?.ko?.count ?? 0);
+    const koLimit = Number(s?.ko?.freeLimit ?? 1000000);
+    const koHard = Number(s?.ko?.hardLimit ?? 950000);
+    const koPct = (koChars / koLimit) * 100;
+    const koFreeLeft = Math.max(0, koLimit - koChars);
+    const batchAvail = Math.max(0, 850000 - koChars); // 실사용자 버퍼 15만 자 제외
+
+    const origChars = Number(s?.orig?.chars ?? 0);
+    const origCount = Number(s?.orig?.count ?? 0);
+    const origLimit = Number(s?.orig?.freeLimit ?? 4000000);
+    const origPct = (origChars / origLimit) * 100;
+
+    $("kpiTtsVal").textContent = `${(koChars / 10000).toFixed(1)}만 자`;
+    $("kpiTtsBar").style.width = `${Math.min(100, koPct)}%`;
+    $("kpiTtsBar").className = "bar-fill " + (koPct >= 100 ? "danger" : (koPct >= 80 ? "warn" : ""));
+    $("kpiTtsSub").textContent = koFreeLeft > 0 ? `무료 잔여 ${(koFreeLeft / 10000).toFixed(1)}만 (배치 ${(batchAvail / 10000).toFixed(1)}만)` : `무료 100만 소진 · 초과 ${((koChars - koLimit) / 10000).toFixed(1)}만`;
+    $("kpiTtsBadge").textContent = `${koPct.toFixed(0)}%`;
+    $("kpiTtsBadge").className = "badge " + (koPct >= 100 ? "danger" : (koPct >= 80 ? "warn" : "ok"));
+
+    $("koChars").textContent = `${fmt(koChars)}자`;
+    $("koBar").style.width = `${Math.min(100, koPct)}%`;
+    $("koBar").className = "bar-fill " + (koPct >= 100 ? "danger" : (koPct >= 80 ? "warn" : ""));
+    $("koHardBadge").textContent = `차단선 ${(koHard / 10000).toFixed(0)}만 자${koHard > 1000000 ? " (임시 상향)" : ""}`;
+    $("koSub").textContent = `${fmt(koCount)}건 · 무료 잔여 ${fmt(koFreeLeft)}자 · 권장 배치 잔여 ${fmt(batchAvail)}자`;
+
+    const cbLevel = s?.circuitBreaker?.level || (koChars >= koHard ? "blocked" : (koPct >= 80 ? "warn" : "ok"));
+    $("cbBadge").textContent = cbLevel === "blocked" ? "차단 중" : (koHard > 1000000 ? "임시 상향" : (cbLevel === "warn" ? "버퍼 구간" : "정상"));
+    $("cbBadge").className = "badge " + (cbLevel === "blocked" ? "danger" : (cbLevel === "warn" || koHard > 1000000 ? "warn" : "ok"));
+
+    $("origChars").textContent = `${fmt(origChars)}자`;
+    $("origSub").textContent = `${fmt(origCount)}건 (${origPct.toFixed(1)}%)`;
+    $("origBar").style.width = `${Math.min(100, origPct)}%`;
+
+    if (koHard > 1000000) {
+      if (bannerLevel === "ok") bannerLevel = "warn";
+      msgs.push(`차단선이 ${(koHard / 10000).toFixed(0)}만 자로 임시 상향됨 (1/1 초기화 후 95만 자로 복귀 권장)`);
+    }
+    if (cbLevel === "blocked") { bannerLevel = "danger"; msgs.push("한국어 TTS 차단선 도달 — 신규 생성 중지 중"); }
+
+    // 2) Cloudflare (Workers · D1 · R2)
+    if (h?.configured && !h.error && h.workers) {
+      const wReq = Number(h.workers.accountRequests || 0);
+      const wLim = Number(h.workers.dailyLimit || 100000);
+      const wPct = (wReq / wLim) * 100;
+      $("wScore").textContent = `${fmt(wReq)}건`;
+      $("wSub").textContent = `오류 ${fmt(h.workers.accountErrors)}건 (${h.workers.errorRatePct}%)`;
+      $("wBar").style.width = `${Math.min(100, wPct)}%`;
+      $("wBar").className = "bar-fill " + (wPct >= 90 ? "danger" : (wPct >= 70 ? "warn" : ""));
+      setStatusBadge($("wBadge"), wPct);
+
+      $("kpiCfVal").textContent = `${fmt(wReq)}건`;
+      $("kpiCfBar").style.width = `${Math.min(100, wPct)}%`;
+      setStatusBadge($("kpiCfBadge"), wPct, "안정");
+
+      if (wPct >= 90) { bannerLevel = "danger"; msgs.push(`Workers 일일 한도 ${wPct.toFixed(1)}% 위험`); }
+      else if (wPct >= 70) { if (bannerLevel === "ok") bannerLevel = "warn"; msgs.push(`Workers 일일 한도 ${wPct.toFixed(1)}% 주의`); }
+
+      if (h.d1?.available) {
+        const dw = Number(h.d1.rowsWritten || 0), dr = Number(h.d1.rowsRead || 0);
+        const dwPct = (dw / 100000) * 100, drPct = (dr / 5000000) * 100;
+        const dMax = Math.max(dwPct, drPct);
+        $("d1wScore").textContent = fmt(dw);
+        $("d1rScore").textContent = fmt(dr);
+        $("d1Bar").style.width = `${Math.min(100, dMax)}%`;
+        setStatusBadge($("d1Badge"), dMax);
+        $("kpiCfSub").textContent = `D1 읽기 ${(dr / 1000).toFixed(1)}k · 쓰기 ${(dw / 1000).toFixed(1)}k`;
+      } else {
+        $("d1wScore").textContent = "대기"; $("d1rScore").textContent = "대기";
+        $("d1Badge").textContent = "권한 확인";
+        $("kpiCfSub").textContent = `Workers ${wPct.toFixed(1)}% · D1 대기`;
+      }
+
+      const rBytes = Number(h.r2.bytes || 0), rLim = Number(h.r2.storageFreeBytes || 10 * 1024 ** 3), rPct = (rBytes / rLim) * 100;
+      $("r2StScore").textContent = fmtBytes(rBytes);
+      $("r2StRemain").textContent = `파일 ${fmt(h.r2.objects)}개`;
+      $("r2StBar").style.width = `${Math.min(100, rPct)}%`;
+      setStatusBadge($("r2StBadge"), rPct);
+
+      $("kpiR2Val").textContent = fmtBytes(rBytes);
+      $("kpiR2Bar").style.width = `${Math.min(100, rPct)}%`;
+      $("kpiR2Sub").textContent = `/ 10.00 GB · 파일 ${fmt(h.r2.objects)}개`;
+      setStatusBadge($("kpiR2Badge"), rPct, "무료");
+
+      const ca = Number(h.r2.classA || 0), cb = Number(h.r2.classB || 0);
+      const opMax = Math.max((ca / 1000000) * 100, (cb / 10000000) * 100);
+      $("r2AScore").textContent = fmt(ca);
+      $("r2BScore").textContent = fmt(cb);
+      $("r2OpBar").style.width = `${Math.min(100, opMax)}%`;
+      setStatusBadge($("r2OpBadge"), opMax);
+    } else if (inv?.summary) {
+      const rb = Number(inv.summary.total_bytes || 0), rp = (rb / (10 * 1024 ** 3)) * 100;
+      $("kpiR2Val").textContent = fmtBytes(rb);
+      $("kpiR2Bar").style.width = `${Math.min(100, rp)}%`;
+      $("kpiR2Sub").textContent = `스캔 기준 · 파일 ${fmt(inv.summary.total_objects)}개`;
+      setStatusBadge($("kpiR2Badge"), rp, "스캔");
+      $("kpiCfVal").textContent = "연동 대기";
+      $("kpiCfSub").textContent = h?.error || "Analytics 토큰 확인";
+    }
+
+    $("healthBanner").className = "banner " + bannerLevel;
+    $("healthBannerText").textContent = msgs.length
+      ? msgs.join(" · ")
+      : "모든 핵심 지표가 안정 범위입니다. 월말 자동 배치는 매월 27일(KST) 기준 운영 권장.";
+
+    renderWorkCards(inv);
+    renderBooks(inv);
+    renderTrend(s);
+    renderUsers(s);
+    renderTimers();
+    renderCreditMemo();
+    renderPlan();
+  }
+
+  // 로컬 JSON 불러오기
   function handleLocalFile(inputEl) {
     const file = inputEl.files?.[0];
     if (!file) return;
@@ -1647,7 +1492,6 @@
         state.inventory = normalizeInventory(JSON.parse(String(reader.result)));
         showView(true);
         renderAll();
-        document.querySelector('[data-pane="detail"]')?.click();
       } catch (e) { alert("JSON 파싱 오류: " + e.message); }
     };
     reader.readAsText(file, "utf-8");
@@ -1656,15 +1500,11 @@
   $("invFileInput").addEventListener("change", () => handleLocalFile($("invFileInput")));
   $("loginFileInput").addEventListener("change", () => handleLocalFile($("loginFileInput")));
 
+  // 인증 관리
   function loadSavedKey() {
     let k = "";
     try { k = localStorage.getItem(SESSION_KEY) || ""; } catch {}
-    if (!k) {
-      try {
-        k = sessionStorage.getItem(SESSION_KEY) || "";
-        if (k) localStorage.setItem(SESSION_KEY, k);
-      } catch {}
-    }
+    if (!k) { try { k = sessionStorage.getItem(SESSION_KEY) || ""; if (k) localStorage.setItem(SESSION_KEY, k); } catch {} }
     return k.trim();
   }
   function persistKey(k) {
@@ -1686,15 +1526,13 @@
       $("loginErr").textContent = "";
       showView(true);
     } catch (e) {
-      if (e && e.status === 403) {
-        removeSavedKey();
-      } else {
-        $("loginKey").value = state.key;
-      }
+      if (e && e.status === 403) removeSavedKey();
+      else $("loginKey").value = state.key;
       $("loginErr").textContent = e.message || "로그인 실패";
       showView(false);
     }
   }
+
   $("btnLogin").addEventListener("click", () => tryLogin($("loginKey").value));
   $("loginKey").addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin($("loginKey").value); });
   $("btnReload").addEventListener("click", () => loadAll().catch((e) => alert(e.message)));
@@ -1702,7 +1540,7 @@
     removeSavedKey();
     state.key = "";
     $("loginKey").value = "";
-    $("loginErr").textContent = "로그아웃되었습니다. 다시 접속하려면 비밀번호를 입력하세요.";
+    $("loginErr").textContent = "로그아웃되었습니다.";
     showView(false);
   });
 
