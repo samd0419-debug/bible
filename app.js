@@ -3029,13 +3029,21 @@ if ("serviceWorker" in navigator) {
   addBtnAfter("btnToggleComplete", "btnRegenTtsRead", "read");
 })();
 
-// --- 사용자 체류 시간 · 열람 장 수 · 음성 청취 시간 측정 (화면 이탈 시 1회 전송) ---
+// --- 사용자 체류 시간 · 열람 장 수 · 음성 청취 시간 측정 (5초 이상 머문 고유 장만 1일 1회 카운트) ---
 (function initUsageTracker() {
   let staySec = 0;
   let audioSec = 0;
-  let lastChKey = "";
-  const seenChapters = new Set();
+  let curChKey = "";
+  let curChStay = 0;
   let unsentChapters = 0;
+
+  const getTodayKey = () => "davar_seen_ch_" + new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  const loadSeenToday = () => {
+    try { return new Set(JSON.parse(localStorage.getItem(getTodayKey()) || "[]")); } catch { return new Set(); }
+  };
+  const saveSeenToday = (set) => {
+    try { localStorage.setItem(getTodayKey(), JSON.stringify(Array.from(set))); } catch {}
+  };
 
   setInterval(() => {
     const isPlayingNow = Boolean(state.playing && !state.paused);
@@ -3044,12 +3052,19 @@ if ("serviceWorker" in navigator) {
     if (isVisible || isPlayingNow) staySec += 1;
     if (isPlayingNow) audioSec += 1;
 
-    if (state.bookId && state.chapter) {
+    if ((isVisible || isPlayingNow) && state.bookId && state.chapter) {
       const ck = `${state.bookId}-${state.chapter}`;
-      if (ck !== lastChKey) {
-        lastChKey = ck;
-        if (!seenChapters.has(ck)) {
-          seenChapters.add(ck);
+      if (ck !== curChKey) {
+        curChKey = ck;
+        curChStay = 1;
+      } else {
+        curChStay += 1;
+      }
+      if (curChStay === 5) {
+        const seen = loadSeenToday();
+        if (!seen.has(ck)) {
+          seen.add(ck);
+          saveSeenToday(seen);
           unsentChapters += 1;
         }
       }
@@ -3061,12 +3076,7 @@ if ("serviceWorker" in navigator) {
     if (typeof PROXY_URL === "undefined" || !navigator.onLine) return;
 
     const un = isAdmin ? "관리자" : String(localStorage.getItem("davar_invite_name_v1") || "").trim();
-    const payload = JSON.stringify({
-      un,
-      staySec,
-      audioSec,
-      chaptersRead: unsentChapters
-    });
+    const payload = JSON.stringify({ un, staySec, audioSec, chaptersRead: unsentChapters });
 
     staySec = 0;
     audioSec = 0;
@@ -3087,3 +3097,4 @@ if ("serviceWorker" in navigator) {
   });
   window.addEventListener("pagehide", flushUsage);
 })();
+
