@@ -1,11 +1,12 @@
 // =============================================================================
-// monitor-modal.js (v3) — 앱 내 관리자 전용 실시간 TTS 캐싱 모니터 모달
+// monitor-modal.js (v4) — 앱 내 관리자 전용 실시간 TTS 캐싱 모니터 모달
 //
 // [주요 기능]
 // 1) localStorage 영구 저장: 한 번 비밀번호 인증 시 앱 종료·재접속 후에도 자동 로그인 유지
 // 2) 메인 앱 관리자 인증(#adminModal) 성공 시 비밀번호 자동 연동 (두 번 입력 불필요)
 // 3) iOS Safari/PWA 뒷배경 스크롤 잠금 + 100dvh 고정 + 더블탭 줌인 방지
 // 4) ?embed=1 전달로 모달 내부 중복 헤더/새로고침 버튼 자동 정리
+// 5) 관리자 모드일 때 첫 메인 화면 로고(.cover-art) 탭으로 모니터 창 바로 열기
 // =============================================================================
 
 (function () {
@@ -237,7 +238,7 @@
     return modal;
   }
 
- const REOPEN_KEY = "davar_monitor_reopen_ts";
+  const REOPEN_KEY = "davar_monitor_reopen_ts";
   const REOPEN_TTL_MS = 15 * 60 * 1000; // 15분 이내 복귀 시 모니터 자동 복원
 
   function markMonitorOpen(on) {
@@ -280,8 +281,30 @@
     }
   });
 
+  // 관리자일 때만 첫 메인 화면 로고(.cover-art) 탭 → 모니터 창 열기
+  function bindCoverLogoMonitor() {
+    const logo = document.querySelector("#coverScreen .cover-art");
+    if (!logo) return;
+
+    if (!document.getElementById("coverLogoAdminStyle")) {
+      const st = document.createElement("style");
+      st.id = "coverLogoAdminStyle";
+      st.textContent = `
+        body.is-admin #coverScreen .cover-art { cursor: pointer; }
+        body.is-admin #coverScreen .cover-art:active { transform: scale(0.96); transition: transform 0.12s ease; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    logo.addEventListener("click", () => {
+      if (!document.body.classList.contains("is-admin")) return;
+      openMonitorModal();
+    });
+  }
+
   function initMonitorModal() {
     bindMainAdminSync();
+    bindCoverLogoMonitor();
     try {
       const ts = Number(localStorage.getItem(REOPEN_KEY) || 0);
       const hasKey = Boolean(localStorage.getItem(STORAGE_KEY));
