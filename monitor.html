@@ -1552,5 +1552,133 @@
   else showView(false);
 })();
 </script>
+<!-- 66권 행 탭 → 원격 TTS 배치 실행 모달 -->
+<div id="batchModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(5,8,15,0.78);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:410px;background:#111b2e;border:1px solid #24334d;border-radius:14px;padding:18px;color:#e2e8f0;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong id="bmTitle" style="font-size:16px;">수동 TTS 배치 실행</strong>
+      <button type="button" id="bmClose" style="background:#1e293b;color:#94a3b8;border:0;border-radius:8px;padding:4px 10px;font-size:14px;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+      <label style="display:flex;flex-direction:column;gap:4px;color:#94a3b8;">작업 종류
+        <select id="bmStage" class="select-sm">
+          <option value="3">3단계 · 구약 정통주해</option>
+          <option value="2">2단계 · 신약 정통주해</option>
+          <option value="4">4단계 · 핵심원어 단어카드</option>
+          <option value="1">1단계 · 핵심원어 메시지</option>
+        </select>
+      </label>
+
+      <label id="bmPartWrap" style="display:flex;flex-direction:column;gap:4px;color:#94a3b8;">정통주해 단락
+        <select id="bmPart" class="select-sm">
+          <option value="all">전체 (1·2·3단락)</option>
+          <option value="intent">1단락 · 쉬운 말만</option>
+          <option value="context">2단락 · 문맥 해석만</option>
+          <option value="app">3단락 · 개혁주의 관점만</option>
+        </select>
+      </label>
+
+      <label style="display:flex;flex-direction:column;gap:4px;color:#94a3b8;">최대 생성 글자 수 (0 = 월말 무료 한도만 사용)
+        <input type="number" id="bmMaxChars" class="input-sm" value="230000" step="10000" min="0" max="900000" />
+        <span id="bmCostHint" style="font-size:11.5px;color:#fbbf24;">약 9,660원 (웰컴 크레딧 테스트 권장)</span>
+      </label>
+
+      <label style="display:flex;align-items:center;gap:7px;color:#cbd5e1;cursor:pointer;">
+        <input type="checkbox" id="bmDryRun" />
+        <span>0원 테스트 스캔만 실행 (--dry-run)</span>
+      </label>
+
+      <div id="bmMsg" style="font-size:12px;min-height:18px;color:#38bdf8;"></div>
+
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" id="bmCancel" class="btn" style="flex:1;justify-content:center;padding:10px;">취소</button>
+        <button type="button" id="bmRun" class="btn btn-primary" style="flex:1.4;justify-content:center;padding:10px;">배치 실행하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function initBookBatchTrigger() {
+  const modal = document.getElementById("batchModal");
+  const tbody = document.getElementById("booksTbody");
+  if (!modal || !tbody) return;
+
+  let selectedBook = { id: 0, name: "", testament: "ot" };
+
+  const updateHint = () => {
+    const c = Number(document.getElementById("bmMaxChars").value || 0);
+    const hint = document.getElementById("bmCostHint");
+    if (c <= 0) hint.textContent = "이번 달 무료 90만 자 남은 한도 안에서만 실행 (--monthly-free)";
+    else hint.textContent = `크레딧/유료 환산 약 ${Math.round((c / 1000000) * 42000).toLocaleString()}원 (최대 90만 자)`;
+  };
+
+  document.getElementById("bmMaxChars").addEventListener("input", updateHint);
+  document.getElementById("bmStage").addEventListener("change", (e) => {
+    document.getElementById("bmPartWrap").style.display = (e.target.value === "2" || e.target.value === "3") ? "flex" : "none";
+  });
+
+  // 66권 표의 행 클릭 시 모달 열기
+  tbody.addEventListener("click", (e) => {
+    const tr = e.target.closest("tr");
+    if (!tr || !tr.querySelector("b")) return;
+    const bookName = tr.querySelector("b").textContent.trim();
+    const isNt = tr.textContent.trim().startsWith("신");
+    const BOOK_LIST = ["창세기","출애굽기","레위기","민수기","신명기","여호수아","사사기","룻기","사무엘상","사무엘하","열왕기상","열왕기하","역대상","역대하","에스라","느헤미야","에스더","욥기","시편","잠언","전도서","아가","이사야","예레미야","예레미야애가","에스겔","다니엘","호세아","요엘","아모스","오바댜","요나","미가","나훔","하박국","스바냐","학개","스가랴","말라기","마태복음","마가복음","누가복음","요한복음","사도행전","로마서","고린도전서","고린도후서","갈라디아서","에베소서","빌립보서","골로새서","데살로니가전서","데살로니가후서","디모데전서","디모데후서","디도서","빌레몬서","히브리서","야고보서","베드로전서","베드로후서","요한일서","요한이서","요한삼서","유다서","요한계시록"];
+    const bid = BOOK_LIST.indexOf(bookName) + 1;
+    if (bid <= 0) return;
+
+    selectedBook = { id: bid, name: bookName, testament: isNt ? "nt" : "ot" };
+    document.getElementById("bmTitle").textContent = `${bookName} (${bid}권) 수동 TTS 배치`;
+    document.getElementById("bmStage").value = isNt ? "2" : "3";
+    document.getElementById("bmPartWrap").style.display = "flex";
+    document.getElementById("bmMsg").textContent = "";
+    updateHint();
+    modal.style.display = "flex";
+  });
+
+  const close = () => { modal.style.display = "none"; };
+  document.getElementById("bmClose").onclick = close;
+  document.getElementById("bmCancel").onclick = close;
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+  document.getElementById("bmRun").addEventListener("click", async () => {
+    const key = (localStorage.getItem("davar_monitor_key") || sessionStorage.getItem("davar_monitor_key") || "").trim();
+    if (!key) { alert("관리자 인증 정보가 없습니다."); return; }
+
+    const stage = document.getElementById("bmStage").value;
+    const theoPart = document.getElementById("bmPart").value;
+    const maxChars = Number(document.getElementById("bmMaxChars").value || 0);
+    const dryRun = document.getElementById("bmDryRun").checked;
+
+    const ok = confirm(`[${selectedBook.name}] ${stage}단계 배치를 실행할까요?\n(상한: ${maxChars > 0 ? maxChars.toLocaleString() + "자" : "월말 무료 한도"}${dryRun ? " / 0원 스캔" : ""})`);
+    if (!ok) return;
+
+    const btn = document.getElementById("bmRun");
+    const msg = document.getElementById("bmMsg");
+    btn.disabled = true;
+    btn.textContent = "요청 중...";
+    msg.textContent = "GitHub Actions에 작업을 전달하고 있습니다...";
+
+    try {
+      const resp = await fetch("https://davar-bible-proxy.samd0419.workers.dev/batch-trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Admin-Key": key },
+        body: JSON.stringify({ bookId: selectedBook.id, stage, theoPart, maxChars, dryRun })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      msg.innerHTML = `✅ 실행 요청 완료! <a href="${data.actionsUrl}" target="_blank" rel="noopener" style="color:#34d399;text-decoration:underline;">GitHub Actions에서 진행 보기 ↗</a>`;
+    } catch (err) {
+      msg.style.color = "#f87171";
+      msg.textContent = "오류: " + (err.message || err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "배치 실행하기";
+    }
+  });
+})();
+</script>
 </body>
 </html>
