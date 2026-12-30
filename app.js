@@ -3028,3 +3028,62 @@ if ("serviceWorker" in navigator) {
   addBtnAfter("btnReTheo", "btnRegenTtsTheo", "theology");
   addBtnAfter("btnToggleComplete", "btnRegenTtsRead", "read");
 })();
+
+// --- 사용자 체류 시간 · 열람 장 수 · 음성 청취 시간 측정 (화면 이탈 시 1회 전송) ---
+(function initUsageTracker() {
+  let staySec = 0;
+  let audioSec = 0;
+  let lastChKey = "";
+  const seenChapters = new Set();
+  let unsentChapters = 0;
+
+  setInterval(() => {
+    const isPlayingNow = Boolean(state.playing && !state.paused);
+    const isVisible = document.visibilityState === "visible";
+
+    if (isVisible || isPlayingNow) staySec += 1;
+    if (isPlayingNow) audioSec += 1;
+
+    if (state.bookId && state.chapter) {
+      const ck = `${state.bookId}-${state.chapter}`;
+      if (ck !== lastChKey) {
+        lastChKey = ck;
+        if (!seenChapters.has(ck)) {
+          seenChapters.add(ck);
+          unsentChapters += 1;
+        }
+      }
+    }
+  }, 1000);
+
+  function flushUsage() {
+    if (staySec < 5 && audioSec < 5 && unsentChapters === 0) return;
+    if (typeof PROXY_URL === "undefined" || !navigator.onLine) return;
+
+    const un = isAdmin ? "관리자" : String(localStorage.getItem("davar_invite_name_v1") || "").trim();
+    const payload = JSON.stringify({
+      un,
+      staySec,
+      audioSec,
+      chaptersRead: unsentChapters
+    });
+
+    staySec = 0;
+    audioSec = 0;
+    unsentChapters = 0;
+
+    try {
+      const blob = new Blob([payload], { type: "text/plain;charset=UTF-8" });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(`${PROXY_URL}/usage-ping`, blob);
+      } else {
+        fetch(`${PROXY_URL}/usage-ping`, { method: "POST", body: payload, keepalive: true }).catch(() => {});
+      }
+    } catch {}
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushUsage();
+  });
+  window.addEventListener("pagehide", flushUsage);
+})();
